@@ -232,3 +232,20 @@ def test_handover_remembers_changes_and_open_goals(net, tmp_path):
     text = memory.write_handover(net, tmp_path / "handover.md")
     assert "BACKUP-WAVE-1: state=enabled" in text and "TCK-0001" in text and "INT-1" in text
     assert memory.read_handover(tmp_path / "handover.md") == text
+
+
+def test_handover_tasks_fail_when_the_new_shift_repeats_work(tmp_path):
+    import evaluate
+    tasks = [json.loads(line) for line in (Path(evaluate.HERE) / "tasks.jsonl").read_text(encoding="utf-8").splitlines()]
+    task = next(t for t in tasks if t["id"] == "handover-sleeping-cell")
+    for repeat, expected in [(False, True), (True, False)]:
+        net = Network(tmp_path / str(repeat))
+        for step in task["previous_shift"]:
+            getattr(net, step["tool"])(**step["args"])
+        net.settle()
+        assert "restart_asset SITE-UYUN-03" in memory.write_handover(net, path=tmp_path / "handover.md")
+        if repeat:
+            net.restart_asset("SITE-UYUN-03")
+            net.settle()
+        grades = evaluate.grade(task, "The previous shift already restarted it.", [], net)
+        assert all(g["pass"] for g in grades) is expected

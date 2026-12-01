@@ -8,8 +8,8 @@ import numpy as np
 
 KNOWLEDGE = Path(__file__).resolve().parent / "data" / "knowledge"
 CACHE = Path(__file__).resolve().parents[1] / "artifacts" / "pulsenet"
-EMBED_MODEL = "minishlab/potion-retrieval-32M"
-MAX_CHARS = 1200
+EMBED_MODEL = os.getenv("PULSENET_EMBED_MODEL", "minishlab/potion-base-32M")
+SETTINGS = {"chunk_chars": 1200, "rrf_k": 60, "depth": 20, "bm25_weight": 0.5, "per_doc": 1, "standards_weight": 0.5}
 
 MODE = os.getenv("PULSENET_RETRIEVAL", "hybrid")
 
@@ -23,13 +23,13 @@ def read_doc(path):
 def split_long(text):
     pieces, buf = [], ""
     for para in text.split("\n\n"):
-        if buf and len(buf) + len(para) > MAX_CHARS:
+        if buf and len(buf) + len(para) > SETTINGS["chunk_chars"]:
             pieces.append(buf)
             buf = ""
         buf += para + "\n\n"
     if buf.strip():
         pieces.append(buf)
-    return [p[:MAX_CHARS * 2] for p in pieces]
+    return [p[:SETTINGS["chunk_chars"] * 2] for p in pieces]
 
 
 def load_chunks():
@@ -49,6 +49,11 @@ def load_chunks():
 
 
 _index = {}
+_model = {}
+
+
+def reset():
+    _index.clear()
 
 
 def index():
@@ -66,10 +71,12 @@ def embeddings():
     ix = index()
     if "vectors" in ix:
         return ix["model"], ix["vectors"]
-    from model2vec import StaticModel
+    if not _model:
+        from model2vec import StaticModel
 
-    model = StaticModel.from_pretrained(EMBED_MODEL)
-    key = hashlib.sha1("".join(ix["texts"]).encode()).hexdigest()[:12]
+        _model["m"] = StaticModel.from_pretrained(EMBED_MODEL)
+    model = _model["m"]
+    key = hashlib.sha1((EMBED_MODEL + "".join(ix["texts"])).encode()).hexdigest()[:12]
     path = CACHE / f"embeddings-{key}.npy"
     if path.exists():
         vectors = np.load(path)
@@ -97,16 +104,30 @@ def embedding_ranking(query, depth):
 
 
 def search(query, k=4, mode=None):
-    mode = mode or MODE
+    mode, s = mode or MODE, SETTINGS
+    depth = max(s["depth"], k)
     if mode == "bm25":
-        ranked = bm25_ranking(query, k)
+        ranked = bm25_ranking(query, depth)
     elif mode == "embeddings":
-        ranked = embedding_ranking(query, k)
+        ranked = embedding_ranking(query, depth)
     else:
         fused = {}
-        for ranking in (bm25_ranking(query, 20), embedding_ranking(query, 20)):
+        for weight, ranking in ((s["bm25_weight"], bm25_ranking(query, depth)), (1.0, embedding_ranking(query, depth))):
             for rank, i in enumerate(ranking):
-                fused[i] = fused.get(i, 0.0) + 1 / (60 + rank)
-        ranked = sorted(fused, key=fused.get, reverse=True)[:k]
+                fused[i] = fused.get(i, 0.0) + weight / (s["rrf_k"] + rank)
+        chunks = index()["chunks"]
+        for i in fused:
+            if chunks[i]["kind"] == "standard":
+                fused[i] *= s["standards_weight"]
+        ranked = sorted(fused, key=fused.get, reverse=True)
     chunks = index()["chunks"]
-    return [{key: chunks[i][key] for key in ("doc_id", "title", "kind", "section", "text")} for i in ranked]
+    picked, per_doc = [], {}
+    for i in ranked:
+        doc = chunks[i]["doc_id"]
+        if s["per_doc"] and per_doc.get(doc, 0) >= s["per_doc"]:
+            continue
+        per_doc[doc] = per_doc.get(doc, 0) + 1
+        picked.append(i)
+        if len(picked) == k:
+            break
+    return [{key: chunks[i][key] for key in ("doc_id", "title", "kind", "section", "text")} for i in picked]

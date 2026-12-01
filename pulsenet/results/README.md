@@ -13,6 +13,22 @@ lists the files and the details behind them.
 | `openrouter_nemotron_A_partial.csv` · `_answers.jsonl` | the main OpenRouter model on the first 4 tasks, before the free quota ran out |
 | `retrieval.json` | the 24-question retrieval test |
 | `attack.json` · `attack_baseprompt.json` | the attack experiment with the final prompt and the first prompt |
+| `retrieval_v2.json` · `retrieval_tuning.json` | the 64-question retrieval test (tune / test split) and every setting tried on the tune split |
+
+### New runs (paper revision)
+
+The files above are the first published runs and stay unchanged. They were made before a harness fix: the MCP bridge
+cut each tool description at `Args:`, so the model never saw the allowed values of the network tools' arguments.
+The new runs use the fixed bridge and these names:
+
+| File | What it holds |
+|---|---|
+| `eval_<suite>_<config><tag>[_<engineer>][_r<k>].csv` | pass/fail per task, `passed_by_model` (passed without a code guard stepping in), counts of change calls by outcome |
+| `answers_….jsonl` · `traces_….jsonl` | final answers, and every tool call with its outcome (from `guards.Audit`) |
+| `attack_v2<tag>.json` | attack runs: per setting and engineer, change calls, outcomes, sites restarted |
+| `stats_<suite>_<tag>.md` · `…_failures.csv` | tables made by `stats.py`, and the failed tasks to label with an error code |
+
+`<suite>` is empty for the city test tasks, `city-dev_` for the dev tasks, `telelogs-dev_` or `telelogs-test_`.
 
 ## Tasks
 

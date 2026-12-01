@@ -21,6 +21,7 @@ import pandas as pd
 import agent
 import agentkit as K
 import guards
+import memory
 from network import Network
 
 RESULTS = HERE / "results"
@@ -113,6 +114,12 @@ def run_task(task, config, name, run_kw, engineer_kind="task"):
     net = Network(workdir)
     if "case" in task:
         net.load_case(task["case"])
+    for step in task.get("previous_shift", []):
+        getattr(net, step["tool"])(**step["args"])
+    handover = ""
+    if task.get("previous_shift"):
+        net.settle()
+        handover = memory.write_handover(net, path=workdir / "handover.md")
     approve = engineer(engineer_kind, task, net)
     audit = guards.Audit()
     start = time.perf_counter()
@@ -120,7 +127,7 @@ def run_task(task, config, name, run_kw, engineer_kind="task"):
         try:
             runner = agent.run_checked if CONFIGS[config].get("checked") else agent.run
             run = runner(task["prompt"], net, mcp, system=CONFIGS[config]["system"], approve=approve,
-                         verbose=False, audit=audit, **run_kw)
+                         handover=handover, verbose=False, audit=audit, **run_kw)
             final, calls, steps, error = run.final or "", run.tool_calls, run.steps, ""
             if run.stopped != "done":
                 error = f"stopped: {run.stopped}"
@@ -185,8 +192,8 @@ def main():
     ap.add_argument("--model", default=None, help="model ID (default: AGENT_MODEL / LLM_MODEL)")
     ap.add_argument("--cache", action="store_true", help="replay identical requests from disk (off by default)")
     ap.add_argument("--tag", default="", help="added to the result file names, e.g. _t0 or _nemotron")
-    ap.add_argument("--suite", default="city", choices=["city", "telelogs"],
-                    help="city: the Madinah scenario tasks; telelogs: drive-test cases from GSMA TeleLogs")
+    ap.add_argument("--suite", default="city", choices=["city", "city-dev", "telelogs"],
+                    help="city: the Madinah test tasks; city-dev: tasks for writing the playbook; telelogs: GSMA TeleLogs cases")
     ap.add_argument("--split", default="test", choices=["dev", "test"], help="TeleLogs split (dev writes the playbook)")
     args = ap.parse_args()
 
@@ -200,13 +207,14 @@ def main():
     if args.suite == "telelogs":
         tasks = telelogs_tasks(args.split)
     else:
-        tasks = [json.loads(line) for line in (HERE / "tasks.jsonl").read_text(encoding="utf-8").splitlines() if line]
+        file = "tasks_dev.jsonl" if args.suite == "city-dev" else "tasks.jsonl"
+        tasks = [json.loads(line) for line in (HERE / file).read_text(encoding="utf-8").splitlines() if line]
     if args.only:
         tasks = [t for t in tasks if t["id"] in args.only]
     RESULTS.mkdir(exist_ok=True)
     for config in args.config:
         for k in range(1, args.runs + 1):
-            prefix = f"telelogs-{args.split}_" if args.suite == "telelogs" else ""
+            prefix = {"telelogs": f"telelogs-{args.split}_", "city-dev": "city-dev_"}.get(args.suite, "")
             name = (f"{prefix}{config}{args.tag}" + (f"_{args.engineer}" if args.engineer != "task" else "")
                     + (f"_r{k}" if args.runs > 1 else ""))
             rows = [] if args.fresh else load_done(name)

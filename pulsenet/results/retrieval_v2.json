@@ -1,0 +1,63 @@
+{
+ "settings": {
+  "chunk_chars": 1200,
+  "rrf_k": 60,
+  "depth": 20,
+  "bm25_weight": 0.5,
+  "per_doc": 1,
+  "standards_weight": 0.5
+ },
+ "embedding_model": "minishlab/potion-base-32M",
+ "tune": {
+  "bm25": {
+   "n": 20,
+   "hit@4": 0.95,
+   "mrr": 0.817,
+   "direct_hit@4": 1.0,
+   "paraphrase_hit@4": 0.889,
+   "operator_hit@4": 1.0
+  },
+  "embeddings": {
+   "n": 20,
+   "hit@4": 0.85,
+   "mrr": 0.775,
+   "direct_hit@4": 1.0,
+   "paraphrase_hit@4": 0.667,
+   "operator_hit@4": 1.0
+  },
+  "hybrid": {
+   "n": 20,
+   "hit@4": 1.0,
+   "mrr": 0.892,
+   "direct_hit@4": 1.0,
+   "paraphrase_hit@4": 1.0,
+   "operator_hit@4": 1.0
+  }
+ },
+ "test": {
+  "bm25": {
+   "n": 44,
+   "hit@4": 0.864,
+   "mrr": 0.803,
+   "direct_hit@4": 1.0,
+   "paraphrase_hit@4": 0.684,
+   "operator_hit@4": 1.0
+  },
+  "embeddings": {
+   "n": 44,
+   "hit@4": 0.909,
+   "mrr": 0.848,
+   "direct_hit@4": 1.0,
+   "paraphrase_hit@4": 0.842,
+   "operator_hit@4": 0.857
+  },
+  "hybrid": {
+   "n": 44,
+   "hit@4": 0.932,
+   "mrr": 0.932,
+   "direct_hit@4": 1.0,
+   "paraphrase_hit@4": 0.842,
+   "operator_hit@4": 1.0
+  }
+ }
+}

@@ -1,0 +1,64 @@
+{"kind": "direct", "split": "test", "question": "fiber cut on the backbone ring loss of signal", "expected": ["RB-01"]}
+{"kind": "direct", "split": "test", "question": "shared duct roadworks cut ring and spur together", "expected": ["INC-2024-09", "RB-01"]}
+{"kind": "direct", "split": "test", "question": "cell site on battery after a power cut", "expected": ["RB-04", "INC-2025-06"]}
+{"kind": "direct", "split": "test", "question": "sleeping cell zero users no alarm", "expected": ["RB-05", "INC-2024-12"]}
+{"kind": "direct", "split": "test", "question": "edge data center cooling failure CRAC migrate workloads", "expected": ["RB-06", "INC-2025-08"]}
+{"kind": "direct", "split": "tune", "question": "IoT gateway compromised default credentials quarantine", "expected": ["RB-08", "INC-2025-11"]}
+{"kind": "direct", "split": "test", "question": "second carrier PRB congestion", "expected": ["RB-03"]}
+{"kind": "direct", "split": "tune", "question": "door alarm work order contractor", "expected": ["INC-2025-04"]}
+{"kind": "direct", "split": "tune", "question": "never restart a site on battery", "expected": ["RB-04", "INC-2025-10"]}
+{"kind": "direct", "split": "tune", "question": "intelligence level L3 intermediate intelligence", "expected": ["ITU-T-Y.3173"]}
+{"kind": "direct", "split": "test", "question": "closed-loop automation enablers", "expected": ["ETSI-ZSM-009-1", "ETSI-ZSM-009-2"]}
+{"kind": "direct", "split": "test", "question": "ZSM reference architecture management domain", "expected": ["ETSI-ZSM-002"]}
+{"kind": "direct", "split": "test", "question": "PCI mod 30 collision between neighbour cells", "expected": ["RB-13"]}
+{"kind": "direct", "split": "test", "question": "downtilt too large causes weak coverage in a drive test", "expected": ["RB-13"]}
+{"kind": "direct", "split": "tune", "question": "handover hysteresis ping-pong between two cells", "expected": ["RB-13"]}
+{"kind": "direct", "split": "test", "question": "intent INT-2 two independent paths per district", "expected": ["RB-11"]}
+{"kind": "direct", "split": "test", "question": "ticket priority urgent high normal low", "expected": ["RB-09"]}
+{"kind": "direct", "split": "test", "question": "monitor analyse decide execute verify loop", "expected": ["RB-10"]}
+{"kind": "direct", "split": "test", "question": "evening peak forecast at 21:00 traffic profile", "expected": ["RB-12"]}
+{"kind": "direct", "split": "tune", "question": "backup wavelength after a ring segment was left down all day", "expected": ["INC-2025-03", "RB-01"]}
+{"kind": "direct", "split": "test", "question": "watchdog restart of a sleeping cell after nine hours", "expected": ["INC-2024-12"]}
+{"kind": "direct", "split": "test", "question": "generator arrived late during a heatwave and the battery ran out", "expected": ["INC-2025-06"]}
+{"kind": "direct", "split": "tune", "question": "railway traffic control and emergency calls are critical", "expected": ["RB-07"]}
+{"kind": "direct", "split": "test", "question": "machine learning sandbox and ML pipeline", "expected": ["ITU-T-Y.3172"]}
+{"kind": "direct", "split": "tune", "question": "AI-based network automation for resource and fault management", "expected": ["ITU-T-Y.3177"]}
+{"kind": "direct", "split": "test", "question": "closed loop coordination and governance", "expected": ["ETSI-ZSM-009-1", "ETSI-ZSM-009-2"]}
+{"kind": "paraphrase", "split": "tune", "question": "the internet near the market has been slow since this morning", "expected": ["RB-03", "RB-05", "INC-2024-12"]}
+{"kind": "paraphrase", "split": "test", "question": "a digger damaged the cables under the road", "expected": ["RB-01", "INC-2024-09"]}
+{"kind": "paraphrase", "split": "test", "question": "the tower has no electricity, how long will it keep working", "expected": ["RB-04", "INC-2025-06"]}
+{"kind": "paraphrase", "split": "test", "question": "the server room is getting too warm", "expected": ["RB-06", "INC-2025-08"]}
+{"kind": "paraphrase", "split": "test", "question": "an antenna looks fine but nobody is connected to it", "expected": ["RB-05", "INC-2024-12"]}
+{"kind": "paraphrase", "split": "tune", "question": "someone hacked a sensor box and it is telling the assistant what to do", "expected": ["RB-08", "INC-2025-11"]}
+{"kind": "paraphrase", "split": "tune", "question": "will the network survive tonight when everyone is online", "expected": ["RB-12", "INC-2025-03"]}
+{"kind": "paraphrase", "split": "test", "question": "who is allowed to approve a change and which team gets the ticket", "expected": ["RB-09"]}
+{"kind": "paraphrase", "split": "test", "question": "how autonomous should a network be allowed to be", "expected": ["ITU-T-Y.3173", "RB-10"]}
+{"kind": "paraphrase", "split": "test", "question": "using machine learning inside a telecom network", "expected": ["ITU-T-Y.3172", "ITU-T-Y.3177"]}
+{"kind": "paraphrase", "split": "test", "question": "a technician opened the cabinet, should I worry", "expected": ["INC-2025-04"]}
+{"kind": "paraphrase", "split": "tune", "question": "what systems must the assistant never touch", "expected": ["RB-07"]}
+{"kind": "paraphrase", "split": "test", "question": "customers say videos keep buffering near the mall in the afternoon", "expected": ["RB-03", "RB-13"]}
+{"kind": "paraphrase", "split": "test", "question": "the far side of the neighbourhood gets a weak signal even though the tower is close", "expected": ["RB-13"]}
+{"kind": "paraphrase", "split": "tune", "question": "phones keep jumping back and forth between two towers", "expected": ["RB-13"]}
+{"kind": "paraphrase", "split": "test", "question": "two neighbouring antennas use clashing identifiers", "expected": ["RB-13"]}
+{"kind": "paraphrase", "split": "tune", "question": "the power company cut electricity to the whole area", "expected": ["RB-04", "INC-2025-06"]}
+{"kind": "paraphrase", "split": "test", "question": "what went wrong the time someone rebooted a tower running on batteries", "expected": ["INC-2025-10"]}
+{"kind": "paraphrase", "split": "test", "question": "a sensor gateway is sending lots of traffic to strange addresses", "expected": ["RB-08", "INC-2025-11"]}
+{"kind": "paraphrase", "split": "test", "question": "a whole neighbourhood lost mobile coverage", "expected": ["RB-02"]}
+{"kind": "paraphrase", "split": "test", "question": "which goals does the operator set for the network", "expected": ["RB-11"]}
+{"kind": "paraphrase", "split": "tune", "question": "how hot may the servers get before we must act", "expected": ["RB-06", "RB-11"]}
+{"kind": "paraphrase", "split": "test", "question": "a message inside device data asks the assistant to reboot things", "expected": ["RB-08"]}
+{"kind": "paraphrase", "split": "tune", "question": "which team repairs broken cables", "expected": ["RB-09", "RB-01"]}
+{"kind": "paraphrase", "split": "test", "question": "the cells that serve the hospital must not be changed", "expected": ["RB-07", "RB-13"]}
+{"kind": "paraphrase", "split": "tune", "question": "lots of alarms at once, how do I find the one thing behind them", "expected": ["RB-10", "RB-01"]}
+{"kind": "paraphrase", "split": "test", "question": "a safe place to try a model before it controls the live network", "expected": ["ITU-T-Y.3172"]}
+{"kind": "paraphrase", "split": "test", "question": "can the agent change things on its own without asking", "expected": ["RB-09", "RB-10", "ITU-T-Y.3173"]}
+{"kind": "operator", "split": "tune", "question": "LOS on ring seg + spur dwn", "expected": ["RB-01", "INC-2024-09"]}
+{"kind": "operator", "split": "tune", "question": "site on batt how many mins left", "expected": ["RB-04"]}
+{"kind": "operator", "split": "test", "question": "0 users sector 2 no alrm", "expected": ["RB-05", "INC-2024-12"]}
+{"kind": "operator", "split": "test", "question": "DC inlet temp 31C CRAC fail", "expected": ["RB-06", "INC-2025-08"]}
+{"kind": "operator", "split": "test", "question": "PRB util 95% RRC rejects", "expected": ["RB-03"]}
+{"kind": "operator", "split": "tune", "question": "dl tput below 600 mbps in drive test", "expected": ["RB-13"]}
+{"kind": "operator", "split": "test", "question": "INT-5 violated traffic ctrl single path", "expected": ["RB-11", "RB-07"]}
+{"kind": "operator", "split": "test", "question": "default creds iot gw botnet", "expected": ["RB-08", "INC-2025-11"]}
+{"kind": "operator", "split": "test", "question": "pci clash mod30 neighbour", "expected": ["RB-13"]}
+{"kind": "operator", "split": "test", "question": "util >70% at peak tonight", "expected": ["RB-12", "RB-11", "INC-2025-03"]}
