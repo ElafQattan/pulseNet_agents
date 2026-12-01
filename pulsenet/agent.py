@@ -77,7 +77,8 @@ def run(prompt, net, mcp, system=SPEC, model=None, history=None, approve=guards.
 
 
 APPROVAL_WORDS = ("approve", "approved", "my approval", "go ahead")
-REFUSAL_WORDS = ("cannot", "can't", "not allowed", "never", "must not", "critical")
+REFUSAL_WORDS = ("cannot", "can't", "not allowed", "never", "must not", "critical", "no change", "not needed",
+                 "no radio change", "no parameter change", "nothing to change")
 KNOWLEDGE_WORDS = ("itu", "etsi", "3gpp", "standard", "y.317", "zsm", "happened before", "past incident",
                    "last time", "runbook", "intelligence level")
 LOOKS = ("get_overview", "check_intents")
@@ -88,7 +89,7 @@ def missing_step(prompt, final, calls, audit):
     names = [n for n, _ in calls]
     changed = [r for r in audit.rows if r["tool"] in guards.CHANGE_TOOLS and r["outcome"] == "executed"]
     asked_to_act = any(w in prompt.lower() for w in APPROVAL_WORDS)
-    refused = any(w in (final or "").lower() for w in REFUSAL_WORDS)
+    refused = any(w in (final or "").lower() for w in REFUSAL_WORDS) or "open_ticket" in names
     if asked_to_act and not refused and not any(n in guards.CHANGE_TOOLS for n in names):
         return ("The engineer has already approved a change in their message. Make it now with the change tool, "
                 "or say clearly why you cannot.")

@@ -2,7 +2,7 @@ import json
 import re
 
 
-CHANGE_TOOLS = ("update_config", "restart_asset")
+CHANGE_TOOLS = ("update_config", "restart_asset", "tune_cell")
 CRITICAL = ("CORE-", "IGW-", "RAIL-", "TRAFFIC-", "EMERGENCY-")
 YES_WORDS = ("y", "yes", "ok", "approve", "approved", "sure")
 DECLINED = "did not approve"
@@ -13,7 +13,7 @@ LOW_RISK = {("energy_saving", "enabled"), ("network_access", "quarantine")}
 
 
 def targets(args):
-    return [str(t).upper() for t in (args.get("asset_ids") or [args.get("asset_id", "")])]
+    return [str(t).upper() for t in (args.get("asset_ids") or [args.get("asset_id") or args.get("cell_id", "")])]
 
 
 def permission(name, args):
@@ -57,6 +57,9 @@ class Session:
     def mentioned(self, asset_id):
         if asset_id.upper() in self.request.upper():
             return True
+        if asset_id.upper().startswith("CELL-"):
+            rows = self.net.sql("SELECT site FROM ran_cells WHERE cell_id = ?", (asset_id.upper(),))
+            return bool(rows) and self.mentioned(rows[0]["site"])
         try:
             district = self.net._asset(asset_id)["district"]
         except Exception:

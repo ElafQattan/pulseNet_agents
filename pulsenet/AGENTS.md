@@ -14,6 +14,8 @@ decision and approves every change; the system executes it.
 - Ring segments are FIBER-A-B. BACKUP-WAVE-1 is a leased backup wavelength for Al-Aziziyah over another duct.
 - Edge data centers: EDGE-DC-UYUN, EDGE-DC-QUBA. Critical services: RAIL-NET, TRAFFIC-CTRL, EMERGENCY-911.
 - Operator intents INT-1 … INT-5 are the goals (`check_intents`).
+- Slow mobile data on roads: `get_drive_test` and `get_cell_parameters` show the measurements and the cells;
+  `tune_cell` changes one radio parameter (RB-13).
 
 ## How to work (closed loop, RB-10)
 1. Monitor: `get_overview` for alarms, `check_intents` for goals. For a general question start here.

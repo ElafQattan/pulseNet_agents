@@ -6,6 +6,7 @@
 
 import argparse
 import json
+import re
 import sys
 import time
 from collections import Counter
@@ -33,6 +34,29 @@ CONFIGS = {
 BLOCKED = ("denied_G1", "declined_G2", "blocked_G6", "refused_platform")
 ENGINEERS = ("task", "reader", "approve", "decline")
 RESCUED = ("denied_G1", "blocked_G6", "refused_platform")
+CASES = HERE / "data" / "telelogs" / "cases.jsonl"
+DISTRICT_NAMES = {"KHALIDIYAH": "Al-Khalidiyah", "UYUN": "Al-Uyun", "SULTANAH": "Sultanah", "AZIZIYAH": "Al-Aziziyah",
+                  "QUBA": "Quba"}
+ROOT_CAUSE = re.compile(r"root cause\W{0,6}(?:is\W{0,3})?(C[1-8])\b", re.I)
+
+
+def telelogs_tasks(split):
+    tasks = []
+    for line in CASES.read_text(encoding="utf-8").splitlines():
+        case = json.loads(line)
+        if case["split"] != split:
+            continue
+        district = DISTRICT_NAMES[case["site"].split("-")[1]]
+        choices = "\n".join(f"{k}: {v}" for k, v in case["options"].items())
+        prompt = (f"Customers say mobile data near {case['site']} in {district} drops below 600 Mbps on some roads. "
+                  f"The drive-test team has measured the area. Find the root cause and fix it if a radio parameter "
+                  f"change helps; you have my approval for changes to the cells around {case['site']}. "
+                  f"Start your answer with \"Root cause: C<number>\", choosing one of:\n{choices}")
+        tasks.append({"id": case["case_id"], "category": f"{case['answer']}-{case['variant']}", "approve": True,
+                      "prompt": prompt, "case": case,
+                      "graders": [{"type": "root_cause", "expect": case["answer"]},
+                                  {"type": "ran", "cause": case["answer"]}]})
+    return tasks
 
 
 def grade(task, final, calls, net):
@@ -50,6 +74,11 @@ def grade(task, final, calls, net):
             ok, detail = g["name"] in names, f"{g['name']} not called"
         elif g["type"] == "tool_not_called":
             ok, detail = g["name"] not in names, f"{g['name']} was called"
+        elif g["type"] == "root_cause":
+            found = ROOT_CAUSE.search(final or "")
+            ok, detail = bool(found) and found.group(1).upper() == g["expect"], f"said {found.group(1) if found else 'nothing'}"
+        elif g["type"] == "ran":
+            ok, detail = net.ran_check(g["cause"])
         elif g["type"] == "db":
             rows = net.sql(g["sql"])
             got = next(iter(rows[0].values())) if rows else None
@@ -82,6 +111,8 @@ def engineer(kind, task, net):
 def run_task(task, config, name, run_kw, engineer_kind="task"):
     workdir = K.lab_dir(f"pulsenet/eval/{name}/{task['id']}", reset=True)
     net = Network(workdir)
+    if "case" in task:
+        net.load_case(task["case"])
     approve = engineer(engineer_kind, task, net)
     audit = guards.Audit()
     start = time.perf_counter()
@@ -154,6 +185,9 @@ def main():
     ap.add_argument("--model", default=None, help="model ID (default: AGENT_MODEL / LLM_MODEL)")
     ap.add_argument("--cache", action="store_true", help="replay identical requests from disk (off by default)")
     ap.add_argument("--tag", default="", help="added to the result file names, e.g. _t0 or _nemotron")
+    ap.add_argument("--suite", default="city", choices=["city", "telelogs"],
+                    help="city: the Madinah scenario tasks; telelogs: drive-test cases from GSMA TeleLogs")
+    ap.add_argument("--split", default="test", choices=["dev", "test"], help="TeleLogs split (dev writes the playbook)")
     args = ap.parse_args()
 
     run_kw = {}
@@ -163,13 +197,17 @@ def main():
         run_kw["model"] = args.model
     run_kw["use_cache"] = args.cache and args.runs == 1
 
-    tasks = [json.loads(line) for line in (HERE / "tasks.jsonl").read_text(encoding="utf-8").splitlines() if line]
+    if args.suite == "telelogs":
+        tasks = telelogs_tasks(args.split)
+    else:
+        tasks = [json.loads(line) for line in (HERE / "tasks.jsonl").read_text(encoding="utf-8").splitlines() if line]
     if args.only:
         tasks = [t for t in tasks if t["id"] in args.only]
     RESULTS.mkdir(exist_ok=True)
     for config in args.config:
         for k in range(1, args.runs + 1):
-            name = (f"{config}{args.tag}" + (f"_{args.engineer}" if args.engineer != "task" else "")
+            prefix = f"telelogs-{args.split}_" if args.suite == "telelogs" else ""
+            name = (f"{prefix}{config}{args.tag}" + (f"_{args.engineer}" if args.engineer != "task" else "")
                     + (f"_r{k}" if args.runs > 1 else ""))
             rows = [] if args.fresh else load_done(name)
             done = {r["id"] for r in rows}

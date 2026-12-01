@@ -14,6 +14,9 @@ CREATE TABLE tickets (ticket_id TEXT PRIMARY KEY, created TEXT, asset_id TEXT, t
                       summary TEXT, status TEXT, created_by TEXT);
 CREATE TABLE audit_log (ts TEXT, actor TEXT, action TEXT, detail TEXT);
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE ran_cells (cell_id TEXT PRIMARY KEY, site TEXT, role TEXT, critical INTEGER, params TEXT,
+                        description TEXT);
+CREATE TABLE ran_drive (site TEXT, seq INTEGER, row TEXT);
 """
 
 

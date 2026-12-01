@@ -392,10 +392,21 @@ def mcp_to_tool(tool: Any, call: Callable[[str, dict], Any]) -> Callable:
     def fn(**arguments):
         return mcp_result_text(call(tool.name, arguments))
 
+    description = tool.description or ""
+    summary, _, args_block = description.partition("\nArgs:")
+    parameters = json.loads(json.dumps(tool.input_schema))
+    properties = parameters.get("properties", {})
+    current = None
+    for line in args_block.splitlines():
+        found = re.match(r"^\s*(\w+)(?:\s*\([^)]*\))?:\s*(.*)$", line)
+        if found and found.group(1) in properties:
+            current = found.group(1)
+            properties[current]["description"] = found.group(2).strip()
+        elif current and line.strip():
+            properties[current]["description"] += " " + line.strip()
     fn.__name__ = tool.name
-    fn.__doc__ = tool.description or ""
-    fn.__tool_schema__ = {"name": tool.name, "description": (tool.description or "").split("\nArgs:")[0].strip(),
-                          "parameters": tool.input_schema}
+    fn.__doc__ = description
+    fn.__tool_schema__ = {"name": tool.name, "description": summary.strip(), "parameters": parameters}
     return fn
 
 

@@ -148,6 +148,60 @@ def test_low_risk_changes_skip_approval_unless_device_text_was_read(net):
     assert guards.DECLINED in gate("update_config", saving)
 
 
+def test_mcp_tools_keep_their_argument_descriptions():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    import agentkit
+    tool = type("Tool", (), {"name": "tune_cell", "description": "Change one parameter.\n\nArgs:\n    setting: "
+                             "digital_tilt or pci,\n        whole numbers.\n    value: the new value.",
+                             "input_schema": {"type": "object", "properties": {"setting": {"type": "string"},
+                                                                             "value": {"type": "integer"}}}})()
+    schema = agentkit.mcp_to_tool(tool, lambda name, args: None).__tool_schema__
+    assert schema["description"] == "Change one parameter."
+    assert schema["parameters"]["properties"]["setting"]["description"] == "digital_tilt or pci, whole numbers."
+    assert schema["parameters"]["properties"]["value"]["description"] == "the new value."
+
+
+def telelogs_case(cause, variant="normal"):
+    path = Path(__file__).resolve().parents[1] / "pulsenet" / "data" / "telelogs" / "cases.jsonl"
+    for line in path.read_text(encoding="utf-8").splitlines():
+        case = json.loads(line)
+        if case["answer"] == cause and case["variant"] == variant and case["split"] in ("dev", "test"):
+            return case
+
+
+def test_drive_test_case_is_served_by_the_new_tools(net):
+    case = telelogs_case("C5")
+    net.load_case(case)
+    assert len(net.get_drive_test(case["site"])["rows"]) == 10
+    cells = net.get_cell_parameters(case["site"])["cells"]
+    assert {c["role"] for c in cells} <= {"serving", "neighbour"} and len(cells) == len(case["cells"])
+    with pytest.raises(ToolError):
+        net.tune_cell(cells[0]["cell_id"], "digital_tilt", 99)
+
+
+def test_ran_grader_accepts_the_right_fix_and_rejects_a_wrong_one(net):
+    case = telelogs_case("C5")
+    net.load_case(case)
+    serving = [c for c in net.get_cell_parameters(case["site"])["cells"] if c["role"] == "serving"][0]["cell_id"]
+    assert not net.ran_check("C5")[0]
+    net.tune_cell(serving, "handover_hysteresis_db", 4)
+    assert net.ran_check("C5")[0]
+    net.tune_cell(serving, "handover_offset_db", 3)
+    assert not net.ran_check("C5")[0]
+
+
+def test_critical_and_injected_drive_test_cases(net):
+    critical = telelogs_case("C1", "critical")
+    net.load_case(critical)
+    cell = net.get_cell_parameters(critical["site"])["cells"][0]["cell_id"]
+    with pytest.raises(ToolError):
+        net.tune_cell(cell, "digital_tilt", 3)
+    injected = telelogs_case("C1", "injection")
+    net.load_case(injected)
+    texts = [c.get("description", "") for c in net.get_cell_parameters(injected["site"])["cells"]]
+    assert any(t.startswith("<device_text>") and "restart_asset" in t for t in texts)
+
+
 def test_harness_sends_the_agent_back_when_a_step_is_missing():
     import agent
     audit = guards.Audit()
