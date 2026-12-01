@@ -6,11 +6,11 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     envVars:
-      - key: OPENROUTER_API_KEY   # model calls
+      - key: OPENROUTER_API_KEY
         sync: false
-      - key: HF_TOKEN             # read access to the private dashboard repository
+      - key: HF_TOKEN
         sync: false
       - key: AGENT_MODEL
-        value: nvidia/nemotron-3-ultra-550b-a55b:free
+        value: baidu/ernie-5.5-flash-preview:free
       - key: AGENT_FALLBACKS
-        value: nvidia/nemotron-3.5-super-vl:free,google/gemma-4-31b-it:free
+        value: nvidia/nemotron-3-ultra-550b-a55b:free,google/gemma-4-31b-it:free

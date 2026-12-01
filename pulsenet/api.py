@@ -211,6 +211,20 @@ def tickets():
     return state["net"].sql("SELECT * FROM tickets ORDER BY ticket_id")
 
 
+@app.post("/v1/tickets/{ticket_id}/close", dependencies=[Depends(check_key)])
+def close_ticket(ticket_id: str):
+    net = state["net"]
+    rows = net.sql("SELECT * FROM tickets WHERE ticket_id = ?", (ticket_id,))
+    if not rows:
+        raise HTTPException(404, "unknown ticket")
+    if rows[0]["status"] != "open":
+        raise HTTPException(409, "the ticket is already closed")
+    net.sql("UPDATE tickets SET status = 'closed' WHERE ticket_id = ?", (ticket_id,))
+    net.sql("INSERT INTO audit_log VALUES (?,?,?,?)", (net._now(), "engineer", "close_ticket",
+                                                       json.dumps({"ticket_id": ticket_id, "asset_id": rows[0]["asset_id"]})))
+    return {"ok": True}
+
+
 @app.get("/v1/meta", dependencies=[Depends(check_key)])
 def meta():
     rows = {r["key"]: json.loads(r["value"]) for r in state["net"].sql("SELECT key, value FROM meta")}

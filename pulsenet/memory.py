@@ -12,7 +12,7 @@ def write_handover(net, path=MEMORY_FILE):
     open_goals = [i for i in net.intents() if not i["met"]]
 
     lines = ["## Handover from the previous session"]
-    lines.append("Changes applied: " + (", ".join(_describe(c) for c in changes if c["action"] != "open_ticket")
+    lines.append("Changes applied: " + (", ".join(_describe(c) for c in changes if c["action"] not in ("open_ticket", "close_ticket"))
                                         or "none"))
     lines.append("Open tickets: " + (", ".join(f"{t['ticket_id']} {t['asset_id']} ({t['team']}, {t['priority']})"
                                                for t in tickets) or "none"))
@@ -36,4 +36,6 @@ def _describe(change):
     d = json.loads(change["detail"])
     if change["action"] == "update_config":
         return f"{', '.join(d['changed'])}: {d['setting']}={d['value']}"
+    if change["action"] == "tune_cell":
+        return f"{d['cell_id']}: {d['setting']} {d['old']} -> {d['new']}"
     return f"{change['action']} {d.get('asset_id', '')}".strip()
