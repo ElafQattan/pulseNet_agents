@@ -26,6 +26,7 @@ from pydantic import BaseModel
 
 import agent
 import agentkit as K
+import evaluate
 import guards
 import memory
 from network import Network
@@ -55,7 +56,7 @@ NOISE = {"utilisation_pct": 1.5, "prb_dl_pct": 2, "inlet_temp_c": 0.15, "uplink_
          "cpu_pct": 3}
 
 app = FastAPI(title="PulseNet API", version="1.0.0")
-state = {"net": None, "mcp": None, "history": []}
+state = {"net": None, "mcp": None, "history": [], "radio": None}
 jobs = {}
 one_at_a_time = threading.Lock()
 
@@ -224,11 +225,61 @@ def reset():
         raise HTTPException(409, "PulseNet is still working on a request")
     try:
         state["net"] = Network(state["workdir"], reset=True)
-        state["history"] = []
+        state["history"], state["radio"] = [], None
         memory.clear()
     finally:
         one_at_a_time.release()
     return {"ok": True}
+
+
+class CaseIn(BaseModel):
+    case_id: str
+
+
+def radio_cases():
+    if "radio_cases" not in state:
+        tasks, seen = [], set()
+        for task in evaluate.telelogs_tasks("dev"):
+            cause = task["case"]["answer"]
+            if cause not in seen:
+                seen.add(cause)
+                tasks.append(task)
+        state["radio_cases"] = {t["id"]: t for t in sorted(tasks, key=lambda t: t["id"])}
+    return state["radio_cases"]
+
+
+@app.get("/v1/radio/cases", dependencies=[Depends(check_key)])
+def radio_case_list():
+    return [{"case_id": t["id"], "site": t["case"]["site"], "district": t["case"]["site"].split("-")[1]}
+            for t in radio_cases().values()]
+
+
+@app.post("/v1/radio/load", dependencies=[Depends(check_key)])
+def radio_load(body: CaseIn):
+    task = radio_cases().get(body.case_id)
+    if not task:
+        raise HTTPException(404, "unknown case")
+    if not one_at_a_time.acquire(blocking=False):
+        raise HTTPException(409, "PulseNet is still working on a request")
+    try:
+        state["net"].load_case(task["case"])
+        state["radio"] = body.case_id
+    finally:
+        one_at_a_time.release()
+    return {"ok": True}
+
+
+@app.get("/v1/radio", dependencies=[Depends(check_key)])
+def radio():
+    task = radio_cases().get(state["radio"] or "")
+    if not task:
+        return {"case_id": None}
+    case, net = task["case"], state["net"]
+    cells = [{"cell_id": r["cell_id"], "role": r["role"], "critical": bool(r["critical"]), **json.loads(r["params"])}
+             for r in net.sql("SELECT * FROM ran_cells ORDER BY role DESC, cell_id")]
+    changes = [json.loads(r["detail"]) for r in net.sql("SELECT detail FROM audit_log WHERE action = 'tune_cell'")]
+    return {"case_id": case["case_id"], "site": case["site"], "drive": case["drive"], "cells": cells,
+            "options": case["options"], "prompt": task["prompt"], "gsma_answer": case["answer"], "changes": changes}
 
 
 UI = HERE / "ui"

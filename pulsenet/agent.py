@@ -96,7 +96,7 @@ def missing_step(prompt, final, calls, audit):
     if any(w in prompt.lower() for w in KNOWLEDGE_WORDS) and "search_knowledge" not in names:
         return ("This question is about standards, runbooks or past incidents. Search the knowledge base with "
                 "search_knowledge and cite the document ID in your answer.")
-    if changed and "open_ticket" not in names:
+    if changed and "open_ticket" not in names and "ticket" not in (final or "").lower():
         return ("You made a change. If the runbook asks for a follow-up ticket after this change (RB-09), "
                 "open it now; otherwise say that no ticket is needed. Do not change anything else.")
     if names and set(names) <= set(LOOKS):
@@ -110,15 +110,17 @@ def run_checked(prompt, net, mcp, system=SPEC, approve=guards.approve_in_termina
     session = guards.Session(prompt, net)
     result = run(prompt, net, mcp, system=system, approve=approve, audit=audit, session=session, history=history,
                  **kw)
-    calls, steps = list(result.tool_calls), result.steps
+    calls, steps, finals = list(result.tool_calls), result.steps, [result.final]
     for _ in range(MAX_NUDGES):
-        nudge = result.stopped == "done" and missing_step(prompt, result.final, calls, audit)
+        nudge = result.stopped == "done" and missing_step(prompt, "\n\n".join(f for f in finals if f), calls, audit)
         if not nudge:
             break
         result = run(f"[PulseNet harness] {nudge}", net, mcp, system=system, approve=approve, audit=audit,
                      session=session, history=result.state[1:], **kw)
         calls, steps = calls + result.tool_calls, steps + result.steps
+        finals.append(result.final)
     result.tool_calls, result.steps = calls, steps
+    result.final = "\n\n".join(f for f in finals if f) or None
     return result
 
 

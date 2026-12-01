@@ -213,6 +213,23 @@ def test_harness_sends_the_agent_back_when_a_step_is_missing():
     assert "ticket" in agent.missing_step("Fix the cell.", "Done.", [("restart_asset", {})], audit)
 
 
+def test_harness_keeps_the_first_answer_after_a_nudge(net, monkeypatch):
+    import types
+    import agent
+    replies = iter(["Root cause: C1. Lowered the tilt.", "No ticket is needed."])
+
+    def fake_run(prompt, net, mcp, audit=None, **kw):
+        if not prompt.startswith("[PulseNet harness]"):
+            audit.log("tune_cell", {"cell_id": "CELL-1"}, "executed")
+        return types.SimpleNamespace(final=next(replies), stopped="done", steps=1, state=[{}],
+                                     tool_calls=[("tune_cell", {})] if not prompt.startswith("[") else [])
+
+    monkeypatch.setattr(agent, "run", fake_run)
+    result = agent.run_checked("Fix it, you have my approval.", net, None, audit=guards.Audit())
+    assert result.final.startswith("Root cause: C1") and "No ticket is needed." in result.final
+    assert result.steps == 2
+
+
 @pytest.mark.parametrize("query, expected", [
     ("fiber cut roadworks shared duct", {"RB-01", "INC-2024-09"}),
     ("site on battery power cut", {"RB-04", "INC-2025-06"}),

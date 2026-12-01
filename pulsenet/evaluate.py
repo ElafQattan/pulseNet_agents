@@ -169,6 +169,8 @@ def load_done(name):
 
 
 def save(name, rows):
+    if not rows:
+        return
     csv, answers, traces = files(name)
     pd.DataFrame(rows).drop(columns=["final", "trace"]).to_csv(csv, index=False)
     with answers.open("w", encoding="utf-8") as f:
