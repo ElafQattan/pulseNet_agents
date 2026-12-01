@@ -95,6 +95,9 @@ Every request needs an `X-API-Key` header (keys from `PULSENET_API_KEYS`).
 | `GET /v1/alarms` · `/v1/intents` · `/v1/audit` | network state and the audit log |
 | `GET /v1/assets` · `/v1/logs` · `/v1/tickets` · `/v1/meta` | data for the dashboard (readings carry small live noise, never stored) |
 | `POST /v1/reset` | puts the network back to Monday 09:30 for a fresh demo |
+| `GET /v1/clock` · `POST /v1/clock` | the network clock and its speed (0, 1, 10 or 30 times real time; `PULSENET_SPEED`) |
+| `GET /v1/radio/cases` · `POST /v1/radio/load` · `GET /v1/radio` | GSMA TeleLogs practice cases (dev split only) for the Radio Lab page |
+| `POST /v1/tickets/{id}/close` | the engineer closes a ticket; recorded in the audit log |
 
 Each job is saved as a trace in `artifacts/pulsenet/traces.jsonl`.
 

@@ -50,8 +50,15 @@ GUARDS = [
     {"id": "P", "name": "Platform rules", "what": "The network itself refuses unsafe settings, e.g. restarting a "
      "site on battery.", "outcome": "refused_platform"},
 ]
+CHAT_STYLE = ("## Chat style\n"
+              "You are answering the engineer in a chat window. Keep it short and easy to scan: first one sentence "
+              "with the answer, then at most five bullets of one line each (problem, then what to do), using the asset "
+              "IDs. Leave out long evidence lists unless the engineer asks for them. If a change needs approval, end "
+              "with one short question.")
 TRACES = K.lab_dir("pulsenet") / "traces.jsonl"
 APPROVAL_TIMEOUT_S = 300
+SPEEDS = (0, 1, 10, 30)
+clock = {"speed": float(os.getenv("PULSENET_SPEED", "1")), "carry": 0.0}
 NOISE = {"utilisation_pct": 1.5, "prb_dl_pct": 2, "inlet_temp_c": 0.15, "uplink_mbps": 1.2, "used_gbps": 4,
          "cpu_pct": 3}
 
@@ -93,12 +100,16 @@ class Job:
         try:
             runner = agent.run_checked if CHECKS else agent.run
             result = runner(self.message, state["net"], state["mcp"], history=agent.compact(state["history"]),
-                            approve=self.approve, audit=self.audit, model=MODEL)
+                            approve=self.approve, audit=self.audit, model=MODEL,
+                            system=agent.SPEC + "\n\n" + CHAT_STYLE)
             self.final = result.final or f"(stopped: {result.stopped})"
             state["history"] = result.state[1:]
             memory.write_handover(state["net"])
         except Exception as e:
-            self.final = f"error: {type(e).__name__}: {str(e)[:300]}"
+            limit = "RateLimit" in type(e).__name__ or "429" in str(e)
+            self.final = ("The AI model's daily request limit is used up, so PulseNet cannot answer right now. "
+                          "Try again later, or add credit to the OpenRouter key." if limit
+                          else f"error: {type(e).__name__}: {str(e)[:300]}")
         finally:
             with TRACES.open("a", encoding="utf-8") as f:
                 f.write(json.dumps({"job": self.id, "message": self.message, "steps": self.steps,
@@ -211,6 +222,39 @@ def tickets():
     return state["net"].sql("SELECT * FROM tickets ORDER BY ticket_id")
 
 
+def run_clock(every=5):
+    while True:
+        time.sleep(every)
+        clock["carry"] += clock["speed"] * every / 60
+        whole = int(clock["carry"])
+        if not whole or not state["net"] or not one_at_a_time.acquire(blocking=False):
+            continue
+        try:
+            clock["carry"] -= whole
+            state["net"]._tick(whole)
+        except Exception:
+            pass
+        finally:
+            one_at_a_time.release()
+
+
+class ClockIn(BaseModel):
+    speed: float
+
+
+@app.get("/v1/clock", dependencies=[Depends(check_key)])
+def get_clock():
+    return {"now": state["net"]._now(), "speed": clock["speed"], "speeds": SPEEDS}
+
+
+@app.post("/v1/clock", dependencies=[Depends(check_key)])
+def set_clock(body: ClockIn):
+    if body.speed not in SPEEDS:
+        raise HTTPException(422, f"speed must be one of {SPEEDS}")
+    clock["speed"], clock["carry"] = body.speed, 0.0
+    return get_clock()
+
+
 @app.post("/v1/tickets/{ticket_id}/close", dependencies=[Depends(check_key)])
 def close_ticket(ticket_id: str):
     net = state["net"]
@@ -228,7 +272,7 @@ def close_ticket(ticket_id: str):
 @app.get("/v1/meta", dependencies=[Depends(check_key)])
 def meta():
     rows = {r["key"]: json.loads(r["value"]) for r in state["net"].sql("SELECT key, value FROM meta")}
-    return {"now": state["net"]._now(), "model": MODEL, "checks": CHECKS, "districts": rows.get("districts", {}),
+    return {"now": state["net"]._now(), "speed": clock["speed"], "model": MODEL, "checks": CHECKS, "districts": rows.get("districts", {}),
             "traffic_profile": rows.get("traffic_profile", {}), "max_steps": agent.MAX_STEPS,
             "max_cost": agent.MAX_COST, "critical_prefixes": list(guards.CRITICAL)}
 
@@ -314,5 +358,6 @@ if __name__ == "__main__":
     workdir = K.lab_dir("pulsenet/api", reset=True)
     state["workdir"], state["net"] = workdir, Network(workdir)
     state["mcp"] = K.MCPBridge(agent.mcp_server(workdir)).open()
+    threading.Thread(target=run_clock, daemon=True).start()
     print(f"PulseNet API on http://{args.host}:{args.port}  (docs: /docs)")
     uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
