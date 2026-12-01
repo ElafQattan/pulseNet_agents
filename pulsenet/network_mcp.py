@@ -2,9 +2,6 @@
 # requires-python = ">=3.11"
 # dependencies = ["mcp>=2.3"]
 # ///
-# The city's network management platform as an MCP server.
-#   uv run pulsenet/network_mcp.py --workdir <folder>          (stdio, started by the agent)
-#   uv run pulsenet/network_mcp.py --workdir <folder> --http 8766
 
 import argparse
 import functools
@@ -14,14 +11,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from mcp.server.mcpserver import MCPServer  # noqa: E402
-from mcp.server.mcpserver.exceptions import ToolError  # noqa: E402
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 
-import network  # noqa: E402
+import network
 
 
 def readable_errors(fn):
-    # turn our ToolError into MCP's ToolError so the model reads the message and can recover
     @functools.wraps(fn)
     def wrapper(*args, **kwargs):
         try:
@@ -32,7 +28,7 @@ def readable_errors(fn):
 
 
 def build(workdir):
-    net = network.Network(workdir, reset=False)  # the agent created this folder; keep its state
+    net = network.Network(workdir, reset=False)
     server = MCPServer("pulsenet-network", title="Madinah city network management platform",
                        instructions="Assets, alarms, intents, paths, forecasts and changes for the city network "
                                     "(synthetic).", version="2.0.0", log_level="WARNING")

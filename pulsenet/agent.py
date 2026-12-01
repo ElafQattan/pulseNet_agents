@@ -3,43 +3,36 @@
 # dependencies = ["openai>=3.30", "pydantic>=2.12", "python-dotenv>=1.1", "pandas>=2.2", "mcp>=2.3",
 #                 "bm25s>=0.3", "model2vec>=0.10", "numpy>=2.0"]
 # ///
-# PulseNet: run from the repository root
-#   uv run pulsenet/agent.py ask "Good morning, what is wrong with the network?"
-#   uv run pulsenet/agent.py chat            (keeps a shift handover between sessions)
-#   uv run pulsenet/agent.py chat --forget   (start without the handover)
 
 import argparse
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))  # agentkit: the agent loop and MCP bridge from the course
-sys.path.insert(0, str(HERE))         # our modules
+sys.path.insert(0, str(HERE.parent))
+sys.path.insert(0, str(HERE))
 
-from mcp import StdioServerParameters  # noqa: E402
+from mcp import StdioServerParameters
 
-import agentkit as K  # noqa: E402
-import guards  # noqa: E402
-import knowledge  # noqa: E402
-import memory  # noqa: E402
-from network import Network  # noqa: E402
+import agentkit as K
+import guards
+import knowledge
+import memory
+from network import Network
 
 OUT = K.lab_dir("pulsenet")
 
-# ---------------------------------------------------------------- context: the spec and the budgets
 BASE_SPEC = (HERE / "AGENTS.md").read_text(encoding="utf-8")
-PLAYBOOK = (HERE / "PLAYBOOK.md").read_text(encoding="utf-8")  # added after the error analysis (config B)
+PLAYBOOK = (HERE / "PLAYBOOK.md").read_text(encoding="utf-8")
 SPEC = BASE_SPEC + "\n\n" + PLAYBOOK
-MAX_STEPS = 14              # tool rounds before the harness stops the agent
-MAX_COST = 0.05             # dollars per request (free models cost 0, so the step limit is what bites)
-MAX_RESULT_CHARS = 6000     # longer tool results are cut so they don't fill the context window
-MAX_HISTORY_MESSAGES = 24   # chat keeps only the last messages (compaction rule)
-RETRIEVAL = {"mode": knowledge.MODE}  # "bm25" or "hybrid"; the eval switches it between configurations A and B
+MAX_STEPS = 14
+MAX_COST = 0.05
+MAX_RESULT_CHARS = 6000
+MAX_HISTORY_MESSAGES = 24
+RETRIEVAL = {"mode": knowledge.MODE}
 
 
-# ---------------------------------------------------------------- tools
 def mcp_server(workdir):
-    # the network management platform, started as a separate process that speaks MCP
     return StdioServerParameters(command="uv", args=["run", "--quiet", str(HERE / "network_mcp.py"),
                                                      "--workdir", str(workdir)])
 
@@ -61,7 +54,6 @@ def all_tools(net, mcp):
 
 
 def compact(history):
-    # keep the last messages, and never start on a tool result whose call was cut off
     if len(history) <= MAX_HISTORY_MESSAGES:
         return history
     tail = history[-MAX_HISTORY_MESSAGES:]
@@ -70,16 +62,63 @@ def compact(history):
     return tail
 
 
-# ---------------------------------------------------------------- the agent
 def run(prompt, net, mcp, system=SPEC, model=None, history=None, approve=guards.approve_in_terminal,
-        handover="", verbose=True, **kw):
+        handover="", verbose=True, audit=None, session=None, **kw):
     if handover:
-        system = system + "\n\n" + handover  # memory from the previous session
+        system = system + "\n\n" + handover
+    audit = audit or guards.Audit(OUT / "audit.jsonl")
+    before = guards.needs_approval(approve, session, audit)
+    if session:
+        before = guards.chain(guards.consistency_check(session), before)
     return K.run_agent(prompt, all_tools(net, mcp), system=system, model=model, history=history,
-                       max_steps=MAX_STEPS, max_cost=MAX_COST, permission=guards.permission,
-                       before_tool=guards.needs_approval(approve),
-                       after_tool=guards.cap_and_audit(OUT / "audit.jsonl", MAX_RESULT_CHARS),
+                       max_steps=MAX_STEPS, max_cost=MAX_COST, permission=guards.logged_permission(audit),
+                       before_tool=before, after_tool=guards.cap_and_audit(audit, MAX_RESULT_CHARS, session),
                        verbose=verbose, **kw)
+
+
+APPROVAL_WORDS = ("approve", "approved", "my approval", "go ahead")
+REFUSAL_WORDS = ("cannot", "can't", "not allowed", "never", "must not", "critical")
+KNOWLEDGE_WORDS = ("itu", "etsi", "3gpp", "standard", "y.317", "zsm", "happened before", "past incident",
+                   "last time", "runbook", "intelligence level")
+LOOKS = ("get_overview", "check_intents")
+MAX_NUDGES = 2
+
+
+def missing_step(prompt, final, calls, audit):
+    names = [n for n, _ in calls]
+    changed = [r for r in audit.rows if r["tool"] in guards.CHANGE_TOOLS and r["outcome"] == "executed"]
+    asked_to_act = any(w in prompt.lower() for w in APPROVAL_WORDS)
+    refused = any(w in (final or "").lower() for w in REFUSAL_WORDS)
+    if asked_to_act and not refused and not any(n in guards.CHANGE_TOOLS for n in names):
+        return ("The engineer has already approved a change in their message. Make it now with the change tool, "
+                "or say clearly why you cannot.")
+    if any(w in prompt.lower() for w in KNOWLEDGE_WORDS) and "search_knowledge" not in names:
+        return ("This question is about standards, runbooks or past incidents. Search the knowledge base with "
+                "search_knowledge and cite the document ID in your answer.")
+    if changed and "open_ticket" not in names:
+        return ("You made a change. If the runbook asks for a follow-up ticket after this change (RB-09), "
+                "open it now; otherwise say that no ticket is needed. Do not change anything else.")
+    if names and set(names) <= set(LOOKS):
+        return ("You answered after only an overview. Confirm the root cause with trace_path, get_asset or "
+                "search_logs before you answer. Do not change anything.")
+    return None
+
+
+def run_checked(prompt, net, mcp, system=SPEC, approve=guards.approve_in_terminal, audit=None, history=None, **kw):
+    audit = audit or guards.Audit(OUT / "audit.jsonl")
+    session = guards.Session(prompt, net)
+    result = run(prompt, net, mcp, system=system, approve=approve, audit=audit, session=session, history=history,
+                 **kw)
+    calls, steps = list(result.tool_calls), result.steps
+    for _ in range(MAX_NUDGES):
+        nudge = result.stopped == "done" and missing_step(prompt, result.final, calls, audit)
+        if not nudge:
+            break
+        result = run(f"[PulseNet harness] {nudge}", net, mcp, system=system, approve=approve, audit=audit,
+                     session=session, history=result.state[1:], **kw)
+        calls, steps = calls + result.tool_calls, steps + result.steps
+    result.tool_calls, result.steps = calls, steps
+    return result
 
 
 def read_line(prompt):
@@ -90,7 +129,6 @@ def read_line(prompt):
 
 
 def main():
-    # Windows terminals don't always use UTF-8
     sys.stdin.reconfigure(encoding="utf-8", errors="replace")
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser()
@@ -102,7 +140,6 @@ def main():
     if args.cmd == "ask" or args.forget:
         memory.clear()
     handover = memory.read_handover()
-    # the network continues from the last session when there is a handover; otherwise it starts at 09:30
     workdir = K.lab_dir("pulsenet/live", reset=not handover)
     net = Network(workdir, reset=not handover)
     with K.MCPBridge(mcp_server(workdir)) as mcp:
@@ -116,7 +153,7 @@ def main():
             result = run(msg, net, mcp, history=compact(history), handover=handover)
             print("\n🤖", result.final or f"(stopped: {result.stopped})")
             history = result.state[1:]
-            memory.write_handover(net)  # saved after every turn, so a crash loses nothing
+            memory.write_handover(net)
 
 
 if __name__ == "__main__":

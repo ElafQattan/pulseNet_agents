@@ -1,19 +1,15 @@
 import json
 from pathlib import Path
 
-# Shift memory: what one session leaves for the next one.
-# At the end of a session the harness writes a short handover from the network's audit log, tickets and intents.
-# At the start of the next session the handover is added to the system prompt, so PulseNet knows what was
-# already done, what is still open, and does not repeat a change or open the same ticket twice.
 
 MEMORY_FILE = Path(__file__).resolve().parents[1] / "artifacts" / "pulsenet" / "shift_memory.md"
-MAX_CHARS = 2000  # the handover is a summary, never a full transcript (context budget)
+MAX_CHARS = 2000
 
 
 def write_handover(net, path=MEMORY_FILE):
     changes = net.sql("SELECT ts, action, detail FROM audit_log ORDER BY ts")
     tickets = net.sql("SELECT ticket_id, asset_id, team, priority FROM tickets WHERE status = 'open'")
-    open_goals = [i for i in net.check_intents() if not i["met"]]
+    open_goals = [i for i in net.intents() if not i["met"]]
 
     lines = ["## Handover from the previous session"]
     lines.append("Changes applied: " + (", ".join(_describe(c) for c in changes if c["action"] != "open_ticket")

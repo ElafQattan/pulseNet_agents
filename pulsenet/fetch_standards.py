@@ -1,7 +1,3 @@
-# Downloads the public standards PulseNet searches, from the GSMA Open-Telco datasets on Hugging Face.
-#   uv run python pulsenet/fetch_standards.py
-# They are saved to data/knowledge/standards/ and are not committed (they belong to ITU and ETSI).
-
 import re
 import urllib.parse
 import urllib.request
@@ -27,7 +23,6 @@ STANDARDS = [
 
 
 def clean(text):
-    # drop images, table-of-contents lines ("..... 12") and empty table rows
     lines = []
     for line in text.splitlines():
         if line.startswith("![") or re.search(r"\.{5,}", line) or re.fullmatch(r"[|\s-]*", line or "x"):

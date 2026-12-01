@@ -28,3 +28,4 @@
 2026-11-02T09:30:00 SITE-SULTANAH-02 WARN battery 38%, estimated 68 minutes
 2026-11-02T09:30:00 EDGE-DC-UYUN WARN inlet temperature 31.4 C, rising
 2026-11-02T09:30:00 FIBER-KHALIDIYAH-UYUN WARN utilisation 72%
+2026-11-02T06:42:10 SITE-KHALIDIYAH-02 WARN power supply unit alarm, cleared after 40 s (3rd in 30 days)

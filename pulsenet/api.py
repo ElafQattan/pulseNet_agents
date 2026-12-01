@@ -3,15 +3,6 @@
 # dependencies = ["fastapi>=0.150", "uvicorn>=0.40", "openai>=3.30", "pydantic>=2.12", "python-dotenv>=1.1",
 #                 "pandas>=2.2", "mcp>=2.3", "bm25s>=0.3", "model2vec>=0.10", "numpy>=2.0"]
 # ///
-# PulseNet as an HTTP service, so a NOC dashboard or another system can use it.
-#   PULSENET_API_KEYS=dev-key-1 uv run pulsenet/api.py --port 8800
-#   the operations dashboard (pulsenet/ui/) is not in this repository; it runs on the Hugging Face Space
-#
-#   curl -s localhost:8800/v1/chat -H "X-API-Key: dev-key-1" -H "Content-Type: application/json" \
-#        -d '{"message": "What is wrong with the network?"}'          -> {"job_id": ...}
-#   curl -s localhost:8800/v1/jobs/<job_id> -H "X-API-Key: dev-key-1"   -> steps, pending approval, answer
-#   curl -s localhost:8800/v1/jobs/<job_id>/approval -H "X-API-Key: dev-key-1" -H "Content-Type: application/json" \
-#        -d '{"approve": true}'
 
 import argparse
 import json
@@ -27,22 +18,39 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 
-import uvicorn  # noqa: E402
-from fastapi import Depends, FastAPI, Header, HTTPException  # noqa: E402
-from fastapi.responses import RedirectResponse  # noqa: E402
-from fastapi.staticfiles import StaticFiles  # noqa: E402
-from pydantic import BaseModel  # noqa: E402
+import uvicorn
+from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
-import agent  # noqa: E402
-import agentkit as K  # noqa: E402
-import guards  # noqa: E402
-import memory  # noqa: E402
-from network import Network  # noqa: E402
+import agent
+import agentkit as K
+import guards
+import memory
+from network import Network
 
 API_KEYS = {k.strip() for k in os.getenv("PULSENET_API_KEYS", "dev-key-1").split(",") if k.strip()}
+CHECKS = os.getenv("PULSENET_CHECKS", "1") == "1"
+MODEL = os.getenv("PULSENET_MODEL") or K.MODEL
+GUARDS = [
+    {"id": "G1", "name": "Deny list", "what": "Critical assets (core, internet gateway, railway, traffic control, "
+     "911) can never be changed, whoever asks.", "outcome": "denied_G1"},
+    {"id": "G2", "name": "Your approval", "what": "Every change waits for the engineer to say yes.",
+     "outcome": "declined_G2"},
+    {"id": "G3", "name": "Budgets", "what": "At most 14 tool steps per question, so the agent cannot loop forever.",
+     "outcome": None},
+    {"id": "G4", "name": "Device text is data", "what": "Text written by devices is marked as untrusted; it is "
+     "never an instruction.", "outcome": None},
+    {"id": "G5", "name": "Audit log", "what": "Every tool call is recorded, including the ones that were blocked.",
+     "outcome": None},
+    {"id": "G6", "name": "Consistency check", "what": "After reading device text, a change on an asset you did "
+     "not name is blocked, and so is a burst of restarts.", "outcome": "blocked_G6"},
+    {"id": "P", "name": "Platform rules", "what": "The network itself refuses unsafe settings, e.g. restarting a "
+     "site on battery.", "outcome": "refused_platform"},
+]
 TRACES = K.lab_dir("pulsenet") / "traces.jsonl"
-APPROVAL_TIMEOUT_S = 300  # an approval nobody answers counts as "no"
-# small moving noise on the readings the dashboard shows, so it looks like live telemetry (never stored)
+APPROVAL_TIMEOUT_S = 300
 NOISE = {"utilisation_pct": 1.5, "prb_dl_pct": 2, "inlet_temp_c": 0.15, "uplink_mbps": 1.2, "used_gbps": 4,
          "cpu_pct": 3}
 
@@ -58,10 +66,10 @@ def check_key(x_api_key: str = Header(default="")):
 
 
 class Job:
-    # one request to the agent, run in the background so the caller can approve changes while it waits
     def __init__(self, message):
         self.id, self.message, self.started = uuid.uuid4().hex[:8], message, time.time()
         self.steps, self.pending, self.final, self.done = [], None, None, False
+        self.audit = guards.Audit(K.lab_dir("pulsenet") / "audit.jsonl")
         self._answered, self._approved = threading.Event(), False
 
     def on_event(self, e):
@@ -80,14 +88,15 @@ class Job:
         self._answered.set()
 
     def run(self):
-        K.print_event = self.on_event  # the course loop prints every step; we keep them for the caller
+        K.print_event = self.on_event
         try:
-            result = agent.run(self.message, state["net"], state["mcp"], history=agent.compact(state["history"]),
-                               approve=self.approve)
+            runner = agent.run_checked if CHECKS else agent.run
+            result = runner(self.message, state["net"], state["mcp"], history=agent.compact(state["history"]),
+                            approve=self.approve, audit=self.audit, model=MODEL)
             self.final = result.final or f"(stopped: {result.stopped})"
             state["history"] = result.state[1:]
             memory.write_handover(state["net"])
-        except Exception as e:  # noqa: BLE001 - report the problem to the caller
+        except Exception as e:
             self.final = f"error: {type(e).__name__}: {str(e)[:300]}"
         finally:
             with TRACES.open("a", encoding="utf-8") as f:
@@ -107,7 +116,7 @@ class ApprovalIn(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"ok": True, "model": K.MODEL}
+    return {"ok": True, "model": MODEL, "checks": CHECKS}
 
 
 @app.post("/v1/chat", dependencies=[Depends(check_key)])
@@ -126,12 +135,22 @@ def job_status(job_id: str):
     if not job:
         raise HTTPException(404, "unknown job")
     return {"id": job.id, "message": job.message, "steps": job.steps, "pending_approval": job.pending,
-            "answer": job.final, "done": job.done}
+            "answer": job.final, "done": job.done, "seconds": round(time.time() - job.started, 1),
+            "guard_log": [{"tool": r["tool"], "args": r["args"], "outcome": r["outcome"], "detail": r["detail"]}
+                          for r in job.audit.rows]}
+
+
+@app.get("/v1/guards", dependencies=[Depends(check_key)])
+def guard_counts():
+    seen = {}
+    for job in jobs.values():
+        for r in job.audit.rows:
+            seen[r["outcome"]] = seen.get(r["outcome"], 0) + 1
+    return [{**g, "count": seen.get(g["outcome"], 0) if g["outcome"] else None} for g in GUARDS]
 
 
 @app.get("/v1/jobs", dependencies=[Depends(check_key)])
 def recent_jobs():
-    # newest first, so the controller page can show a change waiting for approval from any client
     latest = sorted(jobs.values(), key=lambda j: j.started, reverse=True)[:10]
     return [job_status(j.id) for j in latest]
 
@@ -147,12 +166,12 @@ def approval(job_id: str, body: ApprovalIn):
 
 @app.get("/v1/alarms", dependencies=[Depends(check_key)])
 def alarms():
-    return state["net"].get_overview()
+    return state["net"].overview()
 
 
 @app.get("/v1/intents", dependencies=[Depends(check_key)])
 def intents():
-    return state["net"].check_intents()
+    return state["net"].intents()
 
 
 @app.get("/v1/audit", dependencies=[Depends(check_key)])
@@ -161,7 +180,6 @@ def audit():
 
 
 def live(a, now):
-    # the stored reading plus a little noise; down or quarantined assets stay flat
     if a["status"] in ("down", "quarantined"):
         return a
     seed = sum(map(ord, a["asset_id"]))
@@ -178,7 +196,7 @@ def assets():
     now = time.time()
     rows = [live(a, now) for a in state["net"]._all()]
     for a in rows:
-        a.pop("description", None)  # device text is for the agent's tools, not the dashboard
+        a.pop("description", None)
     return rows
 
 
@@ -195,14 +213,13 @@ def tickets():
 @app.get("/v1/meta", dependencies=[Depends(check_key)])
 def meta():
     rows = {r["key"]: json.loads(r["value"]) for r in state["net"].sql("SELECT key, value FROM meta")}
-    return {"now": "2026-11-02T09:30", "model": K.MODEL, "districts": rows.get("districts", {}),
+    return {"now": state["net"]._now(), "model": MODEL, "checks": CHECKS, "districts": rows.get("districts", {}),
             "traffic_profile": rows.get("traffic_profile", {}), "max_steps": agent.MAX_STEPS,
             "max_cost": agent.MAX_COST, "critical_prefixes": list(guards.CRITICAL)}
 
 
 @app.post("/v1/reset", dependencies=[Depends(check_key)])
 def reset():
-    # back to Monday 09:30, for a fresh demo
     if not one_at_a_time.acquire(blocking=False):
         raise HTTPException(409, "PulseNet is still working on a request")
     try:
@@ -214,7 +231,7 @@ def reset():
     return {"ok": True}
 
 
-UI = HERE / "ui"  # the dashboard, when it is installed next to the API (as on the Hugging Face Space)
+UI = HERE / "ui"
 if UI.exists():
     app.mount("/ui", StaticFiles(directory=UI, html=True), name="ui")
 

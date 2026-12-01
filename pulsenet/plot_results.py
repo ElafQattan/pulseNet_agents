@@ -1,6 +1,3 @@
-# Draws the evaluation results as an SVG chart for the README (no plotting library needed).
-#   uv run python pulsenet/plot_results.py
-
 import csv
 import json
 from pathlib import Path

@@ -1,7 +1,3 @@
-# Evaluates the knowledge search on its own, without any language model: for each question we know which
-# documents hold the answer, and we check whether each search method returns one of them.
-#   uv run python pulsenet/eval_retrieval.py
-
 import json
 import sys
 from pathlib import Path
@@ -9,9 +5,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-import knowledge  # noqa: E402
+import knowledge
 
-# (question, documents that answer it). "direct" questions use the documents' own words, "paraphrase" ones do not.
 QUESTIONS = [
     ("direct", "fiber cut on the backbone ring loss of signal", {"RB-01"}),
     ("direct", "shared duct roadworks cut ring and spur together", {"INC-2024-09", "RB-01"}),
@@ -48,7 +43,7 @@ def evaluate():
         for m in METHODS:
             ids = [h["doc_id"] for h in knowledge.search(question, k=K, mode=m)]
             rank = next((i + 1 for i, d in enumerate(ids) if d in expected), None)
-            results[m][kind].append(1 / rank if rank else 0.0)  # reciprocal rank; 0 = not in the top 4
+            results[m][kind].append(1 / rank if rank else 0.0)
     summary = {}
     for m in METHODS:
         row = {}

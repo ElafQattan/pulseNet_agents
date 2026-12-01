@@ -1,5 +1,4 @@
 set -e
-# the dashboard is kept in a private Hugging Face repository; without HF_TOKEN only the API runs
 if [ -n "$HF_TOKEN" ]; then
   uv run python -c "
 import os

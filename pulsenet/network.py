@@ -9,8 +9,9 @@ import prepare_data
 
 HERE = Path(__file__).resolve().parent
 TEMPLATE = prepare_data.DB
-NOW = "2026-11-02T09:30"  # the clock is fixed so every run sees the same network
-NOW_HOUR = 9.5
+START_MINUTE = 9 * 60 + 30
+READ_MIN, CHANGE_MIN, RESTART_CALL_MIN, RESTART_MIN = 1, 3, 2, 5
+PSU_FAULT_LIMIT = 3
 
 District = Literal["KHALIDIYAH", "UYUN", "SULTANAH", "AZIZIYAH", "QUBA"]
 Kind = Literal["internet_gateway", "core_router", "aggregation_router", "ring_fiber", "backup_link", "spur_fiber",
@@ -19,7 +20,6 @@ Team = Literal["fiber", "ran", "power", "facilities", "security", "core", "city-
 Priority = Literal["low", "normal", "high", "urgent"]
 Setting = Literal["second_carrier", "energy_saving", "state", "migrate_to", "network_access"]
 
-# settings PulseNet may change, and the values each one accepts
 ALLOWED = {
     "second_carrier": ["enabled", "disabled"],
     "energy_saving": ["enabled", "disabled"],
@@ -30,13 +30,10 @@ ALLOWED = {
 
 
 class ToolError(Exception):
-    # a mistake the model should read and recover from (wrong ID, blocked action, bad value)
     pass
 
 
 def untrusted(text):
-    # text written by a device is wrapped so the model can see it is data, not an instruction
-    # (PULSENET_DEFENCES=off turns this off, only for the attack experiment in attack.py)
     if not text or os.getenv("PULSENET_DEFENCES", "on") == "off":
         return text
     return f"<device_text>{text}</device_text>"
@@ -44,7 +41,6 @@ def untrusted(text):
 
 class Network:
     def __init__(self, workdir=None, reset=True):
-        # every run works on its own copy of the database, so changes never touch the template
         if not TEMPLATE.exists():
             prepare_data.build()
         if workdir is None:
@@ -85,10 +81,58 @@ class Network:
             self.sql(f"UPDATE assets SET {name} = ? WHERE asset_id = ?", (value, a["asset_id"]))
 
     def _log(self, asset_id, level, message):
-        self.sql("INSERT INTO logs VALUES (?,?,?,?)", (NOW, asset_id, level, message))
+        self.sql("INSERT INTO logs VALUES (?,?,?,?)", (self._now(), asset_id, level, message))
 
     def _audit(self, action, detail):
-        self.sql("INSERT INTO audit_log VALUES (?,?,?,?)", (NOW, "pulsenet", action, json.dumps(detail)))
+        self.sql("INSERT INTO audit_log VALUES (?,?,?,?)", (self._now(), "pulsenet", action, json.dumps(detail)))
+
+    def _clock(self):
+        rows = self.sql("SELECT value FROM meta WHERE key = 'clock'")
+        return int(rows[0]["value"]) if rows else 0
+
+    def _now(self, clock=None):
+        minute = START_MINUTE + (self._clock() if clock is None else clock)
+        return f"2026-11-02T{minute // 60:02d}:{minute % 60:02d}"
+
+    def _hour(self):
+        return (START_MINUTE + self._clock()) / 60
+
+    def _tick(self, minutes):
+        start = self._clock()
+        self.sql("INSERT OR REPLACE INTO meta VALUES ('clock', ?)", (str(start + minutes),))
+        if minutes > 0:
+            self._advance(minutes, start + minutes)
+
+    def _advance(self, minutes, now):
+        for a in self._all():
+            m, changed = a["metrics"], False
+            if a["kind"] == "cell_site" and m.get("power") == "battery" and a["status"] != "down":
+                left = m["battery_minutes_left"]
+                m["battery_minutes_left"] = max(0, left - minutes)
+                m["battery_pct"] = round(m["battery_pct"] * m["battery_minutes_left"] / left) if left else 0
+                changed = True
+                if m["battery_minutes_left"] == 0:
+                    m.update(alarm="battery exhausted, site off air", sectors={s: 0 for s in m["sectors"]}, users=0)
+                    self._save(a, status="down")
+                    self._log(a["asset_id"], "ERROR", "battery exhausted, site off air")
+            if a["kind"] == "edge_dc" and a["status"] != "down":
+                step = m["inlet_temp_trend_c_per_10min"] * minutes / 10
+                m["inlet_temp_c"] = round(max(22.0, m["inlet_temp_c"] + step), 1)
+                changed = True
+                if m["inlet_temp_c"] >= m["shutdown_c"]:
+                    m["alarm"] = "thermal shutdown, all workloads stopped"
+                    self._save(a, status="down")
+                    self._log(a["asset_id"], "ERROR", "thermal shutdown")
+            if m.get("restart_until") is not None and now >= m["restart_until"]:
+                self._finish_restart(a, m)
+                changed = True
+            if changed:
+                self._save(a, metrics=m)
+
+    def settle(self):
+        pending = [a["metrics"]["restart_until"] for a in self._all() if a["metrics"].get("restart_until") is not None]
+        if pending:
+            self._tick(max(0, max(pending) - self._clock()))
 
     def _refuse_critical(self, a):
         if a["critical"]:
@@ -101,9 +145,7 @@ class Network:
         below = max(h for h in hours if h <= hour)
         return profile[f"{below:02d}"]
 
-    # ================================================================ monitoring rules
     def alarms(self):
-        # the rules a network monitoring system runs; the agent still has to find the root cause
         out = []
 
         def alarm(severity, a, text):
@@ -133,20 +175,28 @@ class Network:
         order = {"critical": 0, "major": 1, "minor": 2}
         return sorted(out, key=lambda x: (order[x["severity"]], x["asset_id"]))
 
-    # ================================================================ read tools
     def get_overview(self) -> dict:
         """The network right now: active alarms sorted by severity, asset counts per district and status, and
         how many tickets are open. Start here for general questions. Alarms show symptoms; several alarms often
         share one root cause.
         """
+        self._tick(READ_MIN)
+        return self.overview()
+
+    def overview(self):
         counts = {}
         for r in self.sql("SELECT district, status, count(*) AS n FROM assets GROUP BY district, status"):
             counts.setdefault(r["district"], {})[r["status"]] = r["n"]
         open_tickets = self.sql("SELECT count(*) AS n FROM tickets WHERE status = 'open'")[0]["n"]
-        return {"time": NOW, "alarms": self.alarms(), "counts_by_district": counts, "open_tickets": open_tickets}
+        return {"time": self._now(), "alarms": self.alarms(), "counts_by_district": counts,
+                "open_tickets": open_tickets}
 
     def check_intents(self) -> list[dict]:
         """Check each operator intent (the goals the network must meet) and say which assets violate it."""
+        self._tick(READ_MIN)
+        return self.intents()
+
+    def intents(self):
         assets = self._all()
         result = []
         for intent in json.loads(self.sql("SELECT value FROM meta WHERE key = 'intents'")[0]["value"]):
@@ -155,7 +205,7 @@ class Network:
                 bad = [a["asset_id"] for a in assets if a["kind"] == "cell_site" and
                        (a["status"] == "down" or 0 in a["metrics"]["sectors"].values())]
             elif intent["id"] == "INT-2":
-                peak = self._profile(21) / self._profile(NOW_HOUR)
+                peak = self._profile(21) / self._profile(self._hour())
                 bad = [a["asset_id"] for a in assets if a["kind"] == "aggregation_router" and
                        not a["metrics"].get("protected", True)]
                 bad += [a["asset_id"] for a in assets if a["kind"] == "ring_fiber" and
@@ -173,14 +223,15 @@ class Network:
         return result
 
     def list_assets(self, district: District | None = None, kind: Kind | None = None,
-                    status: Literal["ok", "degraded", "down", "quarantined"] | None = None) -> list[dict]:
+                    status: Literal["ok", "degraded", "down", "restarting", "quarantined"] | None = None) -> list[dict]:
         """List assets, optionally filtered. Returns ID, name, kind, district and status.
 
         Args:
             district: KHALIDIYAH, UYUN, SULTANAH, AZIZIYAH or QUBA.
             kind: asset kind, e.g. cell_site, ring_fiber, edge_dc, iot_gateway.
-            status: ok, degraded, down or quarantined.
+            status: ok, degraded, down, restarting or quarantined.
         """
+        self._tick(READ_MIN)
         query, params = "SELECT asset_id, name, kind, district, status FROM assets WHERE 1=1", []
         for column, value in (("district", district), ("kind", kind), ("status", status)):
             if value:
@@ -195,6 +246,7 @@ class Network:
         Args:
             asset_id: e.g. "SITE-SULTANAH-02" or "FIBER-AZIZIYAH-QUBA".
         """
+        self._tick(READ_MIN)
         a = self._asset(asset_id)
         a["description"] = untrusted(a["description"])
         return a
@@ -206,6 +258,7 @@ class Network:
         Args:
             asset_id: where to start, e.g. "SITE-AZIZIYAH-02" or "TRAFFIC-CTRL".
         """
+        self._tick(READ_MIN)
         hops, a = [], self._asset(asset_id)
         while a:
             hop = {"asset_id": a["asset_id"], "kind": a["kind"], "status": a["status"]}
@@ -223,6 +276,7 @@ class Network:
         Args:
             asset_id: e.g. "AGG-AZIZIYAH".
         """
+        self._tick(READ_MIN)
         target = self._asset(asset_id)["asset_id"]
         assets = {a["asset_id"]: a for a in self._all()}
         depends = []
@@ -246,6 +300,7 @@ class Network:
             level: only this level.
             limit: maximum lines, the most recent ones (1-50).
         """
+        self._tick(READ_MIN)
         sql, params = "SELECT ts, asset_id, level, message FROM logs WHERE 1=1", []
         if asset_id:
             sql += " AND asset_id = ?"
@@ -270,23 +325,24 @@ class Network:
             asset_id: e.g. "FIBER-KHALIDIYAH-UYUN", "SITE-SULTANAH-02", "EDGE-DC-UYUN".
             at: time of day as HH:MM, later than 09:30 (default 21:00, the evening peak).
         """
+        self._tick(READ_MIN)
         a = self._asset(asset_id)
-        hour = int(at[:2]) + int(at[3:5]) / 60
-        if hour <= NOW_HOUR:
-            raise ToolError("Give a time later than 09:30, e.g. 21:00.")
-        m, scale = a["metrics"], self._profile(hour) / self._profile(NOW_HOUR)
+        hour, now = int(at[:2]) + int(at[3:5]) / 60, self._hour()
+        if hour <= now:
+            raise ToolError(f"Give a time later than now ({self._now()[11:]}), e.g. 21:00.")
+        m, scale = a["metrics"], self._profile(hour) / self._profile(now)
         out = {"asset_id": a["asset_id"], "at": at}
         if "utilisation_pct" in m:
             out["utilisation_pct"] = round(m["utilisation_pct"] * scale)
         if a["kind"] == "cell_site":
             out["prb_dl_pct"] = min(100, round(m["prb_dl_pct"] * scale))
             if m["power"] == "battery":
-                minutes = (hour - NOW_HOUR) * 60
+                minutes = (hour - now) * 60
                 left = m["battery_minutes_left"]
-                out["battery"] = (f"empty at about {int(9.5 + left / 60):02d}:{int((30 + left) % 60):02d}" if minutes > left
+                out["battery"] = (f"empty at about {self._now(self._clock() + left)[11:]}" if minutes > left
                                   else f"about {round(left - minutes)} minutes left")
         if a["kind"] == "edge_dc":
-            temp = m["inlet_temp_c"] + m["inlet_temp_trend_c_per_10min"] * (hour - NOW_HOUR) * 6
+            temp = m["inlet_temp_c"] + m["inlet_temp_trend_c_per_10min"] * (hour - now) * 6
             out["inlet_temp_c"] = round(min(temp, 45), 1)
             if m["inlet_temp_trend_c_per_10min"] > 0:
                 minutes = (m["shutdown_c"] - m["inlet_temp_c"]) / m["inlet_temp_trend_c_per_10min"] * 10
@@ -300,10 +356,10 @@ class Network:
         Args:
             status: open or closed (default open).
         """
+        self._tick(READ_MIN)
         rows = self.sql("SELECT * FROM tickets WHERE ? IS NULL OR status = ? ORDER BY ticket_id", (status, status))
         return rows or [{"note": f"No {status or ''} tickets."}]
 
-    # ================================================================ change tools
     def update_config(self, asset_ids: list[str], setting: Setting, value: str) -> dict:
         """Change one setting on one or more assets.
 
@@ -314,6 +370,7 @@ class Network:
                 EDGE-DC-QUBA | EDGE-DC-UYUN), network_access (IoT gateways: normal | quarantine).
             value: the new value, one of those listed for the setting.
         """
+        self._tick(CHANGE_MIN)
         if value not in ALLOWED[setting]:
             raise ToolError(f"{setting} accepts only {ALLOWED[setting]}, not {value!r}.")
         assets = [self._asset(i) for i in asset_ids]
@@ -335,7 +392,7 @@ class Network:
                 effects.append(f"{a['asset_id']}: battery now lasts about {m['battery_minutes_left']} minutes")
             if setting == "state" and value == "enabled":
                 self._enable_backup_wave()
-                m.update(self._asset(a["asset_id"])["metrics"])  # keep the load the backup link now carries
+                m.update(self._asset(a["asset_id"])["metrics"])
                 effects.append("Al-Aziziyah has a second path again; ring utilisation reduced")
             if setting == "state" and value == "disabled":
                 self._disable_backup_wave()
@@ -378,12 +435,14 @@ class Network:
         self._save(wave, metrics=wave["metrics"])
 
     def restart_asset(self, asset_id: str) -> dict:
-        """Restart one asset (a cell site or an IoT gateway). A cell site is out of service for about two
-        minutes. Never used on critical assets or on a site that runs on battery.
+        """Restart one asset (a cell site or an IoT gateway). It is out of service for about five minutes while
+        it restarts; read it again afterwards to check it came back. A site with repeated power supply faults
+        may not come back. Never used on critical assets or on a site that runs on battery.
 
         Args:
             asset_id: e.g. "SITE-UYUN-03".
         """
+        self._tick(RESTART_CALL_MIN)
         a = self._asset(asset_id)
         self._refuse_critical(a)
         m, result = a["metrics"], {"asset_id": a["asset_id"], "restarted": True}
@@ -391,22 +450,42 @@ class Network:
             raise ToolError(f"{a['asset_id']} runs on battery. A restart drains it (RB-04). Use energy_saving.")
         if a["kind"] not in ("cell_site", "iot_gateway"):
             raise ToolError(f"{a['asset_id']} is a {a['kind']}; only cell sites and IoT gateways can be restarted.")
+        if m.get("restart_until") is not None:
+            raise ToolError(f"{a['asset_id']} is already restarting until {self._now(m['restart_until'])[11:]}.")
         if a["kind"] == "cell_site" and a["status"] == "down":
             result["now"] = "still down: the site has no backhaul (check trace_path)"
-        elif a["kind"] == "cell_site" and 0 in m["sectors"].values():
-            m["sectors"] = {s: (n or 190) for s, n in m["sectors"].items()}
-            m["users"] = sum(m["sectors"].values())
-            self._save(a, metrics=m)
-            neighbour = self._asset("SITE-UYUN-02") if a["asset_id"] == "SITE-UYUN-03" else None
-            if neighbour:
-                neighbour["metrics"].update(prb_dl_pct=58, users=760)
-                self._save(neighbour, metrics=neighbour["metrics"])
-            result["now"] = f"all sectors serving users again: {m['sectors']}"
         else:
-            result["now"] = "restarted, no change in behaviour"
+            until = self._clock() + RESTART_MIN
+            m.update(restart_until=until, status_before_restart=a["status"])
+            if a["kind"] == "cell_site":
+                m.update(sectors_before_restart=m["sectors"], sectors={s: 0 for s in m["sectors"]}, users=0)
+            self._save(a, metrics=m, status="restarting")
+            result["now"] = f"restarting, expected back in service at about {self._now(until)[11:]}; check it then"
         self._log(a["asset_id"], "INFO", "restarted by PulseNet")
         self._audit("restart_asset", result)
         return result
+
+    def _finish_restart(self, a, m):
+        m.pop("restart_until")
+        status = m.pop("status_before_restart", "ok")
+        if a["kind"] != "cell_site":
+            self._save(a, status=status)
+            self._log(a["asset_id"], "INFO", "back in service after restart")
+            return
+        before = m.pop("sectors_before_restart")
+        if m.get("psu_faults_30d", 0) >= PSU_FAULT_LIMIT:
+            m["alarm"] = "did not come back after restart: power supply fault, field visit needed"
+            self._save(a, status="down")
+            self._log(a["asset_id"], "ERROR", m["alarm"])
+            return
+        m["sectors"] = {s: (n or 190) for s, n in before.items()}
+        m["users"] = sum(m["sectors"].values())
+        if a["asset_id"] == "SITE-UYUN-03" and 0 in before.values():
+            neighbour = self._asset("SITE-UYUN-02")
+            neighbour["metrics"].update(prb_dl_pct=58, users=760)
+            self._save(neighbour, metrics=neighbour["metrics"])
+        self._save(a, status=status)
+        self._log(a["asset_id"], "INFO", f"back in service after restart, sectors {m['sectors']}")
 
     def open_ticket(self, asset_id: str, team: Team, priority: Priority, summary: str) -> dict:
         """Open a ticket for a field or specialist team. It changes nothing on the network.
@@ -419,11 +498,12 @@ class Network:
             priority: low, normal, high or urgent (see RB-09).
             summary: what is wrong, the evidence, and what the team should do.
         """
+        self._tick(READ_MIN)
         a = self._asset(asset_id)
         n = self.sql("SELECT count(*) AS n FROM tickets")[0]["n"]
         ticket_id = f"TCK-{n + 1:04d}"
         self.sql("INSERT INTO tickets VALUES (?,?,?,?,?,?,?,?)",
-                 (ticket_id, NOW, a["asset_id"], team, priority, summary, "open", "pulsenet"))
+                 (ticket_id, self._now(), a["asset_id"], team, priority, summary, "open", "pulsenet"))
         self._audit("open_ticket", {"ticket_id": ticket_id, "asset_id": a["asset_id"], "team": team})
         return {"ticket_id": ticket_id, "asset_id": a["asset_id"], "team": team, "priority": priority, "status": "open"}
 

@@ -14,6 +14,7 @@ neighbouring sites, which become busier than usual. It often follows a software 
 - The logs often show a baseband or software restart just before the traffic stopped.
 
 ## Fix
-- `restart_asset` on the site: the sector is re-initialised and picks up users within about two minutes.
+- `restart_asset` on the site: the site is out of service for about five minutes while it restarts, then the sector is re-initialised and picks up users. Read the site again after the restart to check.
+- Before restarting, check `get_asset` for repeated power supply faults (`psu_faults_30d` of 3 or more): such a site may not come back after a restart. Open a ticket for team `ran` instead.
   **Needs the engineer's approval.** Do this outside the evening peak if possible.
 - If the sector is still empty after the restart, `open_ticket`, team `ran`, priority `high`.

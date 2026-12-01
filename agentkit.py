@@ -1,16 +1,3 @@
-"""Shared helpers for the Agentic AI Systems Engineering labs.
-
-What lives here (and what does not):
-- provider configuration: OpenRouter (default) and Hugging Face, plus any OpenAI-compatible endpoint;
-- `tool_schema()`: a Python function → a tool definition for Chat Completions, Responses or Anthropic Messages;
-- `chat()`: one cached, retried Chat Completions call that records tokens and cost in `LEDGER`;
-- `run_agent()`: the reference agent loop (the solution of Lab 1.4) with budgets, hooks, permissions and a trace,
-  so later labs can start from a working loop instead of depending on your Day 1 notebook;
-- small lab utilities: `check()`, `lab_dir()`, `show()`.
-
-The labs teach the raw APIs first; this module only removes repetition once you have written a thing yourself.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -26,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-for _stream in (sys.stdout, sys.stderr):  # Windows consoles default to a legacy code page: Arabic and emoji would crash
+for _stream in (sys.stdout, sys.stderr):
     try:
         if (getattr(_stream, "encoding", "") or "").lower() not in ("utf-8", "utf8"):
             _stream.reconfigure(encoding="utf-8", errors="replace")
@@ -35,54 +22,49 @@ for _stream in (sys.stdout, sys.stderr):  # Windows consoles default to a legacy
 
 LABS = Path(__file__).resolve().parent
 DATA = LABS / "data"
-ARTIFACTS = LABS / "artifacts"  # per-lab outputs (git-ignored)
-CACHE = LABS / "cache"  # cached model responses (git-ignored)
+ARTIFACTS = LABS / "artifacts"
+CACHE = LABS / "cache"
 
 try:
     from dotenv import load_dotenv
 
     load_dotenv(LABS / ".env")
-except ImportError:  # pragma: no cover
+except ImportError:
     pass
 
-if "google.colab" in sys.modules:  # Colab secrets → env vars (Secrets panel, "Notebook access" on)
+if "google.colab" in sys.modules:
     try:
-        from google.colab import userdata  # type: ignore
+        from google.colab import userdata
 
         for _k in ("OPENROUTER_API_KEY", "HF_TOKEN"):
             if not os.getenv(_k):
                 try:
                     os.environ[_k] = userdata.get(_k)
-                except Exception:  # noqa: BLE001 - secret not defined
+                except Exception:
                     pass
     except ImportError:
         pass
 
-# ---------------------------------------------------------------- providers and models
 PROVIDERS = {
     "openrouter": {"base_url": "https://openrouter.ai/api/v1", "key_env": "OPENROUTER_API_KEY",
                    "anthropic_base_url": "https://openrouter.ai/api"},
     "hf": {"base_url": "https://router.huggingface.co/v1", "key_env": "HF_TOKEN"},
-    # any other engine: vLLM, SGLang, llama.cpp, Ollama, LM Studio, LiteLLM (they serve all three API shapes)
     "custom": {"base_url": os.getenv("LLM_BASE_URL", ""), "key_env": "LLM_API_KEY",
                "anthropic_base_url": os.getenv("LLM_ANTHROPIC_BASE_URL", "")},
 }
 PROVIDER = os.getenv("AGENT_PROVIDER", "openrouter")
 
-# Free models with tool calling (checked October 2026 on openrouter.ai/models?max_price=0&supported_parameters=tools).
-# Free lists change every few weeks: if a model disappears, pick another from that page and set AGENT_MODEL.
 DEFAULT_MODELS = {
     "openrouter": "google/gemma-4-31b-it:free",
-    "hf": "Qwen/Qwen3.6-35B-A3B",  # Inference Providers need credits (HF PRO includes a small monthly amount)
+    "hf": "Qwen/Qwen3.6-35B-A3B",
     "custom": os.getenv("LLM_MODEL", ""),
 }
 MODEL = os.getenv("AGENT_MODEL") or DEFAULT_MODELS.get(PROVIDER, "")
 SMALL_MODEL = os.getenv("AGENT_SMALL_MODEL") or ("google/gemma-4-26b-a4b-it:free" if PROVIDER == "openrouter" else MODEL)
-# OpenRouter tries these in order when the first model is rate-limited or down (the `models` routing parameter)
 FALLBACKS = [m for m in os.getenv("AGENT_FALLBACKS", "google/gemma-4-26b-a4b-it:free,nvidia/nemotron-3-super-120b-a12b:free").split(",") if m]
 
-QUICK = os.getenv("AGENT_QUICK", "0") == "1"  # smaller workloads (fewer eval tasks, fewer samples)
-USE_CACHE = os.getenv("AGENT_CACHE", "1") == "1"  # replay identical requests from disk: saves free quota on re-runs
+QUICK = os.getenv("AGENT_QUICK", "0") == "1"
+USE_CACHE = os.getenv("AGENT_CACHE", "1") == "1"
 
 
 def pick(full, quick):
@@ -126,7 +108,6 @@ def anthropic_client(provider: str | None = None, **kw):
                                default_headers=headers(provider), max_retries=kw.pop("max_retries", 4), **kw)
 
 
-# ---------------------------------------------------------------- cost ledger
 @dataclass
 class Ledger:
     calls: int = 0
@@ -160,7 +141,6 @@ class Ledger:
 LEDGER = Ledger()
 
 
-# ---------------------------------------------------------------- response cache
 def _cache_path(kind: str, payload: dict) -> Path:
     key = hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str).encode()).hexdigest()[:24]
     return CACHE / kind / f"{key}.json"
@@ -213,7 +193,6 @@ def chat(messages: list[dict], model: str | None = None, tools: list | None = No
     return resp
 
 
-# ---------------------------------------------------------------- tools: Python function → schema
 _DOC_ARG = re.compile(r"^\s{2,}(\w+)(?:\s*\([^)]*\))?:\s*(.+)$")
 
 
@@ -243,7 +222,7 @@ def json_schema_for(fn: Callable) -> dict:
             continue
         ann = hints.get(name, str)
         schema = TypeAdapter(ann).json_schema()
-        if "anyOf" in schema and any(s.get("type") == "null" for s in schema["anyOf"]):  # Optional[X] → X, not required
+        if "anyOf" in schema and any(s.get("type") == "null" for s in schema["anyOf"]):
             non_null = [s for s in schema["anyOf"] if s.get("type") != "null"]
             schema = non_null[0] if len(non_null) == 1 else {"anyOf": non_null}
         schema.pop("title", None)
@@ -262,7 +241,7 @@ def tool_schema(fn: Callable, shape: str = "chat") -> dict:
 
     shape: "chat" (Chat Completions), "responses" (Responses API), "anthropic" (Messages API) or "mcp".
     """
-    spec = getattr(fn, "__tool_schema__", None)  # tools that aren't Python functions (e.g. MCP tools) carry their schema
+    spec = getattr(fn, "__tool_schema__", None)
     if spec:
         name, description, params = spec["name"], spec["description"], spec["parameters"]
     else:
@@ -290,17 +269,16 @@ def call_tool(tools: dict[str, Callable], name: str, arguments: str | dict) -> s
         return json.dumps({"error": f"Arguments are not valid JSON ({e}). Send a JSON object."})
     try:
         result = tools[name](**args)
-    except TypeError as e:  # wrong or missing arguments
+    except TypeError as e:
         return json.dumps({"error": f"Bad arguments for {name}: {e}"})
-    except Exception as e:  # PulseNet: a tool's own ToolError (wrong ID, blocked action) goes back to the model
+    except Exception as e:
         if type(e).__name__ != "ToolError":
             raise
         return json.dumps({"error": str(e)}, ensure_ascii=False)
     return result if isinstance(result, str) else json.dumps(result, ensure_ascii=False, default=str)
 
 
-# ---------------------------------------------------------------- token estimates
-TOKENIZER_ID = os.getenv("AGENT_TOKENIZER", "Qwen/Qwen3-0.6B")  # an open tokenizer (a few MB, no model weights)
+TOKENIZER_ID = os.getenv("AGENT_TOKENIZER", "Qwen/Qwen3-0.6B")
 _tokenizer: Any = None
 
 
@@ -317,12 +295,11 @@ def count_tokens(obj: Any) -> int:
             from tokenizers import Tokenizer
 
             _tokenizer = Tokenizer.from_pretrained(TOKENIZER_ID)
-        except Exception:  # noqa: BLE001 - offline or blocked: estimate
+        except Exception:
             _tokenizer = False
     return len(_tokenizer.encode(text).ids) if _tokenizer else round(len(text) / 3.5)
 
 
-# ---------------------------------------------------------------- MCP: use a server's tools from a sync loop
 class MCPBridge:
     """Run an MCP client on a background event loop so the synchronous `run_agent` loop can call MCP tools.
 
@@ -348,12 +325,11 @@ class MCPBridge:
         self.thread = threading.Thread(target=self.loop.run_forever, daemon=True)
         self.thread.start()
         ready: Future = Future()
-        # one long-lived task opens and closes the client (anyio scopes must exit in the task that entered them)
         self._main = asyncio.run_coroutine_threadsafe(self._session(ready), self.loop)
         wait([ready, self._main], timeout=120, return_when=FIRST_COMPLETED)
         if not ready.done():
             self._stop_loop()
-            self._main.result(0) if self._main.done() else None  # re-raise the connection error, if any
+            self._main.result(0) if self._main.done() else None
             raise TimeoutError("MCP server did not start within 120 s")
         self.client = ready.result()
         return self
@@ -384,7 +360,7 @@ class MCPBridge:
         finally:
             self._stop_loop()
 
-    open = __enter__  # notebooks: `mcp = MCPBridge(server).open()` … `mcp.close()`
+    open = __enter__
 
     def close(self) -> None:
         self.__exit__(None, None, None)
@@ -395,7 +371,7 @@ class MCPBridge:
     def call(self, name: str, arguments: dict) -> Any:
         return self.run(self.client.call_tool(name, arguments))
 
-    def __getattr__(self, name: str):  # list_resources, read_resource, list_prompts, get_prompt, ... (sync)
+    def __getattr__(self, name: str):
         attr = getattr(self.client, name)
         return (lambda *a, **kw: self.run(attr(*a, **kw))) if callable(attr) else attr
 
@@ -423,7 +399,6 @@ def mcp_to_tool(tool: Any, call: Callable[[str, dict], Any]) -> Callable:
     return fn
 
 
-# ---------------------------------------------------------------- lab utilities
 def check(cond: bool, msg: str) -> None:
     print(("✅ " if cond else "❌ ") + msg)
 
@@ -431,7 +406,7 @@ def check(cond: bool, msg: str) -> None:
 def lab_dir(name: str, reset: bool = False) -> Path:
     path = ARTIFACTS / name
     if reset and path.exists():
-        def writable(func, p, _exc):  # Windows: git object files are read-only and refuse deletion
+        def writable(func, p, _exc):
             os.chmod(p, 0o700)
             func(p)
 
@@ -504,7 +479,7 @@ def serve(cmd: list[str], ready_url: str | None = None, timeout: float = 180):
     proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kw)
     atexit.register(stop, proc)
     deadline = time.time() + timeout
-    while ready_url and time.time() < deadline:  # the first `uv run` installs the script's dependencies
+    while ready_url and time.time() < deadline:
         if proc.poll() is not None:
             raise RuntimeError(f"Server exited with code {proc.returncode}: {' '.join(cmd)}")
         try:
@@ -544,12 +519,11 @@ def timed(fn: Callable, *a, **kw):
     return out, time.perf_counter() - t
 
 
-# ---------------------------------------------------------------- one loop, three API shapes
 @dataclass
 class Call:
     id: str
     name: str
-    arguments: str  # JSON text
+    arguments: str
 
 
 @dataclass
@@ -574,7 +548,7 @@ class ChatShape:
     def step(self, state: list, tools: list[Callable], model: str, use_cache: bool | None = None, **kw) -> Turn:
         resp = chat(state, model=model, tools=tools or None, provider=self.provider, use_cache=use_cache, **kw)
         msg = resp.choices[0].message
-        state.append(msg.model_dump(exclude_none=True))  # keep reasoning fields: some models need them back
+        state.append(msg.model_dump(exclude_none=True))
         calls = [Call(c.id, c.function.name, c.function.arguments or "{}") for c in (msg.tool_calls or [])]
         return Turn(msg.content or "", calls, resp.usage, resp)
 
@@ -643,7 +617,6 @@ class MessagesShape:
         return Turn(text, calls, msg.usage, msg)
 
     def add_results(self, state: list, results: list[tuple[Call, str]]) -> None:
-        # every result of one turn goes back in ONE user message (splitting them discourages parallel calls)
         state.append({"role": "user", "content": [
             {"type": "tool_result", "tool_use_id": c.id, "content": out, **({"is_error": True} if out.startswith('{"error"') else {})}
             for c, out in results]})
@@ -654,7 +627,7 @@ SHAPES = {"chat": ChatShape, "responses": ResponsesShape, "anthropic": MessagesS
 
 @dataclass
 class Event:
-    kind: str  # user | model | call | result | final | error | guard
+    kind: str
     text: str
     data: dict = field(default_factory=dict)
 
@@ -665,7 +638,7 @@ class Run:
     state: list
     trace: list[Event]
     steps: int
-    stopped: str  # done | max_steps | max_cost
+    stopped: str
     cost: float = 0.0
     tool_calls: list[tuple[str, dict]] = field(default_factory=list)
 
@@ -725,7 +698,7 @@ def run_agent(task: str, tools: list[Callable], *, system: str = "You are a help
                 decision = "allow" if ok else "deny"
             if decision == "deny":
                 out = json.dumps({"error": f"The harness denied {c.name}: not permitted here. Tell the person what you "
-                                           "would have done, or hand over to an officer."})
+                                           "would have done, or hand over to the engineer."})
                 emit(Event("guard", f"denied {c.name}"))
             else:
                 out = before_tool(c.name, args) if before_tool else None

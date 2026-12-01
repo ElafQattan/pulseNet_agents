@@ -8,14 +8,12 @@ import numpy as np
 
 KNOWLEDGE = Path(__file__).resolve().parent / "data" / "knowledge"
 CACHE = Path(__file__).resolve().parents[1] / "artifacts" / "pulsenet"
-EMBED_MODEL = "minishlab/potion-retrieval-32M"  # small static embedding model tuned for search (129 MB)
+EMBED_MODEL = "minishlab/potion-retrieval-32M"
 MAX_CHARS = 1200
 
-# A = keywords only (BM25), B = keywords + meaning (hybrid). Set by the eval configurations.
 MODE = os.getenv("PULSENET_RETRIEVAL", "hybrid")
 
 
-# ---------------------------------------------------------------- read and split the documents
 def read_doc(path):
     head, body = path.read_text(encoding="utf-8")[3:].split("---", 1)
     meta = dict(line.split(": ", 1) for line in head.strip().splitlines() if ": " in line)
@@ -23,7 +21,6 @@ def read_doc(path):
 
 
 def split_long(text):
-    # a long section is cut at paragraph breaks into pieces of about MAX_CHARS
     pieces, buf = [], ""
     for para in text.split("\n\n"):
         if buf and len(buf) + len(para) > MAX_CHARS:
@@ -51,7 +48,6 @@ def load_chunks():
     return chunks
 
 
-# ---------------------------------------------------------------- the index (built once per process)
 _index = {}
 
 
@@ -67,7 +63,6 @@ def index():
 
 
 def embeddings():
-    # load the model and embed every chunk once; the vectors are cached on disk
     ix = index()
     if "vectors" in ix:
         return ix["model"], ix["vectors"]
@@ -108,7 +103,6 @@ def search(query, k=4, mode=None):
     elif mode == "embeddings":
         ranked = embedding_ranking(query, k)
     else:
-        # reciprocal rank fusion: a chunk ranked high by either method comes first
         fused = {}
         for ranking in (bm25_ranking(query, 20), embedding_ranking(query, 20)):
             for rank, i in enumerate(ranking):

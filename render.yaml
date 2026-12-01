@@ -1,4 +1,3 @@
-# One-click deploy on Render (New > Blueprint). The two secrets are typed into Render's form, never into the code.
 services:
   - type: web
     name: pulsenet

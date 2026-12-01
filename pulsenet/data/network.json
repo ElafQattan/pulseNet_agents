@@ -337,7 +337,8 @@
      "1": 230,
      "2": 230,
      "3": 230
-    }
+    },
+    "psu_faults_30d": 3
    },
    "config": {
     "second_carrier": "disabled",

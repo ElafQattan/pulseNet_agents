@@ -6,7 +6,6 @@ HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
 DB = DATA / "network.sqlite"
 
-# the tables the agent's tools read from and write to
 SCHEMA = """
 CREATE TABLE assets (asset_id TEXT PRIMARY KEY, name TEXT, kind TEXT, district TEXT, uplink TEXT, status TEXT,
                      critical INTEGER, metrics TEXT, config TEXT, description TEXT);
@@ -19,7 +18,6 @@ CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
 
 
 def read_logs(path):
-    # each line looks like: 2026-11-02T08:47:02 SPUR-AZIZIYAH-02 ERROR loss of signal (duct D-114)
     rows = []
     for line in path.read_text(encoding="utf-8").splitlines():
         if line.strip() and not line.startswith("#"):
