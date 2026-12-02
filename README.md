@@ -43,7 +43,7 @@ run when they are ready.
 | Memory | three handover tasks: the new shift must finish the open work without repeating the old one |
 | Knowledge search | 64 questions with a tune / test split; settings chosen on the tune questions only |
 | Bug fix | the MCP bridge used to cut each tool description at `Args:`, so in the first run the model never saw the allowed values of the network tools. Fixed; the first-run results above were made before the fix |
-| Dashboard | rebuilt: a 3D live view of the network, traffic charts, incidents in the order they will hurt, an agent page, the radio lab, tickets and safety |
+| Dashboard | rebuilt: a terrain map with real district outlines and every device, real Riyadh time, a live packet capture, every district with its devices, problems with their impact and filters, an agent page, the radio lab, tickets and safety |
 
 ## Problem
 
@@ -96,7 +96,7 @@ uv run pulsenet/api.py                                  # the dashboard and HTTP
 
 **Keys** never appear in the code or on GitHub: they live in a git-ignored `.env`.
 [`.env.example`](.env.example) lists them: `OPENROUTER_API_KEY` (every model call), `AGENT_MODEL` and
-`AGENT_FALLBACKS` (the chosen model and two backups). `PULSENET_SPEED` sets how fast the dashboard clock runs.
+`AGENT_FALLBACKS` (the chosen model and two backups).
 
 ### Files
 
@@ -192,19 +192,20 @@ network-management platform exposes an API. **16 tools, 13 over MCP:**
 ### Web interface
 
 The [live dashboard](https://pulsenet-093g.onrender.com) runs on the HTTP API ([`api.py`](pulsenet/api.py)). Its
-clock runs on its own (pause, 1×, 10×, 30×), so batteries drain and the data center heats up while you watch.
+network runs on real Riyadh time: the faults start when the server starts, traffic follows the hour of the day, and
+batteries drain and the data center heats up in real time. The evaluation keeps its fixed start (2 November 2026, 09:30).
 
 | Page | What it shows |
 |---|---|
-| Live | the network in 3D: districts coloured by health, towers as tall as their radio load, traffic moving on the ring; next to it, what the agent is doing and the event stream; below, every link and site |
-| Traffic | the ring through the day with the 21:00 peak, live link load, radio load per site, data-center temperature |
-| Incidents | what is broken now and what breaks next, by time; alarms by severity; critical city services; health per district |
+| Live | a terrain map of Madinah with the real district outlines (OpenStreetMap) and every device drawn by type; districts coloured by health, traffic moving on the ring; next to it, whether the network is healthy area by area, and what the agent is doing; below, the core and routers |
+| Traffic | a live packet capture (Wireshark style, simulated from the network) with filters and packet layers; the ring through the day, live link load, radio load, data centers; each district with all its devices and readings |
+| Problems | every problem with its impact (users, services, goals), what it leads to and the fix; filters by severity, time, area and district that update the counts and the impact chart |
 | Agent | the chat with PulseNet, its steps as they happen, and the approval card |
 | Radio Lab | GSMA drive-test practice cases: the route, the speed, the cells, and PulseNet's answer against GSMA's |
 | Tickets | work handed to the field teams, with filters and closing |
 | Safety | the closed loop, the guards and how often each acted, every change |
 
-![Dashboard: the live 3D view](docs/images/ui_live.png)
+![Dashboard: the live map](docs/images/ui_live.png)
 
 ## Evaluation
 

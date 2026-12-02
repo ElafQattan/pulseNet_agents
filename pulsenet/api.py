@@ -12,6 +12,7 @@ import sys
 import threading
 import time
 import uuid
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -57,8 +58,8 @@ CHAT_STYLE = ("## Chat style\n"
               "with one short question.")
 TRACES = K.lab_dir("pulsenet") / "traces.jsonl"
 APPROVAL_TIMEOUT_S = 300
-SPEEDS = (0, 1, 10, 30)
-clock = {"speed": float(os.getenv("PULSENET_SPEED", "1")), "carry": 0.0}
+RIYADH = timezone(timedelta(hours=3))
+SHIFT_LINE = "The shift starts on Monday 2 November 2026 at 09:30 (UTC+3)."
 NOISE = {"utilisation_pct": 1.5, "prb_dl_pct": 2, "inlet_temp_c": 0.15, "uplink_mbps": 1.2, "used_gbps": 4,
          "cpu_pct": 3}
 
@@ -101,7 +102,7 @@ class Job:
             runner = agent.run_checked if CHECKS else agent.run
             result = runner(self.message, state["net"], state["mcp"], history=agent.compact(state["history"]),
                             approve=self.approve, audit=self.audit, model=MODEL,
-                            system=agent.SPEC + "\n\n" + CHAT_STYLE)
+                            system=live_spec() + "\n\n" + CHAT_STYLE)
             self.final = result.final or f"(stopped: {result.stopped})"
             state["history"] = result.state[1:]
             memory.write_handover(state["net"])
@@ -200,6 +201,11 @@ def live(a, now):
         if isinstance(value, (int, float)) and value > 0:
             wobble = size * math.sin(now / 7 + seed) * math.cos(now / 13 + seed / 3)
             a["metrics"][key] = round(max(0, value + wobble), 1)
+    m, wobble = a["metrics"], 0.4 * math.sin(now / 11 + seed)
+    if a["kind"] == "cell_site":
+        m["cabinet_temp_c"] = round(29 + 0.11 * m["prb_dl_pct"] + wobble, 1)
+    if "cpu_pct" in m:
+        m["chassis_temp_c"] = round(36 + 0.25 * m["cpu_pct"] + wobble, 1)
     return a
 
 
@@ -222,37 +228,36 @@ def tickets():
     return state["net"].sql("SELECT * FROM tickets ORDER BY ticket_id")
 
 
+def real_now():
+    return datetime.now(RIYADH).replace(tzinfo=None)
+
+
+def live_spec():
+    now = state["net"]._time()
+    return agent.SPEC.replace(SHIFT_LINE, f"It is now {now:%A} {now.day} {now:%B %Y, %H:%M} (UTC+3); the network "
+                              "runs on real time.")
+
+
 def run_clock(every=5):
     while True:
         time.sleep(every)
-        clock["carry"] += clock["speed"] * every / 60
-        whole = int(clock["carry"])
-        if not whole or not state["net"] or not one_at_a_time.acquire(blocking=False):
+        net = state["net"]
+        if not net or not one_at_a_time.acquire(blocking=False):
             continue
         try:
-            clock["carry"] -= whole
-            state["net"]._tick(whole)
+            behind = int((real_now() - net._time()).total_seconds() // 60)
+            if behind > 0:
+                net._tick(behind)
         except Exception:
             pass
         finally:
             one_at_a_time.release()
 
 
-class ClockIn(BaseModel):
-    speed: float
-
-
 @app.get("/v1/clock", dependencies=[Depends(check_key)])
 def get_clock():
-    return {"now": state["net"]._now(), "speed": clock["speed"], "speeds": SPEEDS}
-
-
-@app.post("/v1/clock", dependencies=[Depends(check_key)])
-def set_clock(body: ClockIn):
-    if body.speed not in SPEEDS:
-        raise HTTPException(422, f"speed must be one of {SPEEDS}")
-    clock["speed"], clock["carry"] = body.speed, 0.0
-    return get_clock()
+    net = state["net"]
+    return {"now": net._now(), "real": real_now().isoformat(timespec="seconds"), "started": net._start().isoformat()}
 
 
 @app.post("/v1/tickets/{ticket_id}/close", dependencies=[Depends(check_key)])
@@ -272,7 +277,7 @@ def close_ticket(ticket_id: str):
 @app.get("/v1/meta", dependencies=[Depends(check_key)])
 def meta():
     rows = {r["key"]: json.loads(r["value"]) for r in state["net"].sql("SELECT key, value FROM meta")}
-    return {"now": state["net"]._now(), "speed": clock["speed"], "model": MODEL, "checks": CHECKS, "districts": rows.get("districts", {}),
+    return {"now": state["net"]._now(), "model": MODEL, "checks": CHECKS, "districts": rows.get("districts", {}),
             "traffic_profile": rows.get("traffic_profile", {}), "max_steps": agent.MAX_STEPS,
             "max_cost": agent.MAX_COST, "critical_prefixes": list(guards.CRITICAL)}
 
@@ -282,7 +287,7 @@ def reset():
     if not one_at_a_time.acquire(blocking=False):
         raise HTTPException(409, "PulseNet is still working on a request")
     try:
-        state["net"] = Network(state["workdir"], reset=True)
+        state["net"] = Network(state["workdir"], reset=True, start=real_now())
         state["history"], state["radio"] = [], None
         memory.clear()
     finally:
@@ -356,7 +361,7 @@ if __name__ == "__main__":
     ap.add_argument("--host", default="127.0.0.1", help="0.0.0.0 inside a container")
     args = ap.parse_args()
     workdir = K.lab_dir("pulsenet/api", reset=True)
-    state["workdir"], state["net"] = workdir, Network(workdir)
+    state["workdir"], state["net"] = workdir, Network(workdir, start=real_now())
     state["mcp"] = K.MCPBridge(agent.mcp_server(workdir)).open()
     threading.Thread(target=run_clock, daemon=True).start()
     print(f"PulseNet API on http://{args.host}:{args.port}  (docs: /docs)")

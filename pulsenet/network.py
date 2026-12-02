@@ -1,7 +1,9 @@
 import json
 import os
+import re
 import shutil
 import sqlite3
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Literal
 
@@ -9,7 +11,10 @@ import prepare_data
 
 HERE = Path(__file__).resolve().parent
 TEMPLATE = prepare_data.DB
-START_MINUTE = 9 * 60 + 30
+SCENARIO_START = datetime(2026, 11, 2, 9, 30)
+LOAD_KEYS = ("utilisation_pct", "prb_dl_pct", "users", "used_gbps")
+ISO_TIME = re.compile(r"2026-11-02T(\d\d):(\d\d)")
+DAY_TIME = re.compile(r"(?<![\d.:T-])([01]\d|2[0-3]):([0-5]\d)(?![\d:])")
 READ_MIN, CHANGE_MIN, RESTART_CALL_MIN, RESTART_MIN = 1, 3, 2, 5
 PSU_FAULT_LIMIT = 3
 
@@ -48,7 +53,7 @@ def untrusted(text):
 
 
 class Network:
-    def __init__(self, workdir=None, reset=True):
+    def __init__(self, workdir=None, reset=True, start=None):
         if not TEMPLATE.exists():
             prepare_data.build()
         if workdir is None:
@@ -58,6 +63,50 @@ class Network:
             self.db = Path(workdir) / "network.sqlite"
             if reset or not self.db.exists():
                 shutil.copy(TEMPLATE, self.db)
+                if start is not None:
+                    self._move_to(start)
+
+    def _start(self):
+        rows = self.sql("SELECT value FROM meta WHERE key = 'start'")
+        return datetime.fromisoformat(json.loads(rows[0]["value"])) if rows else None
+
+    def _move_to(self, start):
+        start = start.replace(second=0, microsecond=0, tzinfo=None)
+        delta = start - SCENARIO_START
+
+        def shift(text):
+            text = ISO_TIME.sub(lambda m: (SCENARIO_START.replace(hour=int(m[1]), minute=int(m[2])) + delta)
+                                .strftime("%Y-%m-%dT%H:%M"), text or "")
+            return DAY_TIME.sub(lambda m: (SCENARIO_START.replace(hour=int(m[1]), minute=int(m[2])) + delta)
+                                .strftime("%H:%M"), text)
+
+        for r in self.sql("SELECT asset_id, metrics, config, description FROM assets"):
+            self.sql("UPDATE assets SET metrics = ?, config = ?, description = ? WHERE asset_id = ?",
+                     (shift(r["metrics"]), shift(r["config"]), shift(r["description"]), r["asset_id"]))
+        for r in self.sql("SELECT rowid, ts, message FROM logs"):
+            ts = (datetime.fromisoformat(r["ts"]) + delta).strftime("%Y-%m-%dT%H:%M:%S")
+            self.sql("UPDATE logs SET ts = ?, message = ? WHERE rowid = ?", (ts, shift(r["message"]), r["rowid"]))
+        before = self._hour()
+        self.sql("INSERT OR REPLACE INTO meta VALUES ('start', ?)", (json.dumps(start.isoformat()),))
+        self._follow_profile(before, self._hour())
+
+    def _follow_profile(self, before, after):
+        ratio = self._profile(after) / self._profile(before)
+        if ratio == 1:
+            return
+        for a in self._all():
+            if a["status"] == "down":
+                continue
+            m = a["metrics"]
+            for key in LOAD_KEYS:
+                if type(m.get(key)) in (int, float):
+                    value = m[key] * ratio
+                    m[key] = round(value) if key == "users" else round(min(100.0, value) if key.endswith("_pct") else value, 1)
+            if "sectors" in m:
+                m["sectors"] = {k: round(v * ratio) for k, v in m["sectors"].items()}
+            if "rrc_reject_pct" in m:
+                m["rrc_reject_pct"] = round(max(0.0, m["prb_dl_pct"] - 90) * 1.2, 1)
+            self._save(a, metrics=m)
 
     def sql(self, query, params=()):
         con = sqlite3.connect(self.db)
@@ -98,18 +147,23 @@ class Network:
         rows = self.sql("SELECT value FROM meta WHERE key = 'clock'")
         return int(rows[0]["value"]) if rows else 0
 
+    def _time(self, clock=None):
+        return (self._start() or SCENARIO_START) + timedelta(minutes=self._clock() if clock is None else clock)
+
     def _now(self, clock=None):
-        minute = START_MINUTE + (self._clock() if clock is None else clock)
-        return f"2026-11-02T{minute // 60:02d}:{minute % 60:02d}"
+        return self._time(clock).strftime("%Y-%m-%dT%H:%M")
 
     def _hour(self):
-        return (START_MINUTE + self._clock()) / 60
+        t = self._time()
+        return t.hour + t.minute / 60
 
     def _tick(self, minutes):
-        start = self._clock()
+        start, before = self._clock(), self._hour()
         self.sql("INSERT OR REPLACE INTO meta VALUES ('clock', ?)", (str(start + minutes),))
         if minutes > 0:
             self._advance(minutes, start + minutes)
+            if self._start():
+                self._follow_profile(before, self._hour())
 
     def _advance(self, minutes, now):
         for a in self._all():
@@ -336,9 +390,11 @@ class Network:
         self._tick(READ_MIN)
         a = self._asset(asset_id)
         hour, now = int(at[:2]) + int(at[3:5]) / 60, self._hour()
+        if hour <= now and self._start():
+            hour += 24
         if hour <= now:
             raise ToolError(f"Give a time later than now ({self._now()[11:]}), e.g. 21:00.")
-        m, scale = a["metrics"], self._profile(hour) / self._profile(now)
+        m, scale = a["metrics"], self._profile(hour % 24) / self._profile(now)
         out = {"asset_id": a["asset_id"], "at": at}
         if "utilisation_pct" in m:
             out["utilisation_pct"] = round(m["utilisation_pct"] * scale)
