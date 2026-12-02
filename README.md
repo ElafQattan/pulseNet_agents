@@ -47,11 +47,27 @@ run when they are ready.
 
 ## Problem
 
-Monday, 09:30, a synthetic network of **65 assets** in nine Madinah districts on two 100G fiber rings (the first run used
+Monday, 09:30, a synthetic network of **66 assets** in nine Madinah districts on two 100G fiber rings (the first run used
 the outer ring only: five districts, 40 assets; the four inner-ring districts are healthy), with five operator
-**intents** (availability, two paths per district, ≤ 70 % load at the peak, data-center temperature, battery).
+**intents** (availability, two paths per district, ≤ 70 % load at the peak, data-center temperature, battery,
+protected paths for critical services).
 
 ![The simulated city network](docs/images/city_network.svg)
+
+**Most sensitive places.** The network is synthetic, but the places are real, and the agent is told which ones matter
+most. Al-Haram, inside the First Ring Road (King Faisal Road) around the Prophet's Mosque, comes first: its crowd
+management network (`CROWD-NET-HARAM`) is a critical service PulseNet never changes, and any risk there is handled
+first and ticketed as urgent (RB-07, RB-09).
+
+| Rank | Place | District | Public figure |
+|---|---|---|---|
+| 1 | Prophet's Mosque and the First Ring Road | Al-Haram | 40.1 M worshippers in the 1446 AH Hajj season, 2025 ([Saudi Gazette](https://saudigazette.com.sa/article/653505)); 30.1 M in Ramadan 2025 ([CairoScene](https://cairoscene.com/buzz/over-122-million-visited-the-two-holy-mosques-throughout-ramadan)) |
+| 2 | Quba Mosque | Quba | 26 M+ visitors in 2025 ([APP](https://www.app.com.pk/?p=1142444)) |
+| 3 | Haramain railway station | Al-Khalidiyah | 48,000 passengers in one day, Ramadan 2025 record ([Gulf News](https://gulfnews.com/world/gulf/saudi/ramadan-2025-haramain-rail-sets-new-daily-record-of-48000-passengers-in-saudi-arabia-1.500074374)) |
+| 4 | Prince Mohammad bin Abdulaziz Airport | outside the network | about 10 M passengers and 72,000 flights in 2024 ([Zawya](https://www.zawya.com/en/business/aviation/prince-mohammad-bin-abdulaziz-international-airport-handles-72-000-flights-in-2024-sziupc3d)) |
+
+The city as a whole received 6.45 M pilgrims in the first quarter of 2025, 4.4 M of them from abroad (GASTAT, via
+[Siasat](https://www.siasat.com/madinah-city-sees-surge-in-umrah-pilgrims-as-services-expand-3263408)).
 
 | What the engineer sees | The real cause | Right action |
 |---|---|---|

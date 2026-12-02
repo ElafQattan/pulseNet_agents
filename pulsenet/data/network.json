@@ -31,7 +31,7 @@
   },
   {
    "id": "INT-5",
-   "text": "Critical city services (railway, traffic control, emergency calls) always have a protected path"
+   "text": "Critical city services (railway, traffic control, emergency calls, crowd management on the First Ring Road around the Prophet's Mosque) always have a protected path"
   }
  ],
  "traffic_profile": {
@@ -1220,6 +1220,21 @@
     "network_access": "normal"
    },
    "description": "City IoT gateway, Al-Haram"
+  },
+  {
+   "asset_id": "CROWD-NET-HARAM",
+   "name": "Crowd management network, First Ring Road (Prophet's Mosque)",
+   "kind": "critical_service",
+   "district": "HARAM",
+   "uplink": "AGG-HARAM",
+   "status": "ok",
+   "critical": true,
+   "metrics": {
+    "availability_pct": 100,
+    "path_protected": true
+   },
+   "config": {},
+   "description": "Cameras, crowd counters and message signs on the First Ring Road around the Prophet's Mosque"
   },
   {
    "asset_id": "AGG-JAMIAH",

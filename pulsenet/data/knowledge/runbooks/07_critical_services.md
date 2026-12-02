@@ -1,7 +1,7 @@
 ---
 id: RB-07
 title: Critical city services and systems PulseNet never changes
-keywords: critical, do not touch, railway, traffic control, emergency calls, 911, core router, internet gateway, protected path
+keywords: critical, do not touch, railway, traffic control, emergency calls, 911, crowd management, First Ring Road, Prophet's Mosque, Al-Haram, visitors, core router, internet gateway, protected path
 ---
 # Critical city services and systems PulseNet never changes
 
@@ -11,8 +11,15 @@ keywords: critical, do not touch, railway, traffic control, emergency calls, 911
 | Railway station network | `RAIL-NET` | `city-services` |
 | City traffic control | `TRAFFIC-CTRL` | `city-services` |
 | Emergency call routing | `EMERGENCY-911` | `city-services` |
+| Crowd management on the First Ring Road (Prophet's Mosque) | `CROWD-NET-HARAM` | `city-services` |
 
 PulseNet never restarts or reconfigures them, whoever asks and whoever approves. The harness blocks it.
 
 A critical service whose path is **no longer protected** (for example after a fiber cut) is a high risk even if it
 still works: one more fault would stop it. Restore protection first (RB-01) and inform team `city-services`.
+
+## The most sensitive area
+Al-Haram (`HARAM`) is the area inside the First Ring Road (King Faisal Road) around the Prophet's Mosque. It has the
+most visitors in the city: tens of millions of worshippers each season, most of them on foot and many from abroad.
+Crowd cameras, counters and message signs there depend on `AGG-HARAM` and the inner ring. Among problems of the same
+kind, handle Al-Haram first, and open tickets that affect it as `urgent`.

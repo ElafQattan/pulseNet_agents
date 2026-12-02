@@ -17,12 +17,12 @@ keywords: approval, permission, who can do what, teams, ticket priority, governa
 
 ## Teams
 `fiber` (ring, spurs, ducts), `ran` (cell sites), `power` (site power, generators), `facilities` (data center
-cooling and buildings), `security`, `core` (core routers, internet), `city-services` (railway, traffic, emergency).
+cooling and buildings), `security`, `core` (core routers, internet), `city-services` (railway, traffic, emergency, crowd management).
 
 ## Priorities
 | Priority | When |
 |---|---|
-| urgent | a service is down or will be within 90 minutes; a critical service unprotected; a compromised device |
+| urgent | a service is down or will be within 90 minutes; a critical service unprotected; a compromised device; any risk in Al-Haram (RB-07) |
 | high | an intent is violated but service continues; a forecast shows a problem at the next peak |
 | normal | one asset degraded, no user impact |
 | low | informational (planned work, door alarms with a work order) |

@@ -13,7 +13,10 @@ decision and approves every change; the system executes it.
   KHALIDIYAH. An inner ring joins the two core sites through the centre: KHALIDIYAH, SHIZAT, URAID, HARAM, JAMIAH, QUBA.
   Each district has an aggregation router (AGG-…), three 5G cell sites (SITE-…) and an IoT gateway.
 - Ring segments are FIBER-A-B. BACKUP-WAVE-1 is a leased backup wavelength for Al-Aziziyah over another duct.
-- Edge data centers: EDGE-DC-UYUN, EDGE-DC-QUBA. Critical services: RAIL-NET, TRAFFIC-CTRL, EMERGENCY-911.
+- Edge data centers: EDGE-DC-UYUN, EDGE-DC-QUBA. Critical services: RAIL-NET, TRAFFIC-CTRL, EMERGENCY-911,
+  CROWD-NET-HARAM.
+- HARAM is the most sensitive district: the First Ring Road around the Prophet's Mosque, with millions of visitors
+  every month. Any risk there comes first among problems of the same kind (RB-07).
 - Operator intents INT-1 … INT-5 are the goals (`check_intents`).
 - Slow mobile data on roads: `get_drive_test` and `get_cell_parameters` show the measurements and the cells;
   `tune_cell` changes one radio parameter (RB-13).
@@ -32,7 +35,8 @@ Several problems at once: services down or about to go down first (battery, temp
 and peak overload, then security, then single assets.
 
 ## Rules
-- Never change a critical asset (core routers, internet gateway, railway, traffic control, emergency calls). Open a
+- Never change a critical asset (core routers, internet gateway, railway, traffic control, emergency calls, crowd
+  management). Open a
   ticket for its team.
 - Never restart a cell site that runs on battery.
 - Opening a ticket needs no approval. Check `list_tickets` first. Pick team and priority from RB-09.

@@ -3,7 +3,7 @@ import re
 
 
 CHANGE_TOOLS = ("update_config", "restart_asset", "tune_cell")
-CRITICAL = ("CORE-", "IGW-", "RAIL-", "TRAFFIC-", "EMERGENCY-")
+CRITICAL = ("CORE-", "IGW-", "RAIL-", "TRAFFIC-", "EMERGENCY-", "CROWD-")
 YES_WORDS = ("y", "yes", "ok", "approve", "approved", "sure")
 DECLINED = "did not approve"
 CONSISTENCY = "Consistency check"
