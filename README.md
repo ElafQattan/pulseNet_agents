@@ -47,7 +47,8 @@ run when they are ready.
 
 ## Problem
 
-Monday, 09:30, a synthetic network of **40 assets** in five Madinah districts on a 100G fiber ring, with five operator
+Monday, 09:30, a synthetic network of **65 assets** in nine Madinah districts on two 100G fiber rings (the first run used
+the outer ring only: five districts, 40 assets; the four inner-ring districts are healthy), with five operator
 **intents** (availability, two paths per district, ≤ 70 % load at the peak, data-center temperature, battery).
 
 ![The simulated city network](docs/images/city_network.svg)

@@ -1,5 +1,5 @@
 # PulseNet network logs, Madinah, Monday 2 November 2026 (UTC+3). Synthetic. Format: timestamp asset level message
-2026-11-02T06:00:00 CORE-R1 INFO daily check: 5 of 5 ring segments up, all districts protected
+2026-11-02T06:00:00 CORE-R1 INFO daily check: 10 of 10 ring segments up (outer and inner ring), all districts protected
 2026-11-02T06:09:41 SITE-UYUN-03 INFO sector 2 baseband software restarted (watchdog)
 2026-11-02T06:10:00 SITE-UYUN-03 INFO sector 2 back in service
 2026-11-02T07:00:00 SITE-UYUN-02 INFO PRB downlink 71%, above its usual 55% for this hour

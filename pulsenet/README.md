@@ -25,7 +25,7 @@ covers the details: what each file does, the full tool list, the memory format, 
 | [`stats.py`](stats.py) | paper tables from the result files: pass rates, Wilson intervals, McNemar, change outcomes, failures |
 | [`attack.py`](attack.py) | the prompt-injection experiment: undefended, then `playbook` and `checks` with three kinds of engineer |
 | [`plot_results.py`](plot_results.py) | draws the charts in `docs/images/` |
-| `data/` | `network.json` (40 assets, intents, traffic profile), `logs.txt` (the morning timeline), `knowledge/` (13 runbooks, 8 incident reports; the standards are downloaded), `telelogs/` (864 GSMA cases) |
+| `data/` | `network.json` (65 assets in nine districts on two rings, intents, traffic profile), `logs.txt` (the morning timeline), `knowledge/` (13 runbooks, 8 incident reports; the standards are downloaded), `telelogs/` (864 GSMA cases) |
 | `results/` | evaluation, retrieval and attack outputs, described in [results/README.md](results/README.md) |
 
 ## All tools

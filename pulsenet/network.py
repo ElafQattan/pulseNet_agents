@@ -18,7 +18,7 @@ DAY_TIME = re.compile(r"(?<![\d.:T-])([01]\d|2[0-3]):([0-5]\d)(?![\d:])")
 READ_MIN, CHANGE_MIN, RESTART_CALL_MIN, RESTART_MIN = 1, 3, 2, 5
 PSU_FAULT_LIMIT = 3
 
-District = Literal["KHALIDIYAH", "UYUN", "SULTANAH", "AZIZIYAH", "QUBA"]
+District = Literal["KHALIDIYAH", "UYUN", "SULTANAH", "AZIZIYAH", "QUBA", "SHIZAT", "URAID", "HARAM", "JAMIAH"]
 Kind = Literal["internet_gateway", "core_router", "aggregation_router", "ring_fiber", "backup_link", "spur_fiber",
                "cell_site", "edge_dc", "critical_service", "iot_gateway"]
 Team = Literal["fiber", "ran", "power", "facilities", "security", "core", "city-services"]
@@ -54,7 +54,7 @@ def untrusted(text):
 
 class Network:
     def __init__(self, workdir=None, reset=True, start=None):
-        if not TEMPLATE.exists():
+        if not TEMPLATE.exists() or TEMPLATE.stat().st_mtime < prepare_data.SOURCE.stat().st_mtime:
             prepare_data.build()
         if workdir is None:
             self.db = TEMPLATE

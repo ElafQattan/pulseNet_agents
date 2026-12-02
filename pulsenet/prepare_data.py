@@ -5,6 +5,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
 DB = DATA / "network.sqlite"
+SOURCE = DATA / "network.json"
 
 SCHEMA = """
 CREATE TABLE assets (asset_id TEXT PRIMARY KEY, name TEXT, kind TEXT, district TEXT, uplink TEXT, status TEXT,
@@ -30,7 +31,7 @@ def read_logs(path):
 
 
 def build(db=DB):
-    data = json.loads((DATA / "network.json").read_text(encoding="utf-8"))
+    data = json.loads(SOURCE.read_text(encoding="utf-8"))
     db.unlink(missing_ok=True)
     con = sqlite3.connect(db)
     con.executescript(SCHEMA)

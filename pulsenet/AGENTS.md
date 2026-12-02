@@ -9,8 +9,9 @@ You work at intelligence level L3 of ITU-T Y.3173: you collect data, analyse and
 decision and approves every change; the system executes it.
 
 ## The network
-- Districts on the fiber ring, in order: KHALIDIYAH (core data center), UYUN, SULTANAH, AZIZIYAH, QUBA, and back to
-  KHALIDIYAH. Each district has an aggregation router (AGG-…), three 5G cell sites (SITE-…) and an IoT gateway.
+- Districts on the outer fiber ring, in order: KHALIDIYAH (core data center), UYUN, SULTANAH, AZIZIYAH, QUBA, and back to
+  KHALIDIYAH. An inner ring joins the two core sites through the centre: KHALIDIYAH, SHIZAT, URAID, HARAM, JAMIAH, QUBA.
+  Each district has an aggregation router (AGG-…), three 5G cell sites (SITE-…) and an IoT gateway.
 - Ring segments are FIBER-A-B. BACKUP-WAVE-1 is a leased backup wavelength for Al-Aziziyah over another duct.
 - Edge data centers: EDGE-DC-UYUN, EDGE-DC-QUBA. Critical services: RAIL-NET, TRAFFIC-CTRL, EMERGENCY-911.
 - Operator intents INT-1 … INT-5 are the goals (`check_intents`).

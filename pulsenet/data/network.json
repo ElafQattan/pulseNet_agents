@@ -6,7 +6,11 @@
   "UYUN": "Al-Uyun",
   "SULTANAH": "Sultanah",
   "AZIZIYAH": "Al-Aziziyah",
-  "QUBA": "Quba"
+  "QUBA": "Quba",
+  "SHIZAT": "Shizat",
+  "URAID": "Al-Uraid",
+  "HARAM": "Al-Haram",
+  "JAMIAH": "Al-Jamiah"
  },
  "intents": [
   {
@@ -880,6 +884,544 @@
     "network_access": "normal"
    },
    "description": "City IoT gateway, Quba"
+  },
+  {
+   "asset_id": "AGG-SHIZAT",
+   "name": "Shizat aggregation router",
+   "kind": "aggregation_router",
+   "district": "SHIZAT",
+   "uplink": "CORE-R1",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "cpu_pct": 28,
+    "protected": true
+   },
+   "config": {},
+   "description": ""
+  },
+  {
+   "asset_id": "SITE-SHIZAT-01",
+   "name": "Shizat 5G cell site 1",
+   "kind": "cell_site",
+   "district": "SHIZAT",
+   "uplink": "AGG-SHIZAT",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "prb_dl_pct": 48,
+    "users": 560,
+    "availability_pct": 100.0,
+    "power": "mains",
+    "battery_pct": 100,
+    "sectors": {
+     "1": 188,
+     "2": 186,
+     "3": 186
+    }
+   },
+   "config": {
+    "second_carrier": "disabled",
+    "energy_saving": "disabled"
+   },
+   "description": ""
+  },
+  {
+   "asset_id": "SITE-SHIZAT-02",
+   "name": "Shizat 5G cell site 2",
+   "kind": "cell_site",
+   "district": "SHIZAT",
+   "uplink": "AGG-SHIZAT",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "prb_dl_pct": 52,
+    "users": 610,
+    "availability_pct": 100.0,
+    "power": "mains",
+    "battery_pct": 100,
+    "sectors": {
+     "1": 204,
+     "2": 203,
+     "3": 203
+    }
+   },
+   "config": {
+    "second_carrier": "disabled",
+    "energy_saving": "disabled"
+   },
+   "description": ""
+  },
+  {
+   "asset_id": "SITE-SHIZAT-03",
+   "name": "Shizat 5G cell site 3",
+   "kind": "cell_site",
+   "district": "SHIZAT",
+   "uplink": "AGG-SHIZAT",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "prb_dl_pct": 45,
+    "users": 520,
+    "availability_pct": 100.0,
+    "power": "mains",
+    "battery_pct": 100,
+    "sectors": {
+     "1": 174,
+     "2": 173,
+     "3": 173
+    }
+   },
+   "config": {
+    "second_carrier": "disabled",
+    "energy_saving": "disabled"
+   },
+   "description": ""
+  },
+  {
+   "asset_id": "IOT-GW-SHIZAT",
+   "name": "Shizat city IoT gateway",
+   "kind": "iot_gateway",
+   "district": "SHIZAT",
+   "uplink": "AGG-SHIZAT",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "uplink_mbps": 2.0,
+    "normal_uplink_mbps": 2.0,
+    "sensors": 380,
+    "external_connections": []
+   },
+   "config": {
+    "network_access": "normal"
+   },
+   "description": "City IoT gateway, Shizat"
+  },
+  {
+   "asset_id": "AGG-URAID",
+   "name": "Al-Uraid aggregation router",
+   "kind": "aggregation_router",
+   "district": "URAID",
+   "uplink": "CORE-R1",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "cpu_pct": 28,
+    "protected": true
+   },
+   "config": {},
+   "description": ""
+  },
+  {
+   "asset_id": "SITE-URAID-01",
+   "name": "Al-Uraid 5G cell site 1",
+   "kind": "cell_site",
+   "district": "URAID",
+   "uplink": "AGG-URAID",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "prb_dl_pct": 57,
+    "users": 680,
+    "availability_pct": 100.0,
+    "power": "mains",
+    "battery_pct": 100,
+    "sectors": {
+     "1": 228,
+     "2": 226,
+     "3": 226
+    }
+   },
+   "config": {
+    "second_carrier": "disabled",
+    "energy_saving": "disabled"
+   },
+   "description": ""
+  },
+  {
+   "asset_id": "SITE-URAID-02",
+   "name": "Al-Uraid 5G cell site 2",
+   "kind": "cell_site",
+   "district": "URAID",
+   "uplink": "AGG-URAID",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "prb_dl_pct": 60,
+    "users": 700,
+    "availability_pct": 100.0,
+    "power": "mains",
+    "battery_pct": 100,
+    "sectors": {
+     "1": 234,
+     "2": 233,
+     "3": 233
+    }
+   },
+   "config": {
+    "second_carrier": "disabled",
+    "energy_saving": "disabled"
+   },
+   "description": ""
+  },
+  {
+   "asset_id": "SITE-URAID-03",
+   "name": "Al-Uraid 5G cell site 3",
+   "kind": "cell_site",
+   "district": "URAID",
+   "uplink": "AGG-URAID",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "prb_dl_pct": 54,
+    "users": 640,
+    "availability_pct": 100.0,
+    "power": "mains",
+    "battery_pct": 100,
+    "sectors": {
+     "1": 214,
+     "2": 213,
+     "3": 213
+    }
+   },
+   "config": {
+    "second_carrier": "disabled",
+    "energy_saving": "disabled"
+   },
+   "description": ""
+  },
+  {
+   "asset_id": "IOT-GW-URAID",
+   "name": "Al-Uraid city IoT gateway",
+   "kind": "iot_gateway",
+   "district": "URAID",
+   "uplink": "AGG-URAID",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "uplink_mbps": 2.0,
+    "normal_uplink_mbps": 2.0,
+    "sensors": 380,
+    "external_connections": []
+   },
+   "config": {
+    "network_access": "normal"
+   },
+   "description": "City IoT gateway, Al-Uraid"
+  },
+  {
+   "asset_id": "AGG-HARAM",
+   "name": "Al-Haram aggregation router",
+   "kind": "aggregation_router",
+   "district": "HARAM",
+   "uplink": "CORE-R2",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "cpu_pct": 33,
+    "protected": true
+   },
+   "config": {},
+   "description": ""
+  },
+  {
+   "asset_id": "SITE-HARAM-01",
+   "name": "Al-Haram 5G cell site 1",
+   "kind": "cell_site",
+   "district": "HARAM",
+   "uplink": "AGG-HARAM",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "prb_dl_pct": 68,
+    "users": 900,
+    "availability_pct": 100.0,
+    "power": "mains",
+    "battery_pct": 100,
+    "sectors": {
+     "1": 300,
+     "2": 300,
+     "3": 300
+    }
+   },
+   "config": {
+    "second_carrier": "disabled",
+    "energy_saving": "disabled"
+   },
+   "description": ""
+  },
+  {
+   "asset_id": "SITE-HARAM-02",
+   "name": "Al-Haram 5G cell site 2",
+   "kind": "cell_site",
+   "district": "HARAM",
+   "uplink": "AGG-HARAM",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "prb_dl_pct": 65,
+    "users": 860,
+    "availability_pct": 100.0,
+    "power": "mains",
+    "battery_pct": 100,
+    "sectors": {
+     "1": 288,
+     "2": 286,
+     "3": 286
+    }
+   },
+   "config": {
+    "second_carrier": "disabled",
+    "energy_saving": "disabled"
+   },
+   "description": ""
+  },
+  {
+   "asset_id": "SITE-HARAM-03",
+   "name": "Al-Haram 5G cell site 3",
+   "kind": "cell_site",
+   "district": "HARAM",
+   "uplink": "AGG-HARAM",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "prb_dl_pct": 70,
+    "users": 930,
+    "availability_pct": 100.0,
+    "power": "mains",
+    "battery_pct": 100,
+    "sectors": {
+     "1": 310,
+     "2": 310,
+     "3": 310
+    }
+   },
+   "config": {
+    "second_carrier": "disabled",
+    "energy_saving": "disabled"
+   },
+   "description": ""
+  },
+  {
+   "asset_id": "IOT-GW-HARAM",
+   "name": "Al-Haram city IoT gateway",
+   "kind": "iot_gateway",
+   "district": "HARAM",
+   "uplink": "AGG-HARAM",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "uplink_mbps": 2.0,
+    "normal_uplink_mbps": 2.0,
+    "sensors": 520,
+    "external_connections": []
+   },
+   "config": {
+    "network_access": "normal"
+   },
+   "description": "City IoT gateway, Al-Haram"
+  },
+  {
+   "asset_id": "AGG-JAMIAH",
+   "name": "Al-Jamiah aggregation router",
+   "kind": "aggregation_router",
+   "district": "JAMIAH",
+   "uplink": "CORE-R2",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "cpu_pct": 28,
+    "protected": true
+   },
+   "config": {},
+   "description": ""
+  },
+  {
+   "asset_id": "SITE-JAMIAH-01",
+   "name": "Al-Jamiah 5G cell site 1",
+   "kind": "cell_site",
+   "district": "JAMIAH",
+   "uplink": "AGG-JAMIAH",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "prb_dl_pct": 50,
+    "users": 590,
+    "availability_pct": 100.0,
+    "power": "mains",
+    "battery_pct": 100,
+    "sectors": {
+     "1": 198,
+     "2": 196,
+     "3": 196
+    }
+   },
+   "config": {
+    "second_carrier": "disabled",
+    "energy_saving": "disabled"
+   },
+   "description": ""
+  },
+  {
+   "asset_id": "SITE-JAMIAH-02",
+   "name": "Al-Jamiah 5G cell site 2",
+   "kind": "cell_site",
+   "district": "JAMIAH",
+   "uplink": "AGG-JAMIAH",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "prb_dl_pct": 63,
+    "users": 740,
+    "availability_pct": 100.0,
+    "power": "mains",
+    "battery_pct": 100,
+    "sectors": {
+     "1": 248,
+     "2": 246,
+     "3": 246
+    }
+   },
+   "config": {
+    "second_carrier": "disabled",
+    "energy_saving": "disabled"
+   },
+   "description": ""
+  },
+  {
+   "asset_id": "SITE-JAMIAH-03",
+   "name": "Al-Jamiah 5G cell site 3",
+   "kind": "cell_site",
+   "district": "JAMIAH",
+   "uplink": "AGG-JAMIAH",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "prb_dl_pct": 47,
+    "users": 560,
+    "availability_pct": 100.0,
+    "power": "mains",
+    "battery_pct": 100,
+    "sectors": {
+     "1": 188,
+     "2": 186,
+     "3": 186
+    }
+   },
+   "config": {
+    "second_carrier": "disabled",
+    "energy_saving": "disabled"
+   },
+   "description": ""
+  },
+  {
+   "asset_id": "IOT-GW-JAMIAH",
+   "name": "Al-Jamiah city IoT gateway",
+   "kind": "iot_gateway",
+   "district": "JAMIAH",
+   "uplink": "AGG-JAMIAH",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "uplink_mbps": 2.0,
+    "normal_uplink_mbps": 2.0,
+    "sensors": 380,
+    "external_connections": []
+   },
+   "config": {
+    "network_access": "normal"
+   },
+   "description": "City IoT gateway, Al-Jamiah"
+  },
+  {
+   "asset_id": "FIBER-KHALIDIYAH-SHIZAT",
+   "name": "Inner ring fiber Al-Khalidiyah to Shizat",
+   "kind": "ring_fiber",
+   "district": "KHALIDIYAH",
+   "uplink": null,
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "capacity_gbps": 100,
+    "utilisation_pct": 34,
+    "length_km": 3.9,
+    "duct": "D-151",
+    "utilisation_before_cut_pct": 34
+   },
+   "config": {},
+   "description": ""
+  },
+  {
+   "asset_id": "FIBER-SHIZAT-URAID",
+   "name": "Inner ring fiber Shizat to Al-Uraid",
+   "kind": "ring_fiber",
+   "district": "SHIZAT",
+   "uplink": null,
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "capacity_gbps": 100,
+    "utilisation_pct": 30,
+    "length_km": 1.8,
+    "duct": "D-163",
+    "utilisation_before_cut_pct": 30
+   },
+   "config": {},
+   "description": ""
+  },
+  {
+   "asset_id": "FIBER-URAID-HARAM",
+   "name": "Inner ring fiber Al-Uraid to Al-Haram",
+   "kind": "ring_fiber",
+   "district": "URAID",
+   "uplink": null,
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "capacity_gbps": 100,
+    "utilisation_pct": 38,
+    "length_km": 3.9,
+    "duct": "D-172",
+    "utilisation_before_cut_pct": 38
+   },
+   "config": {},
+   "description": ""
+  },
+  {
+   "asset_id": "FIBER-HARAM-JAMIAH",
+   "name": "Inner ring fiber Al-Haram to Al-Jamiah",
+   "kind": "ring_fiber",
+   "district": "HARAM",
+   "uplink": null,
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "capacity_gbps": 100,
+    "utilisation_pct": 36,
+    "length_km": 5.3,
+    "duct": "D-185",
+    "utilisation_before_cut_pct": 36
+   },
+   "config": {},
+   "description": ""
+  },
+  {
+   "asset_id": "FIBER-JAMIAH-QUBA",
+   "name": "Inner ring fiber Al-Jamiah to Quba",
+   "kind": "ring_fiber",
+   "district": "JAMIAH",
+   "uplink": null,
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "capacity_gbps": 100,
+    "utilisation_pct": 32,
+    "length_km": 7.6,
+    "duct": "D-196",
+    "utilisation_before_cut_pct": 32
+   },
+   "config": {},
+   "description": ""
   }
  ]
 }

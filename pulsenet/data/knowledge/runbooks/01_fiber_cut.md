@@ -5,7 +5,7 @@ keywords: fiber cut, loss of signal, LOS, ring, backbone, protection switch, sin
 ---
 # Fiber cut on the backbone ring
 
-The five districts are connected by a 100G fiber ring. When one segment is cut, the ring protection switch sends
+The districts are connected by two 100G fiber rings (outer and inner) that meet at the two core sites. When one segment is cut, the ring protection switch sends
 the traffic the other way round within 50 ms. Service survives, but the network is now **unprotected** (a second
 cut would isolate districts) and the remaining segments carry more traffic.
 
