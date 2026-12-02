@@ -9,7 +9,7 @@
   "QUBA": "Quba",
   "SHIZAT": "Shizat",
   "URAID": "Al-Uraid",
-  "HARAM": "Al-Haram",
+  "HARAM": "Al-Haram Central Area",
   "JAMIAH": "Al-Jamiah"
  },
  "intents": [
@@ -41,7 +41,9 @@
   "08": 0.55,
   "09": 0.6,
   "10": 0.64,
-  "12": 0.7,
+  "11:30": 0.72,
+  "12:30": 0.82,
+  "13:30": 0.72,
   "14": 0.66,
   "16": 0.74,
   "18": 0.86,
@@ -1111,7 +1113,7 @@
   },
   {
    "asset_id": "AGG-HARAM",
-   "name": "Al-Haram aggregation router",
+   "name": "Al-Haram Central Area aggregation router",
    "kind": "aggregation_router",
    "district": "HARAM",
    "uplink": "CORE-R2",
@@ -1126,7 +1128,7 @@
   },
   {
    "asset_id": "SITE-HARAM-01",
-   "name": "Al-Haram 5G cell site 1",
+   "name": "Central Area 5G cell site 1 (Al-Manakhah)",
    "kind": "cell_site",
    "district": "HARAM",
    "uplink": "AGG-HARAM",
@@ -1152,7 +1154,7 @@
   },
   {
    "asset_id": "SITE-HARAM-02",
-   "name": "Al-Haram 5G cell site 2",
+   "name": "Central Area 5G cell site 2 (Bani Khidrah)",
    "kind": "cell_site",
    "district": "HARAM",
    "uplink": "AGG-HARAM",
@@ -1178,7 +1180,7 @@
   },
   {
    "asset_id": "SITE-HARAM-03",
-   "name": "Al-Haram 5G cell site 3",
+   "name": "Central Area 5G cell site 3 (Badaah)",
    "kind": "cell_site",
    "district": "HARAM",
    "uplink": "AGG-HARAM",
@@ -1203,8 +1205,60 @@
    "description": ""
   },
   {
+   "asset_id": "SITE-HARAM-04",
+   "name": "Central Area 5G cell site 4 (An-Naqa)",
+   "kind": "cell_site",
+   "district": "HARAM",
+   "uplink": "AGG-HARAM",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "prb_dl_pct": 66,
+    "users": 880,
+    "availability_pct": 100.0,
+    "power": "mains",
+    "battery_pct": 100,
+    "sectors": {
+     "1": 294,
+     "2": 293,
+     "3": 293
+    }
+   },
+   "config": {
+    "second_carrier": "disabled",
+    "energy_saving": "disabled"
+   },
+   "description": ""
+  },
+  {
+   "asset_id": "SITE-HARAM-05",
+   "name": "Central Area 5G cell site 5 (Bani Al-Najjar)",
+   "kind": "cell_site",
+   "district": "HARAM",
+   "uplink": "AGG-HARAM",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "prb_dl_pct": 64,
+    "users": 850,
+    "availability_pct": 100.0,
+    "power": "mains",
+    "battery_pct": 100,
+    "sectors": {
+     "1": 284,
+     "2": 283,
+     "3": 283
+    }
+   },
+   "config": {
+    "second_carrier": "disabled",
+    "energy_saving": "disabled"
+   },
+   "description": ""
+  },
+  {
    "asset_id": "IOT-GW-HARAM",
-   "name": "Al-Haram city IoT gateway",
+   "name": "Al-Haram Central Area city IoT gateway",
    "kind": "iot_gateway",
    "district": "HARAM",
    "uplink": "AGG-HARAM",
@@ -1219,7 +1273,7 @@
    "config": {
     "network_access": "normal"
    },
-   "description": "City IoT gateway, Al-Haram"
+   "description": "City IoT gateway, Al-Haram Central Area"
   },
   {
    "asset_id": "CROWD-NET-HARAM",
@@ -1349,6 +1403,214 @@
    "description": "City IoT gateway, Al-Jamiah"
   },
   {
+   "asset_id": "SITE-KAR-01",
+   "name": "King Abdullah Road 5G site 1",
+   "kind": "cell_site",
+   "district": "URAID",
+   "uplink": "AGG-URAID",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "prb_dl_pct": 58,
+    "users": 690,
+    "availability_pct": 100.0,
+    "power": "mains",
+    "battery_pct": 100,
+    "sectors": {
+     "1": 230,
+     "2": 230,
+     "3": 230
+    }
+   },
+   "config": {
+    "second_carrier": "disabled",
+    "energy_saving": "disabled"
+   },
+   "description": ""
+  },
+  {
+   "asset_id": "SITE-KAR-02",
+   "name": "King Abdullah Road 5G site 2",
+   "kind": "cell_site",
+   "district": "SHIZAT",
+   "uplink": "AGG-SHIZAT",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "prb_dl_pct": 55,
+    "users": 640,
+    "availability_pct": 100.0,
+    "power": "mains",
+    "battery_pct": 100,
+    "sectors": {
+     "1": 213,
+     "2": 213,
+     "3": 214
+    }
+   },
+   "config": {
+    "second_carrier": "disabled",
+    "energy_saving": "disabled"
+   },
+   "description": ""
+  },
+  {
+   "asset_id": "SITE-KAR-03",
+   "name": "King Abdullah Road 5G site 3",
+   "kind": "cell_site",
+   "district": "URAID",
+   "uplink": "AGG-URAID",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "prb_dl_pct": 61,
+    "users": 720,
+    "availability_pct": 100.0,
+    "power": "mains",
+    "battery_pct": 100,
+    "sectors": {
+     "1": 240,
+     "2": 240,
+     "3": 240
+    }
+   },
+   "config": {
+    "second_carrier": "disabled",
+    "energy_saving": "disabled"
+   },
+   "description": ""
+  },
+  {
+   "asset_id": "SITE-KAR-04",
+   "name": "King Abdullah Road 5G site 4",
+   "kind": "cell_site",
+   "district": "JAMIAH",
+   "uplink": "AGG-JAMIAH",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "prb_dl_pct": 57,
+    "users": 670,
+    "availability_pct": 100.0,
+    "power": "mains",
+    "battery_pct": 100,
+    "sectors": {
+     "1": 223,
+     "2": 223,
+     "3": 224
+    }
+   },
+   "config": {
+    "second_carrier": "disabled",
+    "energy_saving": "disabled"
+   },
+   "description": ""
+  },
+  {
+   "asset_id": "SITE-KAR-05",
+   "name": "King Abdullah Road 5G site 5",
+   "kind": "cell_site",
+   "district": "JAMIAH",
+   "uplink": "AGG-JAMIAH",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "prb_dl_pct": 60,
+    "users": 700,
+    "availability_pct": 100.0,
+    "power": "mains",
+    "battery_pct": 100,
+    "sectors": {
+     "1": 233,
+     "2": 233,
+     "3": 234
+    }
+   },
+   "config": {
+    "second_carrier": "disabled",
+    "energy_saving": "disabled"
+   },
+   "description": ""
+  },
+  {
+   "asset_id": "SITE-KAR-06",
+   "name": "King Abdullah Road 5G site 6",
+   "kind": "cell_site",
+   "district": "JAMIAH",
+   "uplink": "AGG-JAMIAH",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "prb_dl_pct": 56,
+    "users": 650,
+    "availability_pct": 100.0,
+    "power": "mains",
+    "battery_pct": 100,
+    "sectors": {
+     "1": 216,
+     "2": 216,
+     "3": 218
+    }
+   },
+   "config": {
+    "second_carrier": "disabled",
+    "energy_saving": "disabled"
+   },
+   "description": ""
+  },
+  {
+   "asset_id": "SITE-KAR-07",
+   "name": "King Abdullah Road 5G site 7",
+   "kind": "cell_site",
+   "district": "URAID",
+   "uplink": "AGG-URAID",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "prb_dl_pct": 59,
+    "users": 690,
+    "availability_pct": 100.0,
+    "power": "mains",
+    "battery_pct": 100,
+    "sectors": {
+     "1": 230,
+     "2": 230,
+     "3": 230
+    }
+   },
+   "config": {
+    "second_carrier": "disabled",
+    "energy_saving": "disabled"
+   },
+   "description": ""
+  },
+  {
+   "asset_id": "SITE-KAR-08",
+   "name": "King Abdullah Road 5G site 8",
+   "kind": "cell_site",
+   "district": "URAID",
+   "uplink": "AGG-URAID",
+   "status": "ok",
+   "critical": false,
+   "metrics": {
+    "prb_dl_pct": 54,
+    "users": 620,
+    "availability_pct": 100.0,
+    "power": "mains",
+    "battery_pct": 100,
+    "sectors": {
+     "1": 206,
+     "2": 206,
+     "3": 208
+    }
+   },
+   "config": {
+    "second_carrier": "disabled",
+    "energy_saving": "disabled"
+   },
+   "description": ""
+  },
+  {
    "asset_id": "FIBER-KHALIDIYAH-SHIZAT",
    "name": "Inner ring fiber Al-Khalidiyah to Shizat",
    "kind": "ring_fiber",
@@ -1438,5 +1700,21 @@
    "config": {},
    "description": ""
   }
- ]
+ ],
+ "zone_profiles": {
+  "HARAM": {
+   "00": 1.0,
+   "11:30": 1.05,
+   "12:30": 1.12,
+   "13:30": 1.03,
+   "15": 1.0
+  },
+  "SITE-KAR-": {
+   "00": 1.0,
+   "11:30": 1.06,
+   "12:30": 1.15,
+   "13:30": 1.05,
+   "15": 1.0
+  }
+ }
 }

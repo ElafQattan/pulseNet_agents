@@ -40,8 +40,8 @@ def build(db=DB):
                     (a["asset_id"], a["name"], a["kind"], a["district"], a["uplink"], a["status"], int(a["critical"]),
                      json.dumps(a["metrics"]), json.dumps(a["config"]), a["description"]))
     con.executemany("INSERT INTO logs VALUES (?,?,?,?)", read_logs(DATA / "logs.txt"))
-    for key in ("intents", "traffic_profile", "districts"):
-        con.execute("INSERT INTO meta VALUES (?,?)", (key, json.dumps(data[key])))
+    for key in ("intents", "traffic_profile", "districts", "zone_profiles"):
+        con.execute("INSERT INTO meta VALUES (?,?)", (key, json.dumps(data.get(key, {}))))
     con.commit()
     con.close()
     print("wrote", db, "with", len(data["assets"]), "assets")

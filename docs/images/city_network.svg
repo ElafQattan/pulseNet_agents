@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 640" width="1100" height="640" font-family="Segoe UI, Helvetica, Arial, sans-serif">
   <rect width="1100" height="640" rx="14" fill="#ffffff"/>
   <text x="550" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#1f2937">Madinah city network at 09:30 (simulated)</text>
-  <text x="550" y="58" text-anchor="middle" font-size="13" fill="#6b7280">66 assets · 9 districts on two 100G fiber rings · red = fault, orange = at risk, green = normal</text>
+  <text x="550" y="58" text-anchor="middle" font-size="13" fill="#6b7280">76 assets · 9 districts on two 100G fiber rings · 8 sites on King Abdullah Road · red = fault, orange = at risk, green = normal</text>
 
   <!-- ring segments -->
   <g stroke-width="6" fill="none" stroke-linecap="round">
@@ -43,12 +43,12 @@
     <text x="655" y="346" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">Al-Uraid</text>
     <text x="655" y="362" text-anchor="middle" font-size="10" fill="#065f46">3 sites · healthy</text>
     <rect x="462" y="404" width="176" height="72" rx="22" fill="none" stroke="#c2255c" stroke-width="4"/>
-    <rect x="462" y="387" width="176" height="15" rx="4" fill="#ffffff"/>
-    <text x="550" y="398" text-anchor="middle" font-size="10.5" font-weight="700" fill="#c2255c">FIRST RING ROAD · most sensitive</text>
+    <text x="550" y="491" text-anchor="middle" font-size="10.5" font-weight="700" fill="#c2255c">FIRST RING ROAD</text>
+    <text x="550" y="504" text-anchor="middle" font-size="10" font-weight="600" fill="#c2255c">most sensitive area</text>
     <rect x="476" y="414" width="148" height="52" rx="9" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
-    <text x="550" y="431" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">Al-Haram</text>
-    <text x="550" y="445" text-anchor="middle" font-size="10" fill="#065f46">Prophet's Mosque · 3 sites</text>
-    <text x="550" y="459" text-anchor="middle" font-size="10" fill="#065f46">crowd network (critical)</text>
+    <text x="550" y="431" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">Al-Haram Central Area</text>
+    <text x="550" y="445" text-anchor="middle" font-size="10" fill="#065f46">6 neighbourhoods · 5 sites</text>
+    <text x="550" y="459" text-anchor="middle" font-size="10" fill="#065f46">peak 12:30 · crowd network</text>
     <rect x="397" y="343" width="116" height="44" rx="9" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
     <text x="455" y="361" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">Al-Jamiah</text>
     <text x="455" y="377" text-anchor="middle" font-size="10" fill="#065f46">3 sites · healthy</text>
@@ -94,7 +94,7 @@
     <rect x="884" y="76" width="204" height="160" rx="10" fill="#fff1f5" stroke="#c2255c" stroke-width="1.5"/>
     <text x="896" y="96" font-size="12" font-weight="700" fill="#9c1b4b">Most sensitive places</text>
     <text x="896" y="110" font-size="9.5" fill="#6b7280">public figures, sources in the README</text>
-    <text x="896" y="130" font-weight="700" fill="#1f2937">1 Prophet's Mosque</text>
+    <text x="896" y="130" font-weight="700" fill="#1f2937">1 Central area (Prophet's Mosque)</text>
     <text x="896" y="144" fill="#4b5563">40.1 M worshippers, Hajj season 2025</text>
     <text x="896" y="162" font-weight="700" fill="#1f2937">2 Quba Mosque</text>
     <text x="896" y="176" fill="#4b5563">26 M+ visitors in 2025</text>

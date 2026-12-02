@@ -91,11 +91,10 @@ class Network:
         self._follow_profile(before, self._hour())
 
     def _follow_profile(self, before, after):
-        ratio = self._profile(after) / self._profile(before)
-        if ratio == 1:
-            return
+        profiles = self._meta("traffic_profile"), self._meta("zone_profiles", {})
         for a in self._all():
-            if a["status"] == "down":
+            ratio = self._profile(after, a, profiles) / self._profile(before, a, profiles)
+            if a["status"] == "down" or ratio == 1:
                 continue
             m = a["metrics"]
             for key in LOAD_KEYS:
@@ -201,11 +200,23 @@ class Network:
             raise ToolError(f"{a['asset_id']} is critical ({a['kind']}). PulseNet never changes it (RB-07). "
                             "Open a ticket for its team instead.")
 
-    def _profile(self, hour):
-        profile = json.loads(self.sql("SELECT value FROM meta WHERE key = 'traffic_profile'")[0]["value"])
-        hours = sorted(int(h) for h in profile)
-        below = max(h for h in hours if h <= hour)
-        return profile[f"{below:02d}"]
+    def _meta(self, key, default=None):
+        rows = self.sql("SELECT value FROM meta WHERE key = ?", (key,))
+        return json.loads(rows[0]["value"]) if rows else default
+
+    @staticmethod
+    def _step(profile, hour):
+        at = {int(k[:2]) + int(k[3:5] or 0) / 60 if ":" in k else int(k): v for k, v in profile.items()}
+        return at[max(h for h in at if h <= hour)]
+
+    def _profile(self, hour, asset=None, profiles=None):
+        traffic, zones = profiles or (self._meta("traffic_profile"), self._meta("zone_profiles", {}))
+        value = self._step(traffic, hour)
+        if asset and asset["kind"] == "cell_site":
+            for key, zone in zones.items():
+                if asset["district"] == key or asset["asset_id"].startswith(key):
+                    value *= self._step(zone, hour)
+        return value
 
     def alarms(self):
         out = []
@@ -289,7 +300,7 @@ class Network:
         """List assets, optionally filtered. Returns ID, name, kind, district and status.
 
         Args:
-            district: KHALIDIYAH, UYUN, SULTANAH, AZIZIYAH or QUBA.
+            district: KHALIDIYAH, UYUN, SULTANAH, AZIZIYAH, QUBA, SHIZAT, URAID, HARAM or JAMIAH.
             kind: asset kind, e.g. cell_site, ring_fiber, edge_dc, iot_gateway.
             status: ok, degraded, down, restarting or quarantined.
         """
@@ -394,7 +405,7 @@ class Network:
             hour += 24
         if hour <= now:
             raise ToolError(f"Give a time later than now ({self._now()[11:]}), e.g. 21:00.")
-        m, scale = a["metrics"], self._profile(hour % 24) / self._profile(now)
+        m, scale = a["metrics"], self._profile(hour % 24, a) / self._profile(now, a)
         out = {"asset_id": a["asset_id"], "at": at}
         if "utilisation_pct" in m:
             out["utilisation_pct"] = round(m["utilisation_pct"] * scale)
