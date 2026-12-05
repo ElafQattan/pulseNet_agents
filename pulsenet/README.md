@@ -110,15 +110,7 @@ built from this repository's [`Dockerfile`](../Dockerfile) on Render ([`render.y
 [`deploy/start.sh`](../deploy/start.sh) downloads the dashboard with the `HF_TOKEN` secret and `api.py` serves it
 from `/ui`.
 
-| Page | What it shows |
-|---|---|
-| Overview | four headline numbers, the alarms that need attention (click one to see it on the map), the operator goals, the latest events and a replay of the morning |
-| Map | the ring, district routers and every asset; links coloured by load, cuts dashed, pulsing red for active alarms; click anything for its readings and path |
-| Traffic | each ring link now and at the 21:00 peak against the 70 % goal, its day curve, and the hotspots outside their normal range |
-| Controller | the closed-loop stage of the current request, the approval queue (Approve / Reject), and every change and ticket made |
-
-The agent panel stays open on every page. Asset IDs in its answers link to the map, and a *where* question
-("where exactly is the fault?") moves the dashboard to the map with the answer's assets highlighted.
+The pages are described in the [main README](../README.md#web-interface).
 
 ## Reproducing the evaluation
 

@@ -43,7 +43,7 @@ run when they are ready.
 | Memory | three handover tasks: the new shift must finish the open work without repeating the old one |
 | Knowledge search | 64 questions with a tune / test split; settings chosen on the tune questions only |
 | Bug fix | the MCP bridge used to cut each tool description at `Args:`, so in the first run the model never saw the allowed values of the network tools. Fixed; the first-run results above were made before the fix |
-| Dashboard | rebuilt: a terrain map with real district outlines and every device, real Riyadh time, a live packet capture, every district with its devices, problems with their impact and filters, an agent page, the radio lab, tickets and safety |
+| Dashboard | rebuilt: a terrain map with real district outlines and every device, real Riyadh time, a live packet capture, problems with their impact and what was already handled, an agent that shows packet-capture proof and writes a technical report, the radio lab, tickets and safety |
 
 ## Problem
 
@@ -180,7 +180,7 @@ The approval and the deny list, as hooks on the agent loop ([`guards.py`](pulsen
 
 ```python
 CHANGE_TOOLS = ("update_config", "restart_asset", "tune_cell")
-CRITICAL = ("CORE-", "IGW-", "RAIL-", "TRAFFIC-", "EMERGENCY-")
+CRITICAL = ("CORE-", "IGW-", "RAIL-", "TRAFFIC-", "EMERGENCY-", "CROWD-")
 
 def permission(name, args):
     if name in CHANGE_TOOLS and any(t.startswith(CRITICAL) for t in targets(args)):
@@ -216,10 +216,10 @@ batteries drain and the data center heats up in real time. The evaluation keeps 
 
 | Page | What it shows |
 |---|---|
-| Live | a terrain map of Madinah with the real district outlines (OpenStreetMap) and every device drawn by type; districts coloured by health, traffic moving on the ring; next to it, whether the network is healthy area by area, and what the agent is doing; below, the core and routers |
-| Traffic | a live packet capture (Wireshark style, simulated from the network) with filters and packet layers; the ring through the day, live link load, radio load, data centers; each district with all its devices and readings |
-| Problems | every problem with its impact (users, services, goals), what it leads to and the fix; filters by severity, time, area and district that update the counts and the impact chart |
-| Agent | the chat with PulseNet, its steps as they happen, and the approval card |
+| Live | a terrain map of Madinah with the real district outlines (OpenStreetMap), the core, the district routers and every device; districts coloured by health, traffic moving on the ring; next to it, whether the network is healthy area by area, and what the agent is doing; below, the core and routers |
+| Traffic | a live packet capture (Wireshark style, simulated from the network) with a filter and packet layers; the ring load through the day, the radio load of every 5G site, and each district with all its devices |
+| Problems | every problem with its impact (users, services, goals), what it leads to and the fix; a problem the agent already handled (backup link on, ticket open) is marked *handled*; filters by severity, time, area and district |
+| Agent | the chat with PulseNet, its steps and the approval card; ask for *proof* and it adds a snapshot of the packet capture for the assets in the answer; ask for a *report* and it adds a technical report of every problem (readings, settings, what it leads to, the fix, the packets), ready to print |
 | Radio Lab | GSMA drive-test practice cases: the route, the speed, the cells, and PulseNet's answer against GSMA's |
 | Tickets | work handed to the field teams, with filters and closing |
 | Safety | the closed loop, the guards and how often each acted, every change |
