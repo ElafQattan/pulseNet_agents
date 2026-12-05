@@ -64,7 +64,7 @@ SMALL_MODEL = os.getenv("AGENT_SMALL_MODEL") or ("google/gemma-4-26b-a4b-it:free
 FALLBACKS = [m for m in os.getenv("AGENT_FALLBACKS", "google/gemma-4-26b-a4b-it:free,nvidia/nemotron-3-super-120b-a12b:free").split(",") if m]
 
 QUICK = os.getenv("AGENT_QUICK", "0") == "1"
-USE_CACHE = os.getenv("AGENT_CACHE", "1") == "1"
+USE_CACHE = os.getenv("AGENT_CACHE", "0") == "1"
 
 
 def pick(full, quick):
