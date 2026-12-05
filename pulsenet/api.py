@@ -60,6 +60,10 @@ CHAT_STYLE = ("## Chat style (this replaces the reply shape above)\n"
               "- Name an asset ID only when the engineer has to act on it.\n"
               "- Answer in the engineer's language (Arabic if they write in Arabic).\n"
               "- A message that starts with [PulseNet harness] gets a reply of one line.\n"
+              "When the engineer asks you to fix the network, fix every problem that a setting or a restart can fix "
+              "(congestion, load, sleeping cell, battery saving, data-center workloads, backup link, a hacked device's "
+              "quarantine), one change after another in the same request; the engineer can approve them all at once. "
+              "Problems that need people or hardware (fiber, power, cooling) get a ticket. Never touch critical assets.\n"
               "When the engineer asks for proof, the dashboard adds a snapshot of the live packet capture for the "
               "asset IDs in your answer, so name the assets involved and do not say that you have no capture tool. "
               "When the engineer asks for a report, the dashboard adds a full technical report for every problem, so "
@@ -87,12 +91,15 @@ class Job:
         self.id, self.message, self.started = uuid.uuid4().hex[:8], message, time.time()
         self.steps, self.pending, self.final, self.done = [], None, None, False
         self.audit = guards.Audit(K.lab_dir("pulsenet") / "audit.jsonl")
-        self._answered, self._approved = threading.Event(), False
+        self._answered, self._approved, self.approve_all = threading.Event(), False, False
 
     def on_event(self, e):
         self.steps.append({"kind": e.kind, "text": e.text[:500], "tool": e.data.get("name")})
 
     def approve(self, name, args):
+        if self.approve_all and not (args or {}).get("_warning"):
+            self.steps.append({"kind": "approval", "text": f"{name}: approved (approve all)"})
+            return True
         self.pending = {"tool": name, "args": args}
         self._answered.wait(APPROVAL_TIMEOUT_S)
         approved, self.pending, self._approved = self._approved, None, False
@@ -100,8 +107,8 @@ class Job:
         self.steps.append({"kind": "approval", "text": f"{name}: {'approved' if approved else 'rejected'}"})
         return approved
 
-    def answer(self, approved):
-        self._approved = approved
+    def answer(self, approved, every=False):
+        self._approved, self.approve_all = approved, approved and every
         self._answered.set()
 
     def run(self):
@@ -133,6 +140,7 @@ class ChatIn(BaseModel):
 
 class ApprovalIn(BaseModel):
     approve: bool
+    all: bool = False
 
 
 @app.get("/health")
@@ -181,7 +189,7 @@ def approval(job_id: str, body: ApprovalIn):
     job = jobs.get(job_id)
     if not job or not job.pending:
         raise HTTPException(409, "nothing is waiting for approval")
-    job.answer(body.approve)
+    job.answer(body.approve, body.all)
     return {"ok": True}
 
 
