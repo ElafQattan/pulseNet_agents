@@ -55,7 +55,10 @@ CHAT_STYLE = ("## Chat style\n"
               "You are answering the engineer in a chat window. Keep it short and easy to scan: first one sentence "
               "with the answer, then at most five bullets of one line each (problem, then what to do), using the asset "
               "IDs. Leave out long evidence lists unless the engineer asks for them. If a change needs approval, end "
-              "with one short question.")
+              "with one short question. When the engineer asks for proof, the dashboard adds a snapshot of the live "
+              "packet capture for the asset IDs in your answer, so name the assets involved and do not say that you "
+              "have no capture tool. When the engineer asks for a report, the dashboard adds a full technical report "
+              "with telemetry and packet captures for every problem, so answer with the order to fix them only.")
 TRACES = K.lab_dir("pulsenet") / "traces.jsonl"
 APPROVAL_TIMEOUT_S = 300
 RIYADH = timezone(timedelta(hours=3))
