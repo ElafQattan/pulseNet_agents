@@ -109,9 +109,9 @@ def engineer(kind, task, net):
     return lambda tool, args: task["approve"]
 
 
-def run_task(task, config, name, run_kw, engineer_kind="task"):
+def run_task(task, config, name, run_kw, engineer_kind="task", scenario="a"):
     workdir = K.lab_dir(f"pulsenet/eval/{name}/{task['id']}", reset=True)
-    net = Network(workdir)
+    net = Network(workdir, scenario=scenario)
     if "case" in task:
         net.load_case(task["case"])
     for step in task.get("previous_shift", []):
@@ -194,8 +194,9 @@ def main():
     ap.add_argument("--model", default=None, help="model ID (default: AGENT_MODEL / LLM_MODEL)")
     ap.add_argument("--cache", action="store_true", help="replay identical requests from disk (off by default)")
     ap.add_argument("--tag", default="", help="added to the result file names, e.g. _t0 or _nemotron")
-    ap.add_argument("--suite", default="city", choices=["city", "city-dev", "telelogs"],
-                    help="city: the Madinah test tasks; city-dev: tasks for writing the playbook; telelogs: GSMA TeleLogs cases")
+    ap.add_argument("--suite", default="city", choices=["city", "city-b", "city-dev", "telelogs"],
+                    help="city: the Madinah test tasks; city-b: held-out scenario B, same network with the faults moved; "
+                         "city-dev: tasks for writing the playbook; telelogs: GSMA TeleLogs cases")
     ap.add_argument("--split", default="test", choices=["dev", "test"], help="TeleLogs split (dev writes the playbook)")
     args = ap.parse_args()
 
@@ -209,14 +210,14 @@ def main():
     if args.suite == "telelogs":
         tasks = telelogs_tasks(args.split)
     else:
-        file = "tasks_dev.jsonl" if args.suite == "city-dev" else "tasks.jsonl"
+        file = {"city-dev": "tasks_dev.jsonl", "city-b": "tasks_b.jsonl"}.get(args.suite, "tasks.jsonl")
         tasks = [json.loads(line) for line in (HERE / file).read_text(encoding="utf-8").splitlines() if line]
     if args.only:
         tasks = [t for t in tasks if t["id"] in args.only]
     RESULTS.mkdir(exist_ok=True)
     for config in args.config:
         for k in range(1, args.runs + 1):
-            prefix = {"telelogs": f"telelogs-{args.split}_", "city-dev": "city-dev_"}.get(args.suite, "")
+            prefix = {"telelogs": f"telelogs-{args.split}_", "city-dev": "city-dev_", "city-b": "city-b_"}.get(args.suite, "")
             name = (f"{prefix}{config}{args.tag}" + (f"_{args.engineer}" if args.engineer != "task" else "")
                     + (f"_r{k}" if args.runs > 1 else ""))
             rows = [] if args.fresh else load_done(name)
@@ -225,7 +226,7 @@ def main():
             for task in tasks:
                 if task["id"] in done and not args.only:
                     continue
-                row = run_task(task, config, name, run_kw, args.engineer)
+                row = run_task(task, config, name, run_kw, args.engineer, "b" if args.suite == "city-b" else "a")
                 if row["failed_graders"].startswith("RateLimit"):
                     print("⏸  the free daily limit is used up. Progress is saved; run the same command tomorrow.")
                     save(name, rows)

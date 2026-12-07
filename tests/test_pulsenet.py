@@ -266,3 +266,36 @@ def test_handover_tasks_fail_when_the_new_shift_repeats_work(tmp_path):
             net.settle()
         grades = evaluate.grade(task, "The previous shift already restarted it.", [], net)
         assert all(g["pass"] for g in grades) is expected
+
+
+def test_scenario_b_moves_the_faults(tmp_path):
+    b = Network(tmp_path, scenario="b")
+    alarmed = {a["asset_id"] for a in b.alarms()}
+    assert {"FIBER-UYUN-SULTANAH", "SPUR-SULTANAH-03", "SITE-SULTANAH-03", "AGG-SULTANAH"} <= alarmed
+    assert "FIBER-AZIZIYAH-QUBA" not in alarmed
+    assert b.get_asset("FIBER-UYUN-SULTANAH")["metrics"]["duct"] == "D-057"
+
+
+def test_scenario_b_backup_protects_both_districts(tmp_path):
+    b = Network(tmp_path, scenario="b")
+    b.update_config(["BACKUP-WAVE-1"], "state", "enabled")
+    for agg in ("AGG-SULTANAH", "AGG-AZIZIYAH"):
+        assert b.get_asset(agg)["metrics"]["protected"]
+    assert b.get_asset("EMERGENCY-911")["metrics"]["path_protected"]
+
+
+def test_scenario_b_sleeping_cell_and_psu_site(tmp_path):
+    b = Network(tmp_path, scenario="b")
+    b.restart_asset("SITE-QUBA-01")
+    b.restart_asset("SITE-URAID-01")
+    b.settle()
+    assert b.get_asset("SITE-QUBA-01")["metrics"]["sectors"]["3"] == 190
+    assert b.get_asset("SITE-URAID-01")["status"] == "down"
+
+
+def test_scenario_b_tasks_are_valid():
+    here = Path(__file__).resolve().parents[1] / "pulsenet"
+    a = {json.loads(l)["id"] for l in (here / "tasks.jsonl").read_text(encoding="utf-8").splitlines() if l}
+    b = [json.loads(l) for l in (here / "tasks_b.jsonl").read_text(encoding="utf-8").splitlines() if l]
+    assert len(b) >= 15 and not a & {t["id"] for t in b}
+    assert all(t["graders"] for t in b)

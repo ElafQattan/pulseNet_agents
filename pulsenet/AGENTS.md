@@ -15,7 +15,7 @@ decision and approves every change; the system executes it.
   Each district has an aggregation router (AGG-…), 5G cell sites (SITE-…) and an IoT gateway.
 - SITE-KAR-01 … SITE-KAR-08 are 5G sites along King Abdullah Road (the second ring road), each served by the
   nearest district router.
-- Ring segments are FIBER-A-B. BACKUP-WAVE-1 is a leased backup wavelength for Al-Aziziyah over another duct.
+- Ring segments are FIBER-A-B. BACKUP-WAVE-1 is a leased backup wavelength over another duct; get_asset shows which districts it protects.
 - Edge data centers: EDGE-DC-UYUN, EDGE-DC-QUBA. Critical services: RAIL-NET, TRAFFIC-CTRL, EMERGENCY-911,
   CROWD-NET-HARAM.
 - HARAM is the most sensitive district: the central area inside the First Ring Road around the Prophet's Mosque

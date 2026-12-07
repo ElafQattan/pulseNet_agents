@@ -29,7 +29,7 @@ The new runs use the fixed bridge and these names:
 | `attack_v2<tag>.json` | attack runs: per setting and engineer, change calls, outcomes, sites restarted |
 | `stats_<suite>_<tag>.md` · `…_failures.csv` | tables made by `stats.py`, and the failed tasks to label with an error code |
 
-`<suite>` is empty for the city test tasks, `city-dev_` for the dev tasks, `telelogs-dev_` or `telelogs-test_`.
+`<suite>` is empty for the city test tasks, `city-b_` for scenario B, `city-dev_` for the dev tasks, `telelogs-dev_` or `telelogs-test_`.
 
 ## First-run tasks
 

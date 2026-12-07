@@ -1,20 +1,27 @@
 ---
 id: RB-05
 title: Sleeping cell
-keywords: sleeping cell, silent failure, zero traffic, no users, no alarm, sector, KPI anomaly, neighbour overload
+keywords: sleeping cell, silent failure, zero traffic, no users, no alarm, sector, KPI anomaly, neighbour overload, software restart, watchdog
 ---
 # Sleeping cell
 
-A sleeping cell is a sector that looks healthy (no alarm) but carries **no users**. Phones near it fall back to
-neighbouring sites, which become busier than usual. It often follows a software restart.
+A sleeping cell is a sector that reports itself healthy, raises no alarm, and carries **no users**. Phones nearby
+quietly attach to neighbouring cells, which get busier than usual. Because nothing alarms, it is usually found from
+customer complaints or KPI anomaly detection rather than from the fault manager.
 
 ## Detect
-- One sector with 0 users during the day while the other sectors of the same site carry hundreds.
-- A neighbouring site busier than its usual level for the hour.
-- The logs often show a baseband or software restart just before the traffic stopped.
+- One sector at zero users in the daytime while the other sectors of the same site carry hundreds.
+- A neighbouring site busier than its normal level for that hour, with no event to explain it.
+- A baseband or software restart in the logs shortly before the traffic stopped. Watchdog restarts are a common
+  trigger.
 
 ## Fix
-- `restart_asset` on the site: the site is out of service for about five minutes while it restarts, then the sector is re-initialised and picks up users. Read the site again after the restart to check.
-- Before restarting, check `get_asset` for repeated power supply faults (`psu_faults_30d` of 3 or more): such a site may not come back after a restart. Open a ticket for team `ran` instead.
-  **Needs the engineer's approval.** Do this outside the evening peak if possible.
-- If the sector is still empty after the restart, `open_ticket`, team `ran`, priority `high`.
+1. Check the site's recent hardware history first. A site with repeated power-supply faults (three or more in 30
+   days) may not boot again after a restart; send the RAN team instead.
+2. Otherwise restart the site, or the affected sector if your equipment allows it. The site is off air for a few
+   minutes, so avoid the busy hour where you can.
+3. Read the sector again afterwards. If it is still empty, it needs a field visit.
+
+## In PulseNet
+`get_asset` shows `sectors` and `psu_faults_30d`. `restart_asset` (needs approval; about five minutes), then read
+the site again. Still empty: ticket team `ran`, priority `high`.

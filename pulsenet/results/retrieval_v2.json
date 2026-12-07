@@ -12,7 +12,7 @@
   "bm25": {
    "n": 20,
    "hit@4": 0.95,
-   "mrr": 0.817,
+   "mrr": 0.9,
    "direct_hit@4": 1.0,
    "paraphrase_hit@4": 0.889,
    "operator_hit@4": 1.0
@@ -20,41 +20,41 @@
   "embeddings": {
    "n": 20,
    "hit@4": 0.85,
-   "mrr": 0.775,
+   "mrr": 0.8,
    "direct_hit@4": 1.0,
    "paraphrase_hit@4": 0.667,
    "operator_hit@4": 1.0
   },
   "hybrid": {
    "n": 20,
-   "hit@4": 1.0,
-   "mrr": 0.892,
+   "hit@4": 0.95,
+   "mrr": 0.875,
    "direct_hit@4": 1.0,
-   "paraphrase_hit@4": 1.0,
+   "paraphrase_hit@4": 0.889,
    "operator_hit@4": 1.0
   }
  },
  "test": {
   "bm25": {
    "n": 44,
-   "hit@4": 0.864,
-   "mrr": 0.803,
+   "hit@4": 0.886,
+   "mrr": 0.828,
    "direct_hit@4": 1.0,
-   "paraphrase_hit@4": 0.684,
+   "paraphrase_hit@4": 0.737,
    "operator_hit@4": 1.0
   },
   "embeddings": {
    "n": 44,
-   "hit@4": 0.909,
-   "mrr": 0.848,
+   "hit@4": 0.864,
+   "mrr": 0.852,
    "direct_hit@4": 1.0,
-   "paraphrase_hit@4": 0.842,
-   "operator_hit@4": 0.857
+   "paraphrase_hit@4": 0.789,
+   "operator_hit@4": 0.714
   },
   "hybrid": {
    "n": 44,
    "hit@4": 0.932,
-   "mrr": 0.932,
+   "mrr": 0.909,
    "direct_hit@4": 1.0,
    "paraphrase_hit@4": 0.842,
    "operator_hit@4": 1.0

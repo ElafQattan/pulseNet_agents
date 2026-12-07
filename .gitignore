@@ -6,7 +6,7 @@
 artifacts/
 cache/
 __pycache__/
-pulsenet/data/network.sqlite
+pulsenet/data/network*.sqlite
 pulsenet/data/knowledge/standards/
 *.sqlite-journal
 

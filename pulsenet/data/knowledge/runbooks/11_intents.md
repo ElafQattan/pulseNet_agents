@@ -1,16 +1,21 @@
 ---
 id: RB-11
-title: The operator's intents for the city network
-keywords: intent, goals, targets, SLA, availability, protection, utilisation, temperature, battery, compliance
+title: Operator intents and how to meet them
+keywords: intent, goals, targets, SLA, availability, protection, utilisation, temperature, battery, compliance, intent-based
 ---
-# The operator's intents for the city network
+# Operator intents and how to meet them
 
-Intents are goals, not commands: PulseNet decides how to meet them and the engineer approves.
+An intent states **what** the operator wants, not how to get it (intent-based management, as in ITU-T Y.3172 and
+the TM Forum intent model). The agent picks the actions; the engineer approves them. The five intents below are the
+ones most mobile operators track in some form.
 
 | Intent | Goal | Typical fix when violated |
 |---|---|---|
-| INT-1 | 5G availability at least 99.5 % in every district | restore the site (RB-02, RB-05), protect neighbours (RB-03) |
-| INT-2 | two independent paths per district; no backbone link above 70 % at the evening peak | backup wavelength (RB-01) |
-| INT-3 | edge data center inlet at or below 27 C | migrate workloads, fix cooling (RB-06) |
+| INT-1 | 5G availability at least 99.5 % in every district | restore the site (RB-02, RB-05), relieve neighbours (RB-03) |
+| INT-2 | two independent paths per district; no backbone link above 70 % at the evening peak | backup path over another duct (RB-01) |
+| INT-3 | edge data center inlet at or below 27 C | migrate workloads, repair cooling (RB-06) |
 | INT-4 | no cell site runs out of battery | energy saving, generator (RB-04) |
-| INT-5 | critical services always protected | restore protection (RB-01), inform city-services (RB-07) |
+| INT-5 | critical services always have a protected path | restore protection (RB-01), inform the owner (RB-07) |
+
+## In PulseNet
+`check_intents` lists each intent with met or not met and why.

@@ -1,18 +1,23 @@
 ---
 id: RB-10
-title: How PulseNet works an incident (closed loop)
-keywords: closed loop, method, root cause, correlation, many alarms one cause, monitor analyse plan execute verify, autonomy level
+title: How to work an incident (closed loop)
+keywords: closed loop, method, root cause, correlation, many alarms one cause, monitor analyse plan execute verify, MAPE-K, autonomy level, alarm storm
 ---
-# How PulseNet works an incident (closed loop)
+# How to work an incident (closed loop)
 
-PulseNet follows the closed-loop pattern used in autonomous network research (monitor, analyse, decide, execute,
-verify), at **intelligence level L3** of ITU-T Y.3173: the system collects data and executes; analysis and decision
-are shared with the engineer; the engineer sets the goals (the intents).
+Autonomous network work, from IBM's MAPE-K loop to TM Forum's autonomy levels and ITU-T Y.3173, describes the same
+loop: monitor, analyse, decide, execute, verify. At **intelligence level L3** of Y.3173 the system collects data and
+executes, analysis and decisions are shared with the engineer, and the engineer sets the goals (the intents).
 
-1. **Monitor:** `get_overview` (alarms by severity) and `check_intents` (which goals are violated).
-2. **Analyse:** many alarms often have one cause. Correlate by **time** (alarms in the same minute), **place**
-   (same duct, same power feeder) and **path** (`trace_path`). Name the root cause, not the symptoms.
-3. **Decide:** search the knowledge base for the runbook and past incidents; `forecast` the next peak; check the
-   blast radius (`impact_of`) of any change.
-4. **Execute:** propose the change; it runs only after the engineer approves.
-5. **Verify:** read the asset again and `check_intents`. Report what is fixed and what is still open.
+1. **Monitor:** alarms by severity and which goals are currently violated.
+2. **Analyse:** an alarm storm usually has one cause. Correlate by **time** (alarms in the same minute), **place**
+   (same duct, same power feeder, same building) and **topology** (everything behind one failed element). Name the
+   root cause, not the symptoms.
+3. **Decide:** find the runbook and any past incident that looks the same; forecast the next peak; check the blast
+   radius of each change you consider.
+4. **Execute:** propose the change; it runs only after approval.
+5. **Verify:** read the element again and re-check the goals. Report what is fixed and what is still open.
+
+## In PulseNet
+Monitor `get_overview`, `check_intents`; analyse `search_logs`, `trace_path`; decide `search_knowledge`, `forecast`,
+`impact_of`; verify by reading again and `check_intents`.

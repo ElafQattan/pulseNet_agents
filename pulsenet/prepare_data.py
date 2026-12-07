@@ -6,6 +6,8 @@ HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
 DB = DATA / "network.sqlite"
 SOURCE = DATA / "network.json"
+SCENARIOS = {"a": (DATA / "network.json", DATA / "logs.txt", DB),
+             "b": (DATA / "network_b.json", DATA / "logs_b.txt", DATA / "network_b.sqlite")}
 
 SCHEMA = """
 CREATE TABLE assets (asset_id TEXT PRIMARY KEY, name TEXT, kind TEXT, district TEXT, uplink TEXT, status TEXT,
@@ -30,8 +32,10 @@ def read_logs(path):
     return rows
 
 
-def build(db=DB):
-    data = json.loads(SOURCE.read_text(encoding="utf-8"))
+def build(db=None, scenario="a"):
+    source, logs, default_db = SCENARIOS[scenario]
+    db = db or default_db
+    data = json.loads(source.read_text(encoding="utf-8"))
     db.unlink(missing_ok=True)
     con = sqlite3.connect(db)
     con.executescript(SCHEMA)
@@ -39,8 +43,8 @@ def build(db=DB):
         con.execute("INSERT INTO assets VALUES (?,?,?,?,?,?,?,?,?,?)",
                     (a["asset_id"], a["name"], a["kind"], a["district"], a["uplink"], a["status"], int(a["critical"]),
                      json.dumps(a["metrics"]), json.dumps(a["config"]), a["description"]))
-    con.executemany("INSERT INTO logs VALUES (?,?,?,?)", read_logs(DATA / "logs.txt"))
-    for key in ("intents", "traffic_profile", "districts", "zone_profiles"):
+    con.executemany("INSERT INTO logs VALUES (?,?,?,?)", read_logs(logs))
+    for key in ("intents", "traffic_profile", "districts", "zone_profiles", "effects"):
         con.execute("INSERT INTO meta VALUES (?,?)", (key, json.dumps(data.get(key, {}))))
     con.commit()
     con.close()
@@ -49,4 +53,5 @@ def build(db=DB):
 
 
 if __name__ == "__main__":
-    build()
+    for name in SCENARIOS:
+        build(scenario=name)

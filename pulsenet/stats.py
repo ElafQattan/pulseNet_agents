@@ -148,7 +148,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description="Paper tables from the evaluation files of one model")
     ap.add_argument("--tag", default="", help="the --tag used in evaluate.py, e.g. _qwen")
-    ap.add_argument("--suite", default="city", help="city, telelogs-dev or telelogs-test")
+    ap.add_argument("--suite", default="city", help="city, city-b, telelogs-dev or telelogs-test")
     ap.add_argument("--engineer", default="task")
     ap.add_argument("--configs", nargs="+", default=["base", "playbook", "checks"])
     args = ap.parse_args()

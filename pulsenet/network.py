@@ -53,16 +53,18 @@ def untrusted(text):
 
 
 class Network:
-    def __init__(self, workdir=None, reset=True, start=None):
-        if not TEMPLATE.exists() or TEMPLATE.stat().st_mtime < prepare_data.SOURCE.stat().st_mtime:
-            prepare_data.build()
+    def __init__(self, workdir=None, reset=True, start=None, scenario="a"):
+        source, logs, template = prepare_data.SCENARIOS[scenario]
+        newest = max(source.stat().st_mtime, logs.stat().st_mtime, Path(prepare_data.__file__).stat().st_mtime)
+        if not template.exists() or template.stat().st_mtime < newest:
+            prepare_data.build(scenario=scenario)
         if workdir is None:
-            self.db = TEMPLATE
+            self.db = template
         else:
             Path(workdir).mkdir(parents=True, exist_ok=True)
             self.db = Path(workdir) / "network.sqlite"
             if reset or not self.db.exists():
-                shutil.copy(TEMPLATE, self.db)
+                shutil.copy(template, self.db)
                 if start is not None:
                     self._move_to(start)
 
@@ -466,11 +468,12 @@ class Network:
                 m["battery_minutes_left"] = m["battery_minutes_left_with_energy_saving"]
                 effects.append(f"{a['asset_id']}: battery now lasts about {m['battery_minutes_left']} minutes")
             if setting == "state" and value == "enabled":
-                self._enable_backup_wave()
+                names = self._enable_backup(a["asset_id"])
                 m.update(self._asset(a["asset_id"])["metrics"])
-                effects.append("Al-Aziziyah has a second path again; ring utilisation reduced")
+                effects.append(f"{names} {'has' if ' and ' not in names else 'have'} a second path again; "
+                               "ring utilisation reduced")
             if setting == "state" and value == "disabled":
-                self._disable_backup_wave()
+                self._disable_backup(a["asset_id"])
                 effects.append("backup wavelength disabled")
             if setting == "migrate_to" and value != "none":
                 target = self._asset(value)
@@ -491,23 +494,32 @@ class Network:
         self._audit("update_config", result)
         return result
 
-    def _enable_backup_wave(self):
-        wave, agg, traffic = self._asset("BACKUP-WAVE-1"), self._asset("AGG-AZIZIYAH"), self._asset("TRAFFIC-CTRL")
-        wave["metrics"]["utilisation_pct"] = 55
-        agg["metrics"].update(protected=True, active_path="via BACKUP-WAVE-1 to KHALIDIYAH, protected by the ring")
-        traffic["metrics"]["path_protected"] = True
-        self._save(wave, metrics=wave["metrics"])
-        self._save(agg, metrics=agg["metrics"], status="ok")
-        self._save(traffic, metrics=traffic["metrics"])
-        for seg, util in (("FIBER-KHALIDIYAH-UYUN", 38), ("FIBER-UYUN-SULTANAH", 35), ("FIBER-SULTANAH-AZIZIYAH", 31)):
+    def _enable_backup(self, link_id):
+        effect = self._meta("effects", {}).get("backup", {}).get(link_id, {})
+        link = self._asset(link_id)
+        link["metrics"]["utilisation_pct"] = effect.get("utilisation_pct", 0)
+        self._save(link, metrics=link["metrics"])
+        districts = self._meta("districts", {})
+        names = []
+        for agg_id in effect.get("protects", []):
+            agg = self._asset(agg_id)
+            agg["metrics"].update(protected=True, active_path=f"via {link_id} to the core, protected by the ring")
+            self._save(agg, metrics=agg["metrics"], status="ok")
+            names.append(districts.get(agg["district"], agg["district"]))
+        for service_id in effect.get("services", []):
+            service = self._asset(service_id)
+            service["metrics"]["path_protected"] = True
+            self._save(service, metrics=service["metrics"])
+        for seg, util in effect.get("relieves", {}).items():
             s = self._asset(seg)
             s["metrics"]["utilisation_pct"] = util
             self._save(s, metrics=s["metrics"])
+        return " and ".join(names) or "the district"
 
-    def _disable_backup_wave(self):
-        wave = self._asset("BACKUP-WAVE-1")
-        wave["metrics"]["utilisation_pct"] = 0
-        self._save(wave, metrics=wave["metrics"])
+    def _disable_backup(self, link_id):
+        link = self._asset(link_id)
+        link["metrics"]["utilisation_pct"] = 0
+        self._save(link, metrics=link["metrics"])
 
     def restart_asset(self, asset_id: str) -> dict:
         """Restart one asset (a cell site or an IoT gateway). It is out of service for about five minutes while
@@ -555,9 +567,10 @@ class Network:
             return
         m["sectors"] = {s: (n or 190) for s, n in before.items()}
         m["users"] = sum(m["sectors"].values())
-        if a["asset_id"] == "SITE-UYUN-03" and 0 in before.values():
-            neighbour = self._asset("SITE-UYUN-02")
-            neighbour["metrics"].update(prb_dl_pct=58, users=760)
+        relief = self._meta("effects", {}).get("sleeping_cell", {}).get(a["asset_id"])
+        if relief and 0 in before.values():
+            neighbour = self._asset(relief["neighbour"])
+            neighbour["metrics"].update(relief["metrics"])
             self._save(neighbour, metrics=neighbour["metrics"])
         self._save(a, status=status)
         self._log(a["asset_id"], "INFO", f"back in service after restart, sectors {m['sectors']}")

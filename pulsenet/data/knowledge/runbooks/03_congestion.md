@@ -1,11 +1,22 @@
 ---
 id: RB-03
 title: Cell site congestion
-keywords: congestion, slow mobile data, PRB, RRC reject, capacity, second carrier, overloaded site, too many users
+keywords: congestion, slow mobile data, PRB, RRC reject, capacity, second carrier, carrier aggregation, overloaded site, too many users, busy hour
 ---
 # Cell site congestion
 
-- `prb_dl_pct` above **90 %** or `rrc_reject_pct` above **2 %** means users are refused or very slow.
-- Enable the second carrier: `update_config` on the site, setting `second_carrier`, value `enabled`. It adds
-  about 40 % capacity within two minutes. **Needs the engineer's approval.**
-- If the congestion comes from a neighbour site being down, also fix or ticket that root cause (RB-02).
+A cell is congested when it runs out of radio resources. The two usual signs:
+- downlink **PRB utilisation above about 90 %**: everyone shares fewer resource blocks and speeds collapse;
+- **RRC connection rejects above about 2 %**: new users are refused outright.
+
+## What to do
+1. Check whether the load is natural (an event, the busy hour) or pushed there by a neighbour that is down or
+   sleeping (RB-02, RB-05). If a neighbour is the cause, fix it too, or the problem comes back.
+2. Add capacity: switch on an extra carrier or layer that is installed but idle. With 3GPP carrier aggregation the
+   extra carrier serves capable phones at once; expect roughly 40 % more capacity.
+3. Longer term: load balancing to neighbours, a new sector or a small cell. These are planning work, not incident
+   actions.
+
+## In PulseNet
+`get_asset` shows `prb_dl_pct` and `rrc_reject_pct`. `update_config`, setting `second_carrier`, value `enabled`
+(needs approval).

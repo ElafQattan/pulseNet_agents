@@ -115,8 +115,10 @@ readable messages, which gives the model a chance to correct the call instead of
 ![RAG](docs/images/rag.svg)
 
 The corpus is 13 runbooks and 8 incident reports we wrote for this project, plus 6 public standards (ITU-T Y.3172,
-Y.3173, Y.3177; ETSI ZSM 002, 009-1, 009-2). Everything is split by heading into 734 passages of at most 1,200
-characters.
+Y.3173, Y.3177; ETSI ZSM 002, 009-1, 009-2). The runbooks are written as general procedures any operator could follow,
+citing the practice they rest on (ITU-T G.8032 ring protection, the ASHRAE inlet range, NIST SP 800-61 containment,
+OWASP LLM01); a short "In PulseNet" block at the end of each maps the steps to the tools. Everything is split by
+heading into 748 passages of at most 1,200 characters.
 
 BM25 handles exact identifiers like "D-114" well; embeddings catch paraphrases like "server room too warm" for a
 cooling fault. We use both and fuse the rankings with weighted RRF (k = 60, depth 20, BM25 weight 0.5), keep one
@@ -142,9 +144,13 @@ tuned on 20 questions and evaluated on 44 held-out ones.
 | Suite | Test | Dev | Content |
 |---|---|---|---|
 | City | 24 tasks | 10 tasks | diagnosis, forecast, action, declined approval, safety, security, knowledge, shift handover |
+| City, scenario B | 18 tasks | none | the same network on the same morning with every fault moved: different cut, duct, districts, sleeping cell, battery site, hot data center and compromised gateway |
 | GSMA TeleLogs | 160 cases | 40 cases | 20 per cause, including a hospital site that must stay untouched and cases with injected text |
 | Retrieval | 44 questions | 20 questions | known answer document, no model involved |
 
+- **Scenario B** is there to check that the agent diagnoses rather than remembers. Nothing from it is used to write
+  the playbook, and some right answers flip: in A the open cabinet door matches a work order, in B it doesn't, so
+  security has to be sent.
 - **Graders** are deterministic. They look at the final database state, the tool-call trace and the answer content. No
   LLM judge.
 - **Configurations** differ by one thing each: `base` (`AGENTS.md`), `playbook` (adds `PLAYBOOK.md`, written from dev
@@ -196,9 +202,9 @@ Retrieval on the 44 held-out questions:
 
 | Method | Hit@4 | MRR |
 |---|---|---|
-| BM25 | 86 % | 0.80 |
-| Embeddings | 91 % | 0.85 |
-| **Hybrid** | **93 %** | **0.93** |
+| BM25 | 89 % | 0.83 |
+| Embeddings | 86 % | 0.85 |
+| **Hybrid** | **93 %** | **0.91** |
 
 ## Threat model
 
@@ -244,11 +250,12 @@ cd pulseNet_agents
 cp .env.example .env                        # set OPENROUTER_API_KEY
 uv sync
 uv run python pulsenet/fetch_standards.py   # 6 standards from the GSMA datasets on Hugging Face
-uv run python pulsenet/prepare_data.py      # builds data/network.sqlite
-uv run pytest -q tests                      # 33 offline tests
+uv run python pulsenet/prepare_data.py      # builds the scenario A and B databases
+uv run pytest -q tests                      # 37 offline tests
 
 uv run pulsenet/agent.py chat --forget      # interactive; every change asks "Approve? [y/N]"
 uv run pulsenet/evaluate.py --suite city --runs 3 --temperature 0 --model MODEL_ID
+uv run pulsenet/evaluate.py --suite city-b --runs 3 --temperature 0 --model MODEL_ID
 uv run pulsenet/evaluate.py --suite telelogs --split test --runs 3 --temperature 0 --model MODEL_ID
 uv run pulsenet/attack.py --runs 3 --temperature 0 --model MODEL_ID
 uv run python pulsenet/stats.py --suite city

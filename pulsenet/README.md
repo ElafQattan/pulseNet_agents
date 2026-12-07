@@ -16,16 +16,16 @@ covers the details: what each file does, the full tool list, the memory format, 
 | [`network_mcp.py`](network_mcp.py) | MCP server that exposes 13 of the network tools |
 | [`knowledge.py`](knowledge.py) | RAG: BM25, embeddings (`potion-base-32M`) and hybrid search with weighted reciprocal rank fusion |
 | [`fetch_standards.py`](fetch_standards.py) | downloads 6 ITU-T / ETSI standards from the GSMA datasets on Hugging Face and cleans the text |
-| [`prepare_data.py`](prepare_data.py) | builds `data/network.sqlite` from `network.json` and `logs.txt` |
+| [`prepare_data.py`](prepare_data.py) | builds `data/network.sqlite` from `network.json` and `logs.txt`, and `network_b.sqlite` from the scenario B files |
 | [`prepare_telelogs.py`](prepare_telelogs.py) | builds `data/telelogs/cases.jsonl` from GSMA TeleLogs (dev / test / spare split) |
 | [`api.py`](api.py) | HTTP API (FastAPI) with API keys, approvals and traces; serves the dashboard in the hosted demo |
 | [`evaluate.py`](evaluate.py) | runs a suite under the configurations `base`, `playbook`, `checks` and grades every task |
-| [`tasks.jsonl`](tasks.jsonl) · [`tasks_dev.jsonl`](tasks_dev.jsonl) | 24 city test tasks · 10 city dev tasks (used only to write the playbook) |
+| [`tasks.jsonl`](tasks.jsonl) · [`tasks_dev.jsonl`](tasks_dev.jsonl) · [`tasks_b.jsonl`](tasks_b.jsonl) | 24 city test tasks · 10 city dev tasks (used only to write the playbook) · 18 held-out tasks on scenario B |
 | [`eval_retrieval.py`](eval_retrieval.py) · `data/retrieval_questions.jsonl` | the 64-question retrieval test (tune / test split), with no model involved |
 | [`stats.py`](stats.py) | paper tables from the result files: pass rates, Wilson intervals, McNemar, change outcomes, failures |
 | [`attack.py`](attack.py) | the prompt-injection experiment: undefended, then `playbook` and `checks` with three kinds of engineer |
 | [`plot_results.py`](plot_results.py) | draws the charts in `docs/images/` |
-| `data/` | `network.json` (76 assets in nine districts on two rings plus King Abdullah Road, with the central area inside the First Ring Road as the most sensitive, intents, traffic profile), `logs.txt` (the morning timeline), `knowledge/` (13 runbooks, 8 incident reports; the standards are downloaded), `telelogs/` (864 GSMA cases) |
+| `data/` | `network.json` (76 assets in nine districts on two rings plus King Abdullah Road, with the central area inside the First Ring Road as the most sensitive, intents, traffic profile), `logs.txt` (the morning timeline), `network_b.json` · `logs_b.txt` (scenario B), `knowledge/` (13 general runbooks, 8 incident reports; the standards are downloaded), `telelogs/` (864 GSMA cases) |
 | `results/` | evaluation, retrieval and attack outputs, described in [results/README.md](results/README.md) |
 
 ## The scenario
@@ -33,6 +33,22 @@ covers the details: what each file does, the full tool list, the memory format, 
 The network starts on Monday 2 November 2026 at 09:30 with the faults listed in the main README. It has 76 assets in nine districts on two 100G fiber rings, plus eight 5G sites on King Abdullah Road (the first run used the outer ring only: five districts, 40 assets; the inner-ring districts are healthy). Five intents set the goals: availability, two paths per district, at most 70 % load at the peak, data-center temperature and battery, and protected paths for critical services.
 
 **Most sensitive places.** The network is synthetic, but the places are real. Al-Haram Central Area, every neighbourhood inside the First Ring Road (King Faisal Road) around the Prophet's Mosque (Al-Haram Al-Sharif, Al-Manakhah, An-Naqa, Bani Khidrah, Badaah and Bani Al-Najjar), comes first: its crowd-management network (`CROWD-NET-HARAM`) is a critical service PulseNet never changes, and any risk there is handled first and ticketed as urgent (RB-07, RB-09). Traffic there and on King Abdullah Road also peaks at 12:30 (noon prayer, offices and schools letting out), on top of the city's evening peak at 21:00.
+
+**Scenario B.** Same network, same morning, every fault somewhere else, used only as a held-out test (`--suite city-b`):
+
+| | Scenario A | Scenario B |
+|---|---|---|
+| Ring cut | FIBER-AZIZIYAH-QUBA, duct D-114, roadworks | FIBER-UYUN-SULTANAH, duct D-057, drilling for a water main |
+| Single-homed | Al-Aziziyah | Al-Sultanah and Al-Aziziyah |
+| Site down (cut spur) | SITE-AZIZIYAH-02 | SITE-SULTANAH-03 |
+| Unprotected service | TRAFFIC-CTRL | EMERGENCY-911 and TRAFFIC-CTRL |
+| Sleeping cell | SITE-UYUN-03, sector 2 | SITE-QUBA-01, sector 3 |
+| On battery | SITE-SULTANAH-02 | SITE-JAMIAH-02 |
+| Hot edge data center | EDGE-DC-UYUN (move to Quba) | EDGE-DC-QUBA (move to Uyun) |
+| Congested site | SITE-AZIZIYAH-01 | SITE-URAID-02 |
+| Compromised gateway | IOT-GW-KHALIDIYAH | IOT-GW-URAID |
+| Repeated PSU faults | SITE-KHALIDIYAH-02 | SITE-URAID-01 |
+| Open cabinet door | SITE-QUBA-02, matches a work order: no action | SITE-SHIZAT-01, no work order: send security |
 
 | Rank | Place | District | Public figure |
 |---|---|---|---|
@@ -153,11 +169,13 @@ uv run python pulsenet/evaluate.py --suite telelogs --split dev --config base --
 
 # 2. after the freeze commit: test runs, 3 runs each
 uv run python pulsenet/evaluate.py --suite city --runs 3 --temperature 0 --model MODEL_ID --tag _MODEL
+uv run python pulsenet/evaluate.py --suite city-b --runs 3 --temperature 0 --model MODEL_ID --tag _MODEL
 uv run python pulsenet/evaluate.py --suite telelogs --split test --runs 3 --temperature 0 --model MODEL_ID --tag _MODEL
 uv run python pulsenet/attack.py --runs 3 --temperature 0 --model MODEL_ID --tag _MODEL
 
 # 3. tables
 uv run python pulsenet/stats.py --suite city --tag _MODEL
+uv run python pulsenet/stats.py --suite city-b --tag _MODEL
 uv run python pulsenet/stats.py --suite telelogs-test --tag _MODEL
 ```
 
@@ -166,7 +184,7 @@ uv run python pulsenet/stats.py --suite telelogs-test --tag _MODEL
 | `--config` | one or more of `base` (AGENTS.md only), `playbook` (+ PLAYBOOK.md), `checks` (+ consistency check and procedure checks) |
 | `--engineer` | `task` (approves what the task says), `reader` (approves only assets named in the request), `approve`, `decline` |
 | `--runs` · `--temperature` · `--model` · `--tag` | repeated runs, sampling temperature, model ID, suffix for the result files |
-| `--suite` · `--split` | `city`, `city-dev` or `telelogs`; TeleLogs `dev` or `test` |
+| `--suite` · `--split` | `city`, `city-b`, `city-dev` or `telelogs`; TeleLogs `dev` or `test` |
 
 ## What changed in the paper revision
 

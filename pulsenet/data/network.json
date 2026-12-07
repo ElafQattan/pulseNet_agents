@@ -1716,5 +1716,32 @@
    "13:30": 1.05,
    "15": 1.0
   }
+ },
+ "effects": {
+  "backup": {
+   "BACKUP-WAVE-1": {
+    "utilisation_pct": 55,
+    "protects": [
+     "AGG-AZIZIYAH"
+    ],
+    "services": [
+     "TRAFFIC-CTRL"
+    ],
+    "relieves": {
+     "FIBER-KHALIDIYAH-UYUN": 38,
+     "FIBER-UYUN-SULTANAH": 35,
+     "FIBER-SULTANAH-AZIZIYAH": 31
+    }
+   }
+  },
+  "sleeping_cell": {
+   "SITE-UYUN-03": {
+    "neighbour": "SITE-UYUN-02",
+    "metrics": {
+     "prb_dl_pct": 58,
+     "users": 760
+    }
+   }
+  }
  }
 }
