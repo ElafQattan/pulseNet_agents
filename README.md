@@ -232,8 +232,9 @@ pending approval and the final answer, then posts the approval decision back. Th
 [`Dockerfile`](Dockerfile) on Render ([`render.yaml`](render.yaml)), and the dashboard is pulled from a private Hugging
 Face repository at start-up.
 
-The dashboard runs the same simulation on real Riyadh time: a map of every asset, a simulated packet capture, problems
-with their impact chains, chat with approval cards, the GSMA radio cases, tickets and guard counters.
+The dashboard runs the same simulation on real Riyadh time: a map of every asset with a network-health score, live and
+forecast ring load against the 70 % limit, a simulated packet capture per district or device, chat with approval cards,
+the GSMA radio cases, guard counters and the audit log.
 
 ## Reproducibility
 

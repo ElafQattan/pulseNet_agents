@@ -130,13 +130,11 @@ from `/ui`.
 
 | Page | What it shows |
 |---|---|
-| Live | a terrain map of Madinah with the real district outlines (OpenStreetMap), the core, the district routers and every device; districts coloured by health, traffic moving on the ring; next to it, whether the network is healthy area by area, and what the agent is doing; below, the core and routers |
-| Traffic | a live packet capture (Wireshark style, simulated from the network) with a filter and packet layers; the ring load through the day, the radio load of every 5G site, and each district with all its devices |
-| Problems | every problem with its impact (users, services, goals), what it leads to and the fix; a problem the agent already handled (backup link on, ticket open) is marked *handled*; filters by severity, time, area and district |
-| Agent | the chat with PulseNet, its steps and the approval card; ask for *proof* and it adds a snapshot of the packet capture for the assets in the answer; ask for a *report* and it adds a technical report of every problem (readings, settings, what it leads to, the fix, the packets), ready to print |
+| Live | a terrain map of Madinah with the real district outlines (OpenStreetMap), the core, the district routers and every device, districts coloured by health and traffic moving on the ring; next to it, a network-health score (the share of seven areas that pass) and one short line for each failing area; a problem the agent already handled (backup link on, ticket open) counts as handled |
+| Traffic | live ring load over the last three minutes and the forecast for the next 24 hours, both against the 70 % limit, with the midday and evening peaks marked; every district and its devices; a live packet capture (Wireshark style, simulated from the network state) that follows the selected district or device |
+| Agent | the chat with PulseNet, its steps and the approval card, with *Approve all fixes* for software changes; ask for *proof* and it adds a snapshot of the packet capture for the assets in the answer; ask for a *report* and it adds a technical report of every problem (readings, settings, what it leads to, the fix, the packets), ready to print |
 | Radio Lab | GSMA drive-test practice cases: the route, the speed, the cells, and PulseNet's answer against GSMA's |
-| Tickets | work handed to the field teams, with filters and closing |
-| Safety | the closed loop, the guards and how often each acted, every change |
+| Safety | the closed loop, the guards and how often each acted, and every change and ticket from the audit log |
 
 In the agent chat, asking for *proof* adds a snapshot of the packet capture for the assets in the answer, and asking for a *report* adds a technical report of every problem (readings, settings, what it leads to, the fix, the packets) that can be printed. The chat uses a dashboard-only style (short answers in the engineer's language); the evaluation prompt is unchanged.
 
@@ -183,4 +181,4 @@ uv run python pulsenet/stats.py --suite telelogs-test --tag _MODEL
 | Memory | three handover tasks: the new shift must finish the open work without repeating the old one |
 | Knowledge search | 64 questions with a tune / test split; settings chosen on the tune questions only |
 | Bug fix | the MCP bridge used to cut each tool description at `Args:`, so in the first run the model never saw the allowed values of the network tools. Fixed; the first-run results above were made before the fix |
-| Dashboard | rebuilt: a terrain map with real district outlines and every device, real Riyadh time, a live packet capture, problems with their impact and what was already handled, an agent that shows packet-capture proof and writes a technical report, the radio lab, tickets and safety |
+| Dashboard | rebuilt: a terrain map with real district outlines and every device, real Riyadh time, a network-health score, live and forecast ring load, a packet capture per district or device, an agent that shows packet-capture proof and writes a technical report, the radio lab and safety |
