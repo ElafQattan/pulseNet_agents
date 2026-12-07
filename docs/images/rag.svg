@@ -1,50 +1,53 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 330" width="1100" height="330" font-family="Segoe UI, Helvetica, Arial, sans-serif">
   <defs>
-    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#64748b"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
   </defs>
   <rect width="1100" height="330" rx="14" fill="#ffffff"/>
   <text x="550" y="34" text-anchor="middle" font-size="19" font-weight="700" fill="#0f172a">Knowledge search (RAG): how PulseNet finds the right passage</text>
 
-  <rect x="30" y="70" width="200" height="220" rx="12" fill="#f8fafc" stroke="#334155"/>
-  <text x="130" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Sources</text>
-  <text x="48" y="128" font-size="12.5" fill="#0f172a">12 runbooks</text>
-  <text x="48" y="148" font-size="11" fill="#64748b">how to fix each fault</text>
-  <text x="48" y="178" font-size="12.5" fill="#0f172a">8 past incidents</text>
-  <text x="48" y="198" font-size="11" fill="#64748b">what happened, lessons</text>
-  <text x="48" y="228" font-size="12.5" fill="#0f172a">6 public standards</text>
-  <text x="48" y="248" font-size="11" fill="#64748b">ITU-T Y.3172/3/7, ETSI ZSM</text>
-  <text x="48" y="264" font-size="11" fill="#64748b">via Hugging Face (GSMA)</text>
+  <text x="110" y="70" text-anchor="middle" font-size="13" font-weight="700" fill="#475569">Sources</text>
+  <g font-size="12">
+    <rect x="25" y="82" width="170" height="56" rx="9" fill="#faf5ff" stroke="#a855f7"/>
+    <text x="110" y="105" text-anchor="middle" font-weight="700" fill="#581c87">13 runbooks</text>
+    <text x="110" y="124" text-anchor="middle" fill="#6b21a8">written for this project</text>
+    <rect x="25" y="148" width="170" height="56" rx="9" fill="#faf5ff" stroke="#a855f7"/>
+    <text x="110" y="171" text-anchor="middle" font-weight="700" fill="#581c87">8 past incidents</text>
+    <text x="110" y="190" text-anchor="middle" fill="#6b21a8">written for this project</text>
+    <rect x="25" y="214" width="170" height="56" rx="9" fill="#faf5ff" stroke="#a855f7"/>
+    <text x="110" y="237" text-anchor="middle" font-weight="700" fill="#581c87">6 public standards</text>
+    <text x="110" y="256" text-anchor="middle" fill="#6b21a8">ITU-T Y.317x · ETSI ZSM</text>
+  </g>
 
-  <line x1="230" y1="180" x2="275" y2="180" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
-  <rect x="280" y="125" width="160" height="110" rx="12" fill="#f0fdfa" stroke="#0d9488"/>
-  <text x="360" y="155" text-anchor="middle" font-size="14" font-weight="700" fill="#115e59">Split</text>
-  <text x="360" y="177" text-anchor="middle" font-size="12" fill="#115e59">by heading</text>
-  <text x="360" y="205" text-anchor="middle" font-size="22" font-weight="700" fill="#0d9488">728</text>
-  <text x="360" y="224" text-anchor="middle" font-size="11" fill="#115e59">passages</text>
+  <line x1="197" y1="176" x2="243" y2="176" stroke="#475569" stroke-width="2" marker-end="url(#r)"/>
+  <rect x="245" y="126" width="140" height="100" rx="10" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="315" y="156" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Split</text>
+  <text x="315" y="178" text-anchor="middle" font-size="12" fill="#334155">by heading,</text>
+  <text x="315" y="196" text-anchor="middle" font-size="12" fill="#334155">≤ 1,200 chars</text>
+  <text x="315" y="216" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">734 passages</text>
 
-  <line x1="440" y1="160" x2="495" y2="115" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
-  <line x1="440" y1="200" x2="495" y2="245" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
-  <rect x="500" y="70" width="210" height="85" rx="12" fill="#e0f2fe" stroke="#0284c7"/>
-  <text x="605" y="98" text-anchor="middle" font-size="14" font-weight="700" fill="#0c4a6e">BM25 (keywords)</text>
-  <text x="605" y="120" text-anchor="middle" font-size="11.5" fill="#0c4a6e">exact words, IDs, acronyms</text>
-  <text x="605" y="137" text-anchor="middle" font-size="11.5" fill="#0c4a6e">"D-114", "ZSM"</text>
-  <rect x="500" y="205" width="210" height="85" rx="12" fill="#ede9fe" stroke="#7c3aed"/>
-  <text x="605" y="233" text-anchor="middle" font-size="14" font-weight="700" fill="#4c1d95">Embeddings (meaning)</text>
-  <text x="605" y="255" text-anchor="middle" font-size="11.5" fill="#4c1d95">potion-retrieval-32M</text>
-  <text x="605" y="272" text-anchor="middle" font-size="11.5" fill="#4c1d95">"internet is slow" ≈ congestion</text>
+  <line x1="387" y1="160" x2="433" y2="120" stroke="#475569" stroke-width="2" marker-end="url(#r)"/>
+  <line x1="387" y1="192" x2="433" y2="232" stroke="#475569" stroke-width="2" marker-end="url(#r)"/>
+  <rect x="435" y="72" width="250" height="90" rx="10" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="560" y="100" text-anchor="middle" font-size="13" font-weight="700" fill="#065f46">BM25 (keywords)</text>
+  <text x="560" y="122" text-anchor="middle" font-size="12" fill="#065f46">exact words, IDs, acronyms</text>
+  <text x="560" y="142" text-anchor="middle" font-size="12" fill="#065f46">"D-114", "ZSM"</text>
+  <rect x="435" y="190" width="250" height="90" rx="10" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="560" y="218" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">Embeddings (meaning)</text>
+  <text x="560" y="240" text-anchor="middle" font-size="12" fill="#1e40af">potion-base-32M</text>
+  <text x="560" y="260" text-anchor="middle" font-size="12" fill="#1e40af">"server room too warm" ≈ cooling</text>
 
-  <line x1="710" y1="115" x2="765" y2="165" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
-  <line x1="710" y1="245" x2="765" y2="195" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
-  <rect x="770" y="125" width="140" height="110" rx="12" fill="#fef3c7" stroke="#d97706"/>
-  <text x="840" y="155" text-anchor="middle" font-size="14" font-weight="700" fill="#78350f">Fuse (RRF)</text>
-  <text x="840" y="178" text-anchor="middle" font-size="11.5" fill="#78350f">high in either</text>
-  <text x="840" y="194" text-anchor="middle" font-size="11.5" fill="#78350f">ranking → first</text>
-  <text x="840" y="222" text-anchor="middle" font-size="11" fill="#78350f">config B only</text>
+  <line x1="687" y1="117" x2="733" y2="160" stroke="#475569" stroke-width="2" marker-end="url(#r)"/>
+  <line x1="687" y1="235" x2="733" y2="192" stroke="#475569" stroke-width="2" marker-end="url(#r)"/>
+  <rect x="735" y="116" width="170" height="120" rx="10" fill="#fef3c7" stroke="#d97706"/>
+  <text x="820" y="144" text-anchor="middle" font-size="13" font-weight="700" fill="#78350f">Weighted RRF</text>
+  <text x="820" y="166" text-anchor="middle" font-size="12" fill="#78350f">fuse both rankings</text>
+  <text x="820" y="186" text-anchor="middle" font-size="12" fill="#78350f">one passage per doc</text>
+  <text x="820" y="206" text-anchor="middle" font-size="12" fill="#78350f">standards weighted ½</text>
+  <text x="820" y="226" text-anchor="middle" font-size="11" fill="#92400e">tuned on 20 questions</text>
 
-  <line x1="910" y1="180" x2="955" y2="180" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
-  <rect x="960" y="125" width="115" height="110" rx="12" fill="#f0fdfa" stroke="#0d9488" stroke-width="2"/>
-  <text x="1017" y="160" text-anchor="middle" font-size="14" font-weight="700" fill="#115e59">Top 4</text>
-  <text x="1017" y="182" text-anchor="middle" font-size="11.5" fill="#115e59">with their ID</text>
-  <text x="1017" y="200" text-anchor="middle" font-size="11.5" fill="#115e59">to cite</text>
-  <text x="1017" y="218" text-anchor="middle" font-size="11.5" fill="#115e59">(RB-01 …)</text>
+  <line x1="907" y1="176" x2="953" y2="176" stroke="#475569" stroke-width="2" marker-end="url(#r)"/>
+  <rect x="955" y="126" width="120" height="100" rx="10" fill="#f0fdfa" stroke="#0d9488"/>
+  <text x="1015" y="160" text-anchor="middle" font-size="13" font-weight="700" fill="#115e59">Top 4</text>
+  <text x="1015" y="182" text-anchor="middle" font-size="12" fill="#115e59">with their ID</text>
+  <text x="1015" y="200" text-anchor="middle" font-size="12" fill="#115e59">to cite (RB-01)</text>
 </svg>

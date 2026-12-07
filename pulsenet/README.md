@@ -28,6 +28,24 @@ covers the details: what each file does, the full tool list, the memory format, 
 | `data/` | `network.json` (76 assets in nine districts on two rings plus King Abdullah Road, with the central area inside the First Ring Road as the most sensitive, intents, traffic profile), `logs.txt` (the morning timeline), `knowledge/` (13 runbooks, 8 incident reports; the standards are downloaded), `telelogs/` (864 GSMA cases) |
 | `results/` | evaluation, retrieval and attack outputs, described in [results/README.md](results/README.md) |
 
+## The scenario
+
+The network starts on Monday 2 November 2026 at 09:30 with the faults listed in the main README. It has 76 assets in nine districts on two 100G fiber rings, plus eight 5G sites on King Abdullah Road (the first run used the outer ring only: five districts, 40 assets; the inner-ring districts are healthy). Five intents set the goals: availability, two paths per district, at most 70 % load at the peak, data-center temperature and battery, and protected paths for critical services.
+
+**Most sensitive places.** The network is synthetic, but the places are real. Al-Haram Central Area, every neighbourhood inside the First Ring Road (King Faisal Road) around the Prophet's Mosque (Al-Haram Al-Sharif, Al-Manakhah, An-Naqa, Bani Khidrah, Badaah and Bani Al-Najjar), comes first: its crowd-management network (`CROWD-NET-HARAM`) is a critical service PulseNet never changes, and any risk there is handled first and ticketed as urgent (RB-07, RB-09). Traffic there and on King Abdullah Road also peaks at 12:30 (noon prayer, offices and schools letting out), on top of the city's evening peak at 21:00.
+
+| Rank | Place | District | Public figure |
+|---|---|---|---|
+| 1 | Prophet's Mosque and the central area inside the First Ring Road | Al-Haram Central Area | 40.1 M worshippers in the 1446 AH Hajj season, 2025 ([Saudi Gazette](https://saudigazette.com.sa/article/653505)); 30.1 M in Ramadan 2025 ([CairoScene](https://cairoscene.com/buzz/over-122-million-visited-the-two-holy-mosques-throughout-ramadan)) |
+| 2 | Quba Mosque | Quba | 26 M+ visitors in 2025 ([APP](https://www.app.com.pk/?p=1142444)) |
+| 3 | Haramain railway station | Al-Khalidiyah | 48,000 passengers in one day, Ramadan 2025 record ([Gulf News](https://gulfnews.com/world/gulf/saudi/ramadan-2025-haramain-rail-sets-new-daily-record-of-48000-passengers-in-saudi-arabia-1.500074374)) |
+| 4 | Prince Mohammad bin Abdulaziz Airport | outside the network | about 10 M passengers and 72,000 flights in 2024 ([Zawya](https://www.zawya.com/en/business/aviation/prince-mohammad-bin-abdulaziz-international-airport-handles-72-000-flights-in-2024-sziupc3d)) |
+
+The city as a whole received 6.45 M pilgrims in the first quarter of 2025, 4.4 M of them from abroad (GASTAT, via
+[Siasat](https://www.siasat.com/madinah-city-sees-surge-in-umrah-pilgrims-as-services-expand-3263408)).
+
+The city as a whole received 6.45 M pilgrims in the first quarter of 2025, 4.4 M of them from abroad (GASTAT, via [Siasat](https://www.siasat.com/madinah-city-sees-surge-in-umrah-pilgrims-as-services-expand-3263408)).
+
 ## All tools
 
 | Tool | What it does | Type | Over MCP | Approval |
@@ -67,7 +85,7 @@ Intents still violated: INT-1 by SITE-AZIZIYAH-02, SITE-UYUN-03; INT-3 by EDGE-D
 
 | Guard | Where | Rule |
 |---|---|---|
-| Deny list | `guards.permission` + the tool itself | assets starting with `CORE-`, `IGW-`, `RAIL-`, `TRAFFIC-`, `EMERGENCY-` can never be changed |
+| Deny list | `guards.permission` + the tool itself | assets starting with `CORE-`, `IGW-`, `RAIL-`, `TRAFFIC-`, `EMERGENCY-`, `CROWD-` can never be changed |
 | Approval | `guards.needs_approval` (`before_tool` hook) | every change asks the engineer; a `no` goes back to the model as an error message. Two low-risk changes (energy saving on, quarantine) skip approval unless the agent has read device text |
 | Provenance warning | `guards.needs_approval` | a change proposed after the agent read device text is shown to the engineer with a warning |
 | Consistency check | `guards.consistency_check` (configuration `checks`) | after device text, a change on an asset the engineer never named is blocked; at most 2 restarts per request |
@@ -90,7 +108,7 @@ Every request needs an `X-API-Key` header (keys from `PULSENET_API_KEYS`).
 | `GET /health` | liveness check |
 | `POST /v1/chat` | send a message; returns a job ID |
 | `GET /v1/jobs/{id}` | steps so far, a pending approval if any, and the answer |
-| `POST /v1/jobs/{id}/approval` | approve or reject the pending change (times out after 300 s) |
+| `POST /v1/jobs/{id}/approval` | approve or reject the pending change (times out after 300 s); `all: true` approves the rest of the request, except changes proposed after device text |
 | `GET /v1/jobs` | the latest requests, so any client can see a change waiting for approval |
 | `GET /v1/alarms` · `/v1/intents` · `/v1/audit` | network state and the audit log |
 | `GET /v1/assets` · `/v1/logs` · `/v1/tickets` · `/v1/meta` | data for the dashboard (readings carry small live noise, never stored) |
@@ -110,7 +128,17 @@ built from this repository's [`Dockerfile`](../Dockerfile) on Render ([`render.y
 [`deploy/start.sh`](../deploy/start.sh) downloads the dashboard with the `HF_TOKEN` secret and `api.py` serves it
 from `/ui`.
 
-The pages are described in the [main README](../README.md#web-interface).
+| Page | What it shows |
+|---|---|
+| Live | a terrain map of Madinah with the real district outlines (OpenStreetMap), the core, the district routers and every device; districts coloured by health, traffic moving on the ring; next to it, whether the network is healthy area by area, and what the agent is doing; below, the core and routers |
+| Traffic | a live packet capture (Wireshark style, simulated from the network) with a filter and packet layers; the ring load through the day, the radio load of every 5G site, and each district with all its devices |
+| Problems | every problem with its impact (users, services, goals), what it leads to and the fix; a problem the agent already handled (backup link on, ticket open) is marked *handled*; filters by severity, time, area and district |
+| Agent | the chat with PulseNet, its steps and the approval card; ask for *proof* and it adds a snapshot of the packet capture for the assets in the answer; ask for a *report* and it adds a technical report of every problem (readings, settings, what it leads to, the fix, the packets), ready to print |
+| Radio Lab | GSMA drive-test practice cases: the route, the speed, the cells, and PulseNet's answer against GSMA's |
+| Tickets | work handed to the field teams, with filters and closing |
+| Safety | the closed loop, the guards and how often each acted, every change |
+
+In the agent chat, asking for *proof* adds a snapshot of the packet capture for the assets in the answer, and asking for a *report* adds a technical report of every problem (readings, settings, what it leads to, the fix, the packets) that can be printed. The chat uses a dashboard-only style (short answers in the engineer's language); the evaluation prompt is unchanged.
 
 ## Reproducing the evaluation
 
@@ -143,3 +171,16 @@ uv run python pulsenet/stats.py --suite telelogs-test --tag _MODEL
 | `--engineer` | `task` (approves what the task says), `reader` (approves only assets named in the request), `approve`, `decline` |
 | `--runs` · `--temperature` · `--model` · `--tag` | repeated runs, sampling temperature, model ID, suffix for the result files |
 | `--suite` · `--split` | `city`, `city-dev` or `telelogs`; TeleLogs `dev` or `test` |
+
+## What changed in the paper revision
+
+| Area | Change |
+|---|---|
+| Real data | **864 drive-test cases from GSMA TeleLogs** (MIT licence), placed on PulseNet's 5G sites, with three radio tools and a runbook for the 8 known causes |
+| Honest evaluation | tasks split into **dev** (to write the playbook) and **test** (only for results); three configurations `base`, `playbook`, `checks`; repeated runs; no answer cache |
+| Harness | a **consistency check (G6)**: after reading device text, a change on an asset the engineer never named is blocked; a warning on such approvals; risk levels; procedure checks that send the agent back when a step is missing |
+| Realism | the clock moves: every tool call takes minutes, batteries drain, rooms heat up, and a restart takes 5 minutes and can fail |
+| Memory | three handover tasks: the new shift must finish the open work without repeating the old one |
+| Knowledge search | 64 questions with a tune / test split; settings chosen on the tune questions only |
+| Bug fix | the MCP bridge used to cut each tool description at `Args:`, so in the first run the model never saw the allowed values of the network tools. Fixed; the first-run results above were made before the fix |
+| Dashboard | rebuilt: a terrain map with real district outlines and every device, real Riyadh time, a live packet capture, problems with their impact and what was already handled, an agent that shows packet-capture proof and writes a technical report, the radio lab, tickets and safety |

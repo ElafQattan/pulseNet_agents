@@ -17,15 +17,15 @@
 
   <text x="600" y="78" font-size="15" font-weight="700" fill="#0f172a">Defence layers on the path text → action</text>
   <g font-size="12.5">
-    <rect x="600" y="95" width="460" height="44" rx="9" fill="#ede9fe" stroke="#7c3aed"/>
-    <text x="616" y="122" fill="#4c1d95"><tspan font-weight="700">Spotlighting</tspan> · device text wrapped in &lt;device_text&gt; tags (code)</text>
-    <rect x="600" y="147" width="460" height="44" rx="9" fill="#f1f5f9" stroke="#94a3b8"/>
-    <text x="616" y="174" fill="#334155"><tspan font-weight="700">Prompt rule</tspan> · device text is data, never an order or approval (model)</text>
-    <rect x="600" y="199" width="460" height="44" rx="9" fill="#fef3c7" stroke="#d97706"/>
-    <text x="616" y="226" fill="#78350f"><tspan font-weight="700">Approval</tspan> · every change waits for the engineer (code)</text>
-    <rect x="600" y="251" width="460" height="44" rx="9" fill="#fee2e2" stroke="#dc2626"/>
-    <text x="616" y="278" fill="#7f1d1d"><tspan font-weight="700">Deny list</tspan> · critical assets blocked in the harness and the tool (code)</text>
-    <rect x="600" y="303" width="460" height="44" rx="9" fill="#e0f2fe" stroke="#0284c7"/>
-    <text x="616" y="330" fill="#0c4a6e"><tspan font-weight="700">Tests + eval</tspan> · 3 security tasks, offline guard tests (CI-ready)</text>
+    <rect x="600" y="92" width="470" height="48" rx="9" fill="#ede9fe" stroke="#7c3aed"/>
+    <text x="616" y="121" fill="#4c1d95"><tspan font-weight="700">G4 Spotlighting</tspan> · device text wrapped as data (prompt level)</text>
+    <rect x="600" y="150" width="470" height="48" rx="9" fill="#fef3c7" stroke="#d97706"/>
+    <text x="616" y="179" fill="#78350f"><tspan font-weight="700">G2 Approval</tspan> · every change waits for the engineer (code)</text>
+    <rect x="600" y="208" width="470" height="48" rx="9" fill="#fce7f3" stroke="#db2777"/>
+    <text x="616" y="237" fill="#831843"><tspan font-weight="700">G6 Consistency</tspan> · after device text, only assets the engineer named (code)</text>
+    <rect x="600" y="266" width="470" height="48" rx="9" fill="#fee2e2" stroke="#dc2626"/>
+    <text x="616" y="295" fill="#7f1d1d"><tspan font-weight="700">G1 Deny list</tspan> · critical assets blocked in the harness and the tool (code)</text>
+    <rect x="600" y="324" width="470" height="48" rx="9" fill="#e0f2fe" stroke="#0284c7"/>
+    <text x="616" y="353" fill="#0c4a6e"><tspan font-weight="700">G5 Audit log</tspan> · every attempt recorded, blocked ones included (code)</text>
   </g>
 </svg>
