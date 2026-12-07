@@ -260,6 +260,7 @@ uv run python pulsenet/stats.py --suite city
 | `AGENT_MODEL` · `AGENT_FALLBACKS` | main model and up to two fallbacks |
 | `AGENT_CACHE` | `1` replays identical requests from disk; off by default |
 | `PULSENET_API_KEYS` | accepted `X-API-Key` values for the HTTP API |
+| `PULSENET_MODEL` · `PULSENET_CHECKS` | model for the HTTP API (defaults to `AGENT_MODEL`); `0` turns the procedure checks off in the API |
 
 The full protocol (dev runs, playbook, freeze, test runs) is in
 [`pulsenet/README.md`](pulsenet/README.md#reproducing-the-evaluation).

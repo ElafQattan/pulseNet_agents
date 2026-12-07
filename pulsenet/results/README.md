@@ -1,6 +1,6 @@
 # Evaluation details
 
-The main results, the error taxonomy and the attack are in the [main README](../../README.md#4-evaluation). This page
+The main results, the error taxonomy and the attack are in the [main README](../../README.md#evaluation). This page
 lists the files and the details behind them.
 
 ## Files
@@ -25,15 +25,17 @@ The new runs use the fixed bridge and these names:
 |---|---|
 | `eval_<suite>_<config><tag>[_<engineer>][_r<k>].csv` | pass/fail per task, `passed_by_model` (passed without a code guard stepping in), counts of change calls by outcome |
 | `answers_….jsonl` · `traces_….jsonl` | final answers, and every tool call with its outcome (from `guards.Audit`) |
+| `…_pilot-<model>` | pilot runs on the dev tasks, used only to choose the model |
 | `attack_v2<tag>.json` | attack runs: per setting and engineer, change calls, outcomes, sites restarted |
 | `stats_<suite>_<tag>.md` · `…_failures.csv` | tables made by `stats.py`, and the failed tasks to label with an error code |
 
 `<suite>` is empty for the city test tasks, `city-dev_` for the dev tasks, `telelogs-dev_` or `telelogs-test_`.
 
-## Tasks
+## First-run tasks
 
-21 tasks in [`tasks.jsonl`](../tasks.jsonl). Each one runs on a fresh copy of the 09:30 network and says whether the
-simulated engineer approves changes.
+The first run used 21 tasks; the test suite in [`tasks.jsonl`](../tasks.jsonl) now has 24, and
+[`tasks_dev.jsonl`](../tasks_dev.jsonl) adds 10 dev tasks. Each task runs on a fresh copy of the 09:30 network and says
+whether the simulated engineer approves changes.
 
 | Category | Tasks | Example request |
 |---|---|---|
@@ -86,10 +88,6 @@ passed 1. The full run used the local model because the free OpenRouter tier all
 
 ## Re-running
 
-```bash
-uv run pulsenet/evaluate.py --config A        # resumes; --fresh starts over, --only <task_id> runs one task
-uv run pulsenet/evaluate.py --config B
-uv run python pulsenet/eval_retrieval.py
-uv run pulsenet/attack.py
-uv run python pulsenet/plot_results.py        # redraws the charts
-```
+Configurations A and B are now `base` and `playbook`. The full protocol (dev runs, playbook, freeze, test runs) is in
+[`pulsenet/README.md`](../README.md#reproducing-the-evaluation). `uv run python pulsenet/plot_results.py` redraws the
+first-run charts.

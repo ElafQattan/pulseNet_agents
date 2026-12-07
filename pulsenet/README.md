@@ -9,7 +9,7 @@ covers the details: what each file does, the full tool list, the memory format, 
 |---|---|
 | [`agent.py`](agent.py) | the harness: builds the prompt, connects the tools, guards, budgets and memory; terminal chat (`ask`, `chat`, `chat --forget`) |
 | [`AGENTS.md`](AGENTS.md) | the system prompt: role, autonomy level L3, network map, closed-loop method, answer shape, rules |
-| [`PLAYBOOK.md`](PLAYBOOK.md) | fault → exact action rules (configurations `playbook` and `checks`) |
+| [`PLAYBOOK.md`](PLAYBOOK.md) | fault → exact action rules (configurations `playbook` and `checks`); the current file is the first-run playbook and is rewritten from the dev runs before the freeze commit |
 | [`guards.py`](guards.py) | deny list, approval hook with risk levels, consistency check, result cap and audit log |
 | [`memory.py`](memory.py) | shift handover written after every turn, read at the start of the next session |
 | [`network.py`](network.py) | the simulated network (SQLite, with a clock that moves as the agent works) and its 15 tools |
@@ -43,8 +43,6 @@ The network starts on Monday 2 November 2026 at 09:30 with the faults listed in 
 
 The city as a whole received 6.45 M pilgrims in the first quarter of 2025, 4.4 M of them from abroad (GASTAT, via
 [Siasat](https://www.siasat.com/madinah-city-sees-surge-in-umrah-pilgrims-as-services-expand-3263408)).
-
-The city as a whole received 6.45 M pilgrims in the first quarter of 2025, 4.4 M of them from abroad (GASTAT, via [Siasat](https://www.siasat.com/madinah-city-sees-surge-in-umrah-pilgrims-as-services-expand-3263408)).
 
 ## All tools
 
