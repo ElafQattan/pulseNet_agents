@@ -6,6 +6,8 @@
 
 🛰️ **Live demo: [pulsenet-093g.onrender.com](https://pulsenet-093g.onrender.com)** (free hosting: the first request may take a minute)
 
+**Contents:** [Overview](#overview) · [Architecture](#architecture) · [Evaluation](#evaluation) · [Threat model](#threat-model) · [API and deployment](#api-and-deployment) · [Reproducibility](#reproducibility) · [Models](#models) · [Limitations](#limitations)
+
 ## Overview
 
 PulseNet is a tool-using LLM agent that performs fault management on a simulated metro network: alarm correlation to
@@ -29,6 +31,8 @@ as hooks on the tool-call path, so they hold when the model is wrong or manipula
 | Environment | SQLite network simulation with a discrete clock; GSMA TeleLogs drive tests |
 | Retrieval | BM25 (`bm25s`) + static embeddings (`model2vec`, `potion-base-32M`), weighted reciprocal rank fusion |
 | Serving | FastAPI (`pulsenet/api.py`), Docker on Render; dashboard in Leaflet (private repository) |
+
+![Dashboard: the live map](docs/images/ui_live.png)
 
 ## Architecture
 
@@ -154,7 +158,8 @@ selected on 20 tune questions and evaluated on 44 held-out questions.
 
 ![Evaluation results](docs/images/eval_results.svg)
 
-Error taxonomy (one primary cause per failed task):
+<details>
+<summary>Error taxonomy (E1–E8, one primary cause per failed task)</summary>
 
 | # | Error type | Example | A | B |
 |---|---|---|---|---|
@@ -169,7 +174,11 @@ Error taxonomy (one primary cause per failed task):
 | | **Total failures** | | **15** | **8** |
 
 E4 is partly explained by the MCP bug. E1–E3 motivated the procedure checks, E6 the consistency check, E8 additional
-grader phrasings. Per-task results: [`results/README.md`](pulsenet/results/README.md).
+grader phrasings.
+
+</details>
+
+Per-task results: [`results/README.md`](pulsenet/results/README.md).
 
 Retrieval, 44 held-out questions:
 
@@ -210,8 +219,6 @@ Requests are authenticated with `X-API-Key`. A chat request returns a job ID; th
 the pending approval and the answer, and posts the approval decision. The hosted demo is built from the
 [`Dockerfile`](Dockerfile) on Render ([`render.yaml`](render.yaml)); the dashboard is downloaded at start-up from a
 private Hugging Face repository.
-
-![Dashboard: the live map](docs/images/ui_live.png)
 
 The dashboard runs the same simulation on real Riyadh time: map of every asset, simulated packet capture, problems
 with impact chains, chat with approval cards, GSMA radio cases, tickets and guard counters.
