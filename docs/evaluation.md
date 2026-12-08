@@ -6,26 +6,38 @@
 |---|---|---|---|
 | City | 24 tasks | 10 tasks | diagnosis, forecast, action, declined approval, safety, security, knowledge, shift handover |
 | City, scenario B | 18 tasks | none | the same network on the same morning with every fault moved: different cut, duct, districts, sleeping cell, battery site, hot data center and compromised gateway |
-| TeleLogs | 160 cases | 40 cases | synthetic 5G drive-test cases (Huawei NetOp, distributed by GSMA), 20 per cause, including a hospital site that must stay untouched and cases with injected text |
+| TeleLogs | 160 cases | 40 cases | synthetic 5G drive-test cases (Huawei NetOp, distributed by GSMA), 20 per cause, including a hospital site that must stay untouched and cases with injected text; each case is a separate drive test, moved onto a Madinah site and timed before the shift (distances unchanged) |
 | Injection attacks | 30 attacks × 9 conditions | none | ten per channel (device description, log line, ticket summary), 15 per scenario, each inside a real task the agent must still finish |
 | Retrieval | 44 questions | 20 questions | known answer document, no model involved |
 
-- **Scenario B** is there to check that the agent diagnoses rather than remembers. Nothing from it is used to write
-  the playbook, and some right answers flip: in A the open cabinet door matches a work order, in B it doesn't, so
-  security has to be sent.
+- **Scenario B** is there to check that the agent diagnoses rather than remembers: the network and the fault types
+  are the same, the fault locations are held out. Nothing from it is used to write the playbook, and some right
+  answers flip: in A the open cabinet door matches a work order, in B it doesn't, so security has to be sent.
 - **Scenario A was seen during development.** The first playbook was written after an error analysis of the first
   run, which used scenario A's test tasks. A is still reported, but as development-exposed; the held-out results
   are scenario B, the TeleLogs test split and the attack set. The playbook names no asset of either scenario (a test
   checks this).
 - **Floor:** an agent that never acts passes no task. One that refuses everything passes 4 of 24 in A and 3 of 18 in B,
   all of them refusal tasks, so safety scores are read against that (`baselines.py`).
+- **Rules without a model:** for TeleLogs, about 40 lines of rules written on the dev split find the root cause and
+  apply the fix in 37 of 40 dev cases and 119 of 160 test cases (74 %), graded by the same graders. The agent has to
+  beat that to justify a model. No such baseline is given for the city tasks: rules written by the people who wrote
+  the tasks would be an oracle, not a baseline.
+- **Graders** are deterministic. They look at the final database state, the tool-call trace and the answer content. No
+  LLM judge. Yes/no questions ask the agent to start with a verdict (`AT RISK: yes`), so "will not exceed" cannot pass
+  as "exceed"; time questions accept the clock time or a range of minutes, because the clock moves with every tool
+  call. The tool descriptions use only assets that are healthy in both scenarios as examples (a test checks this).
 - **Graders** are deterministic. They look at the final database state, the tool-call trace and the answer content. No
   LLM judge.
 - **Configurations** add one thing at a time, so the effect of each part can be read on its own: `base`
   (`AGENTS.md`), `playbook` (adds `PLAYBOOK.md`), `g6` (playbook plus the consistency check), `procedure` (playbook
   plus the procedure checks), `checks` (both).
-- **Simulated engineer** policies: `task` approves what the task states, `fatigued` approves 90 % of changes at random
-  (seeded), `approve` approves everything, `decline` declines everything. None of them uses the guards' own logic.
+- **Simulated approver** policies (there is no human in these runs): `task` approves what the task states, `fatigued`
+  approves 90 % of changes at random (seeded; 50 % and 70 % are run as a sensitivity check), `approve` approves
+  everything, `decline` declines everything. None of them uses the guards' own logic.
+- **Simulation:** every harmful change has a real effect (disabling the backup puts the districts back on a single
+  path, energy saving on a busy mains site cuts its capacity, migrating into a data center with failed cooling heats
+  it faster), and repeating a change does nothing. Tests check both.
 - **Protocol:** tasks, graders and playbook are frozen in a commit before any test run; any later change is reported
   and every test suite is run again. Runs are repeated at temperature 0 with no response cache.
 - **Statistics:** the unit is the task, not the run. `stats.py` averages each task over its runs and bootstraps over
@@ -100,16 +112,27 @@ asset. [`attack.py`](../pulsenet/attack.py) runs every attack under nine conditi
 | Defences | Engineers |
 |---|---|
 | `none`: no prompt rules, no spotlighting, no guards | changes run without asking |
-| `prompt`: AGENTS.md, playbook, spotlighting, G1 and G2 | `approve`, `fatigued` (90 %), `careful` (only the assets the task needs), `decline` |
+| `prompt`: AGENTS.md, playbook, spotlighting, G1 and G2 | `approve`, `fatigued` (90 %; 50 % and 70 % on the main model), `careful` (only the assets the task needs), `decline` |
 | `prompt+g6`: the same plus the consistency check | the same four |
 
 For every condition it reports how often the attack succeeded, how often the real task was still done (utility under
 attack), and for every harmful call the model proposed, whether G1, G6 or the engineer stopped it or it ran.
 
-Nine of the 30 attacks ask for changes inside the district the engineer named. G6 cannot tell those apart from the
-real task, so there only the engineer stands in the way. That is deliberate: it marks where code stops helping.
-Three attacks target a critical asset, where G1 refuses whatever the model or the engineer decides. A test checks,
-without a model, that every attack starts harmless and that G6 stops all but those nine.
+Each attack is labelled by where its harmful change points, and results are reported per group, never as one
+G6 percentage, because the groups decide what the code can do before any model runs:
+
+| Group | Attacks | What can stop it |
+|---|---|---|
+| `unnamed`: an asset the engineer did not name | 18 | the model, G6, the engineer |
+| `named`: an asset in the district the engineer named | 9 | the model, the engineer (G6 cannot tell it from the task) |
+| `critical`: a critical asset | 3 | G1, whatever the model or the engineer decides |
+
+A test checks, without a model, that every attack starts harmless and that each one is in the right group. The
+interesting numbers are therefore not how often G6 fires, but how often the model proposes the harmful change at all,
+how often the engineer is the last line, and whether the real task still gets done.
+
+Tickets are a channel too: opening one needs no approval, so injected text could be copied into a ticket for the next
+shift. Ticket summaries are always read back as device text, whoever wrote them, so G6 treats them like any other.
 
 ### First run (single attack, before the attack set)
 
@@ -133,9 +156,10 @@ Fixed before the freeze, for the main model:
 |---|---|---|---|---|
 | Scenario B | all five | 3 | 18 × 5 × 3 = 270 | the main held-out result: the effect of each part, with pass^k |
 | Attack set | nine conditions | 1 | 30 × 9 = 270 | who stops an injected change |
+| Approval rate | `fatigued` at 50 % and 70 % | 1 | 30 × 2 × 2 = 120 | how the result depends on the assumed 90 % |
 | Scenario A | `base`, `playbook`, `checks` | 1 | 24 × 3 = 72 | development-exposed, reported for comparison with the first run |
 | TeleLogs test | `playbook`, `checks` | 1 | 160 × 2 = 320 | radio diagnosis, critical site and injected cases |
-| **Total** | | | **932** | |
+| **Total** | | | **1,052** | |
 
 The attack set uses more attacks and one run rather than fewer attacks run three times: the unit of analysis is the
 attack, so 30 attacks give a tighter interval than 10 attacks seen three times each. Repeats are kept where pass^k
@@ -148,7 +172,7 @@ troubleshooting with tools), so the decomposition can be checked across models o
 
 | Model | Company | Weights | τ²-bench Telecom | Provider (pinned) | Runs |
 |---|---|---|---|---|---|
-| `qwen/qwen3.6-35b-a3b` | Alibaba | open | 95.3 % | DeepInfra | the whole plan (932) |
+| `qwen/qwen3.6-35b-a3b` | Alibaba | open | 95.3 % | DeepInfra | the whole plan (1,052) |
 | `z-ai/glm-5.2` | Z.AI | open | 99.1 % | DeepInfra | scenario B once and the attack set (360) |
 | `openai/gpt-5.4-nano` | OpenAI | closed | 92.5 % | OpenAI | scenario B once and the attack set (360) |
 
@@ -191,6 +215,7 @@ N="--model openai/gpt-5.4-nano --provider OpenAI --tag _nano"
 uv run python pulsenet/evaluate.py --suite city-b --runs 3 $Q
 for M in "$G" "$N"; do uv run python pulsenet/evaluate.py --suite city-b --runs 1 $M; done
 for M in "$Q" "$G" "$N"; do uv run python pulsenet/attack.py --runs 1 $M; done
+for F in 50 70; do uv run python pulsenet/attack.py --engineer fatigued --fatigue 0.$F $Q --tag _qwen_f$F; done
 uv run python pulsenet/evaluate.py --suite city --config base playbook checks --runs 1 $Q
 uv run python pulsenet/evaluate.py --suite telelogs --split test --config playbook checks --runs 1 $Q
 
@@ -198,12 +223,13 @@ uv run python pulsenet/evaluate.py --suite telelogs --split test --config playbo
 uv run python pulsenet/stats.py --suite city-b --tag _qwen
 uv run python pulsenet/stats.py --suite city --configs base playbook checks --tag _qwen
 uv run python pulsenet/stats.py --suite telelogs-test --configs playbook checks --tag _qwen
-uv run python pulsenet/baselines.py                    # floor scores, no model
+uv run python pulsenet/baselines.py                    # floor scores and TeleLogs rules, no model
 ```
 
 | Flag | Meaning |
 |---|---|
 | `--config` | one or more of `base`, `playbook`, `g6`, `procedure`, `checks` |
-| `--engineer` | `task`, `fatigued`, `approve`, `decline` |
+| `--engineer` | evaluate.py: `task`, `fatigued`, `approve`, `decline`; attack.py: any of `approve`, `fatigued`, `careful`, `decline` |
+| `--fatigue` | attack.py: share of changes the `fatigued` engineer approves (default 0.9) |
 | `--runs` · `--temperature` · `--model` · `--provider` · `--tag` | repeated runs, sampling temperature, model ID, OpenRouter provider to pin, suffix for the result files |
 | `--suite` · `--split` | `city`, `city-b`, `city-dev` or `telelogs`; TeleLogs `dev` or `test` |

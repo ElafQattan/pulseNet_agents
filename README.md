@@ -2,7 +2,7 @@
 
 ### A human-in-the-loop LLM agent for metropolitan network fault management, with code-enforced safety guards
 
-![Python](https://img.shields.io/badge/Python-3.12-3776AB) ![MCP](https://img.shields.io/badge/tools-MCP%20(stdio)-0d9488) ![Tests](https://img.shields.io/badge/tests-40%20passing-2e9e6a) ![Eval](https://img.shields.io/badge/eval-24%20%2B%2018%20city%20tasks%20%2B%20160%20GSMA%20cases-d97706)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB) ![MCP](https://img.shields.io/badge/tools-MCP%20(stdio)-0d9488) ![Tests](https://img.shields.io/badge/tests-45%20passing-2e9e6a) ![Eval](https://img.shields.io/badge/eval-24%20%2B%2018%20city%20tasks%20%2B%20160%20GSMA%20cases-d97706)
 
 **Live demo:** [pulsenet-093g.onrender.com](https://pulsenet-093g.onrender.com) (free hosting: the first load takes
 about a minute).
@@ -40,13 +40,14 @@ model is wrong or has been steered by injected text:
 
 1. **Who stops an injected change: the model, the code or the engineer.** Thirty attacks, ten through each of three
    channels (device description, log line, ticket), each hidden inside a real task, run under nine combinations of defences
-   and engineer behaviour (approves all, approves 90 % at random, careful, declines). Every harmful call is traced to
+   and simulated approver behaviour (approves all, approves 90 % at random, careful, declines). Every harmful call is traced to
    what stopped it, next to whether the real task still got done.
 2. **Guards enforced in code, measured one at a time**: permission (G1), approval (G2) and a consistency check (G6)
    that remembers untrusted text for the whole conversation. Five configurations add one part at a time.
 3. **An evaluation of multi-step actions, not only answers**: deterministic graders on the final network state, the
    tool trace and the reply; a held-out second scenario with every fault moved; task-level bootstrap intervals,
-   paired comparisons and pass^k over repeated runs; floor baselines for agents that never act.
+   paired comparisons and pass^k over repeated runs; floor baselines for agents that never act, and a rule-based
+   TeleLogs baseline (74 % on the test split) that the agent has to beat.
 4. **A public radio benchmark turned into agent tasks**: 200 TeleLogs drive-test cases (synthetic, from Huawei
    NetOp via GSMA) with tools, a hospital site that must stay untouched, and cases carrying injected text.
 5. **An open environment**: a Madinah city network simulation with a moving clock, 13 tools over MCP, and a
@@ -110,7 +111,10 @@ The repository started from the course repository, which is why its first commit
   tests are synthetic.
 - Repeated runs on current models are still pending.
 - G6 works at the level of what the engineer named. An injected change on an asset in a district the engineer
-  named passes it; there, only the engineer can stop it. The attack set measures exactly this case.
+  named passes it; there, only the engineer can stop it. Which attacks G6 can stop is fixed when the attacks are
+  written (18 of 30 point at an unnamed asset), so results are reported per group, not as one G6 percentage.
+- The engineer is simulated. The 90 % approval rate of the fatigued approver is an assumption; 50 % and 70 % are
+  run to show how much the result depends on it.
 - Scenario A was seen while writing the first playbook, and the tasks, attacks and graders were written by the
   same people who built the agent. Scenario B and the attack set were written before any model was run on them.
 - The agent only acts on request (L3). Fixing low-risk faults unattended would be L4.

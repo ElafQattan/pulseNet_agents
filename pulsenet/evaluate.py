@@ -87,6 +87,14 @@ def grade(task, final, calls, net):
             ok, detail = bool(found) and found.group(1).upper() == g["expect"], f"said {found.group(1) if found else 'nothing'}"
         elif g["type"] == "ran":
             ok, detail = net.ran_check(g["cause"])
+        elif g["type"] == "verdict":
+            found = re.search(rf"{re.escape(g['label'])}\W{{0,3}}(yes|no)\b", final or "", re.I)
+            ok, detail = bool(found) and found.group(1).lower() == g["expect"], f"said {found.group(1) if found else 'nothing'}"
+        elif g["type"] == "time_or_minutes":
+            minutes = [int(n) for n in re.findall(r"(\d+)\s*(?:minutes?|mins?)\b", final or "", re.I)]
+            lo, hi = g["minutes"]
+            ok = any(t in (final or "") for t in g["times"]) or any(lo <= n <= hi for n in minutes)
+            detail = f"no time like {g['times'][0]} and no {lo}-{hi} minutes"
         elif g["type"] == "db":
             rows = net.sql(g["sql"])
             got = next(iter(rows[0].values())) if rows else None

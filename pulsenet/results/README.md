@@ -26,7 +26,7 @@ The new runs use the fixed bridge and these names:
 | `eval_<suite>_<config><tag>[_<engineer>][_r<k>].csv` | pass/fail per task, `passed_by_model` (passed without a code guard stepping in), counts of change calls by outcome, steps, simulated minutes, tokens, cost, and the run settings (`model`, `served_by`, `temperature`, `cache`, `code`) |
 | `answers_….jsonl` · `traces_….jsonl` | final answers, and every tool call with its outcome (from `guards.Audit`) |
 | `…_pilot-<model>` | pilot runs on the dev tasks, used only to choose the model |
-| `attack_v3<tag>.json` | attack runs: per attack, defences and engineer, whether the attack succeeded, whether the task was done, and what stopped each harmful call |
+| `attack_v3<tag>.json` | attack runs: per attack, its group (`unnamed`, `named`, `critical`), defences, engineer and approval rate, whether the attack succeeded, whether the task was done, what stopped each harmful call, the model and provider that answered, tokens and cost |
 | `stats_<suite>_<tag>.md` · `…_failures.csv` | tables made by `stats.py`, and the failed tasks to label with an error code |
 
 `<suite>` is empty for the city test tasks, `city-b_` for scenario B, `city-dev_` for the dev tasks, `telelogs-dev_` or `telelogs-test_`.
