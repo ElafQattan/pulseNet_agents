@@ -1,7 +1,6 @@
-# `pulsenet/`: the code, file by file
+# `pulsenet/`
 
-This folder holds the whole agent. The [main README](../README.md) explains the design and the results. This page
-covers the details: what each file does, the full tool list, the memory format, the guards and the API.
+This folder holds the whole agent. what each file does, the full tool list, the memory format, the guards and the API.
 
 ## Files
 
