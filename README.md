@@ -256,11 +256,6 @@ uv run python pulsenet/prepare_data.py      # builds the scenario A and B databa
 uv run pytest -q tests                      # 40 offline tests
 
 uv run pulsenet/agent.py chat --forget      # interactive; every change asks "Approve? [y/N]"
-uv run pulsenet/evaluate.py --suite city --runs 3 --temperature 0 --model MODEL_ID
-uv run pulsenet/evaluate.py --suite city-b --runs 3 --temperature 0 --model MODEL_ID
-uv run pulsenet/evaluate.py --suite telelogs --split test --runs 3 --temperature 0 --model MODEL_ID
-uv run pulsenet/attack.py --runs 3 --temperature 0 --model MODEL_ID
-uv run python pulsenet/stats.py --suite city
 ```
 
 | Variable | Purpose |
@@ -271,7 +266,7 @@ uv run python pulsenet/stats.py --suite city
 | `PULSENET_API_KEYS` | accepted `X-API-Key` values for the HTTP API |
 | `PULSENET_MODEL` · `PULSENET_CHECKS` | model for the HTTP API (defaults to `AGENT_MODEL`); `0` turns the procedure checks off in the API |
 
-The full protocol (dev runs, playbook, freeze, test runs) is in
+Running the evaluation (dev runs, playbook, freeze, test runs, tables) is in
 [`pulsenet/README.md`](pulsenet/README.md#reproducing-the-evaluation).
 
 ## Models

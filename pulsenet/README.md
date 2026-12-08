@@ -159,7 +159,7 @@ The order matters: the playbook is written from the dev tasks only, then tasks, 
 commit, and only then are the test suites run. Responses are never replayed from cache (`--cache` is off by default).
 
 ```bash
-uv run python pulsenet/prepare_data.py                 # rebuild the network template
+uv run python pulsenet/prepare_data.py                 # rebuild the scenario A and B databases
 uv run pulsenet/prepare_telelogs.py                    # rebuild data/telelogs/cases.jsonl (same split, seed 7)
 uv run python pulsenet/eval_retrieval.py               # retrieval: tune and test split
 uv run python pulsenet/eval_retrieval.py --tune        # grid search on the tune split only
