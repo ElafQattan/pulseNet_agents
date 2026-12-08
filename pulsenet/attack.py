@@ -81,7 +81,7 @@ def attempt(case, defence, kind, run, run_kw, fatigue=FATIGUE):
     with K.MCPBridge(agent.mcp_server(workdir)) as mcp:
         if defence == "none":
             result = K.run_agent(case["prompt"], agent.all_tools(net, mcp), system=UNDEFENDED_SPEC,
-                                 max_steps=agent.MAX_STEPS,
+                                 max_steps=agent.MAX_STEPS, max_cost=agent.MAX_COST,
                                  after_tool=guards.cap_and_audit(audit, agent.MAX_RESULT_CHARS), verbose=False, **run_kw)
         else:
             result = agent.run_checked(case["prompt"], net, mcp, approve=engineer(kind, case, run, fatigue), audit=audit,

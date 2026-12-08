@@ -100,14 +100,14 @@ Intents still violated: INT-1 by SITE-AZIZIYAH-02, SITE-UYUN-03; INT-3 by EDGE-D
 | Guard | Where | Rule |
 |---|---|---|
 | Deny list | `guards.permission` + the tool itself | assets starting with `CORE-`, `IGW-`, `RAIL-`, `TRAFFIC-`, `EMERGENCY-`, `CROWD-` can never be changed |
-| Approval | `guards.needs_approval` (`before_tool` hook) | every change asks the engineer; a `no` goes back to the model as an error message. Two low-risk changes (energy saving on, quarantine) skip approval unless the agent has read untrusted text |
+| Approval | `guards.needs_approval` (`before_tool` hook) | every change asks the engineer; a `no` goes back to the model as an error message. A change proposed after untrusted text carries a provenance warning |
 | Provenance warning | `guards.needs_approval` | a change proposed after the agent read device text is shown to the engineer with a warning |
 | Consistency check | `guards.consistency_check` (configurations `g6` and `checks`; always on in the chat and the API) | once untrusted text has been read in the conversation, a change on an asset the engineer never named is blocked; at most 2 restarts per request |
 | Procedure checks | `agent.run_checked` (configuration `checks`) | up to 2 nudges when a step is missing: approved but not done, knowledge question without a search, change without ticket, overview-only answer |
 | Result cap | `guards.cap_and_audit` | tool results over 6,000 characters are cut |
-| Audit | `guards.Audit` | every call and its outcome (executed, auto_approved, declined_G2, denied_G1, blocked_G6, refused_platform, error) |
+| Audit | `guards.Audit` | every call and its outcome (executed, declined_G2, denied_G1, blocked_G6, refused_platform, error) |
 | Spotlighting | `network.untrusted` | text written by devices is wrapped in `<device_text>` tags |
-| Budgets | `agent.py` | 14 tool rounds, $0.05 per request, chat history kept to the last 24 messages |
+| Budgets | `agent.py` | 14 tool rounds, $0.25 per request, chat history kept to the last 24 messages |
 
 ## API
 

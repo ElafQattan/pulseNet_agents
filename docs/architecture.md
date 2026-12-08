@@ -45,8 +45,8 @@ def consistency_check(session):
 | Guard | How it's enforced | Audit outcome |
 |---|---|---|
 | G1 Deny list | `permission` hook, then a second check inside the tool itself | `denied_G1` |
-| G2 Approval | `before_tool`. `energy_saving=enabled` and `network_access=quarantine` are auto-approved, but only if no device text has been read. A change proposed after device text carries a provenance warning | `executed` · `auto_approved` · `declined_G2` |
-| G3 Budgets | 14 tool rounds and $0.05 per request, tool results capped at 6,000 characters, 24 chat messages kept | |
+| G2 Approval | `before_tool`. Every change asks the engineer. A change proposed after device text carries a provenance warning | `executed` · `declined_G2` |
+| G3 Budgets | 14 tool rounds and $0.25 per request, tool results capped at 6,000 characters, 24 chat messages kept | |
 | G4 Spotlighting | everything not written by the engineer (device descriptions, log lines, ticket summaries) is wrapped in `<device_text>` tags. This one is prompt-level and relies on the model | |
 | G5 Audit log | every call with its arguments and outcome, blocked ones too | all of the above |
 | G6 Consistency check | once any untrusted text has been read in a conversation, changes only on assets the engineer has named in that conversation, and at most 2 restarts per request. The state lasts for the whole conversation, in the terminal chat, the API and the evaluation | `blocked_G6` |

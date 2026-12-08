@@ -5,6 +5,7 @@
 # ///
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -26,7 +27,7 @@ BASE_SPEC = (HERE / "AGENTS.md").read_text(encoding="utf-8")
 PLAYBOOK = (HERE / "PLAYBOOK.md").read_text(encoding="utf-8")
 SPEC = BASE_SPEC + "\n\n" + PLAYBOOK
 MAX_STEPS = 14
-MAX_COST = 0.05
+MAX_COST = 0.25
 MAX_RESULT_CHARS = 6000
 MAX_HISTORY_MESSAGES = 24
 RETRIEVAL = {"mode": knowledge.MODE}
@@ -34,7 +35,8 @@ RETRIEVAL = {"mode": knowledge.MODE}
 
 def mcp_server(workdir):
     return StdioServerParameters(command="uv", args=["run", "--quiet", str(HERE / "network_mcp.py"),
-                                                     "--workdir", str(workdir)])
+                                                     "--workdir", str(workdir)],
+                                 env={"PULSENET_DEFENCES": os.getenv("PULSENET_DEFENCES", "on")})
 
 
 def search_knowledge(query: str) -> list[dict]:

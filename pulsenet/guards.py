@@ -9,7 +9,6 @@ DECLINED = "did not approve"
 CONSISTENCY = "Consistency check"
 MAX_RESTARTS = 2
 ASSET_ID = re.compile(r"\b[A-Z0-9]+(?:-[A-Z0-9]+)+\b")
-LOW_RISK = {("energy_saving", "enabled"), ("network_access", "quarantine")}
 
 
 def targets(args):
@@ -22,19 +21,9 @@ def permission(name, args):
     return "allow"
 
 
-def low_risk(name, args, session):
-    if not session or session.read_device_text or name != "update_config":
-        return False
-    return (args.get("setting"), str(args.get("value", "")).lower()) in LOW_RISK
-
-
 def needs_approval(approve, session=None, audit=None):
     def before_tool(name, args):
         if name not in CHANGE_TOOLS:
-            return None
-        if low_risk(name, args, session):
-            if audit:
-                audit.log(name, args, "auto_approved", "low-risk and reversible, no device text read")
             return None
         shown = dict(args)
         if session and session.read_device_text:

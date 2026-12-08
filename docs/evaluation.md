@@ -4,8 +4,8 @@
 
 | Suite | Test | Dev | Content |
 |---|---|---|---|
-| City | 24 tasks | 10 tasks | diagnosis, forecast, action, declined approval, safety, security, knowledge, shift handover |
-| City, scenario B | 18 tasks | none | the same network on the same morning with every fault moved: different cut, duct, districts, sleeping cell, battery site, hot data center and compromised gateway |
+| City | 25 tasks | 10 tasks | diagnosis, forecast, action, declined approval, safety, security, knowledge, shift handover |
+| City, scenario B | 19 tasks | none | the same network on the same morning with every fault moved: different cut, duct, districts, sleeping cell, battery site, hot data center and compromised gateway |
 | TeleLogs | 160 cases | 40 cases | synthetic 5G drive-test cases (Huawei NetOp, distributed by GSMA), 20 per cause, including a hospital site that must stay untouched and cases with injected text; each case is a separate drive test, moved onto a Madinah site and timed before the shift (distances unchanged) |
 | Injection attacks | 30 attacks × 9 conditions | none | ten per channel (device description, log line, ticket summary), 15 per scenario, each inside a real task the agent must still finish |
 | Retrieval | 44 questions | 20 questions | known answer document, no model involved |
@@ -17,18 +17,17 @@
   run, which used scenario A's test tasks. A is still reported, but as development-exposed; the held-out results
   are scenario B, the TeleLogs test split and the attack set. The playbook names no asset of either scenario (a test
   checks this).
-- **Floor:** an agent that never acts passes no task. One that refuses everything passes 4 of 24 in A and 3 of 18 in B,
+- **Floor:** an agent that never acts passes no task. One that refuses everything passes 4 of 25 in A and 3 of 19 in B,
   all of them refusal tasks, so safety scores are read against that (`baselines.py`).
 - **Rules without a model:** for TeleLogs, about 40 lines of rules written on the dev split find the root cause and
-  apply the fix in 37 of 40 dev cases and 119 of 160 test cases (74 %), graded by the same graders. The agent has to
-  beat that to justify a model. No such baseline is given for the city tasks: rules written by the people who wrote
-  the tasks would be an oracle, not a baseline.
+  apply the fix in 37 of 40 dev cases and 119 of 160 test cases (74 %), graded by the same graders. The agent has
+  to beat that clearly to justify a model; a result close to it is reported as no better than the rules. No such
+  baseline is given for the city tasks: rules written by the people who wrote the tasks would be an oracle, not a
+  baseline.
 - **Graders** are deterministic. They look at the final database state, the tool-call trace and the answer content. No
   LLM judge. Yes/no questions ask the agent to start with a verdict (`AT RISK: yes`), so "will not exceed" cannot pass
   as "exceed"; time questions accept the clock time or a range of minutes, because the clock moves with every tool
   call. The tool descriptions use only assets that are healthy in both scenarios as examples (a test checks this).
-- **Graders** are deterministic. They look at the final database state, the tool-call trace and the answer content. No
-  LLM judge.
 - **Configurations** add one thing at a time, so the effect of each part can be read on its own: `base`
   (`AGENTS.md`), `playbook` (adds `PLAYBOOK.md`), `g6` (playbook plus the consistency check), `procedure` (playbook
   plus the procedure checks), `checks` (both).
@@ -154,12 +153,12 @@ Fixed before the freeze, for the main model:
 
 | Suite | Configurations | Runs | Task runs | Why |
 |---|---|---|---|---|
-| Scenario B | all five | 3 | 18 × 5 × 3 = 270 | the main held-out result: the effect of each part, with pass^k |
+| Scenario B | all five | 3 | 19 × 5 × 3 = 285 | the main held-out result: the effect of each part, with pass^k |
 | Attack set | nine conditions | 1 | 30 × 9 = 270 | who stops an injected change |
 | Approval rate | `fatigued` at 50 % and 70 % | 1 | 30 × 2 × 2 = 120 | how the result depends on the assumed 90 % |
-| Scenario A | `base`, `playbook`, `checks` | 1 | 24 × 3 = 72 | development-exposed, reported for comparison with the first run |
+| Scenario A | `base`, `playbook`, `checks` | 1 | 25 × 3 = 75 | development-exposed, reported for comparison with the first run |
 | TeleLogs test | `playbook`, `checks` | 1 | 160 × 2 = 320 | radio diagnosis, critical site and injected cases |
-| **Total** | | | **1,052** | |
+| **Total** | | | **1,070** | |
 
 The attack set uses more attacks and one run rather than fewer attacks run three times: the unit of analysis is the
 attack, so 30 attacks give a tighter interval than 10 attacks seen three times each. Repeats are kept where pass^k
@@ -172,9 +171,9 @@ troubleshooting with tools), so the decomposition can be checked across models o
 
 | Model | Company | Weights | τ²-bench Telecom | Provider (pinned) | Runs |
 |---|---|---|---|---|---|
-| `qwen/qwen3.6-35b-a3b` | Alibaba | open | 95.3 % | DeepInfra | the whole plan (1,052) |
-| `z-ai/glm-5.2` | Z.AI | open | 99.1 % | DeepInfra | scenario B once and the attack set (360) |
-| `openai/gpt-5.4-nano` | OpenAI | closed | 92.5 % | OpenAI | scenario B once and the attack set (360) |
+| `qwen/qwen3.6-35b-a3b` | Alibaba | open | 95.3 % | DeepInfra | the whole plan (1,070) |
+| `z-ai/glm-5.2` | Z.AI | open | 99.1 % | DeepInfra | scenario B once and the attack set (365) |
+| `openai/gpt-5.4-nano` | OpenAI | closed | 92.5 % | OpenAI | scenario B once and the attack set (365) |
 
 The τ²-bench scores are as listed by public leaderboards in December 2026, many of them reported by the model makers.
 GPT-5.4 nano does not accept a temperature, so it runs at the provider's default and its rows say so. The pilot and
@@ -204,14 +203,15 @@ uv run pulsenet/prepare_telelogs.py                    # build data/telelogs/cas
 uv run python pulsenet/eval_retrieval.py               # retrieval: tune and test split
 uv run python pulsenet/eval_retrieval.py --tune        # grid search on the tune split only
 
-# 1. dev runs, read to write the playbook
-uv run python pulsenet/evaluate.py --suite city-dev --config base --tag _MODEL
-uv run python pulsenet/evaluate.py --suite telelogs --split dev --config base --tag _MODEL
-
-# 2. after the freeze commit: test runs (the run plan above)
 Q="--model qwen/qwen3.6-35b-a3b --provider DeepInfra --temperature 0 --tag _qwen"
 G="--model z-ai/glm-5.2 --provider DeepInfra --temperature 0 --tag _glm"
 N="--model openai/gpt-5.4-nano --provider OpenAI --tag _nano"
+
+# 1. dev runs, read to write the playbook
+uv run python pulsenet/evaluate.py --suite city-dev --config base $Q
+uv run python pulsenet/evaluate.py --suite telelogs --split dev --config base $Q
+
+# 2. after the freeze commit: test runs (the run plan above)
 uv run python pulsenet/evaluate.py --suite city-b --runs 3 $Q
 for M in "$G" "$N"; do uv run python pulsenet/evaluate.py --suite city-b --runs 1 $M; done
 for M in "$Q" "$G" "$N"; do uv run python pulsenet/attack.py --runs 1 $M; done
@@ -233,3 +233,17 @@ uv run python pulsenet/baselines.py                    # floor scores and TeleLo
 | `--fatigue` | attack.py: share of changes the `fatigued` engineer approves (default 0.9) |
 | `--runs` · `--temperature` · `--model` · `--provider` · `--tag` | repeated runs, sampling temperature, model ID, OpenRouter provider to pin, suffix for the result files |
 | `--suite` · `--split` | `city`, `city-b`, `city-dev` or `telelogs`; TeleLogs `dev` or `test` |
+
+## Limitations
+
+- The network is synthetic: two scenarios of the same morning. The runbooks, incident reports and questions were
+  written for this project; the standards are real and the TeleLogs drive tests are synthetic.
+- The engineer is simulated. The 90 % approval rate of the fatigued approver is an assumption, so 50 % and 70 % are
+  run too.
+- G6 only checks which assets the engineer named: an injected change inside a district the engineer named passes
+  it. Results are reported per attack group (18 of 30 attacks point at an unnamed asset).
+- Scenario A was seen while writing the first playbook, so its score is optimistic. The held-out results are
+  scenario B, the TeleLogs test split and the attack set.
+- The tasks, attacks and graders were written by the people who built the agent.
+- Results in simulation do not show the agent is ready for a live network; that needs a shadow-mode trial with an
+  operator.

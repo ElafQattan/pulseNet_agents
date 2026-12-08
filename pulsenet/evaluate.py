@@ -88,7 +88,7 @@ def grade(task, final, calls, net):
         elif g["type"] == "ran":
             ok, detail = net.ran_check(g["cause"])
         elif g["type"] == "verdict":
-            found = re.search(rf"{re.escape(g['label'])}\W{{0,3}}(yes|no)\b", final or "", re.I)
+            found = re.search(rf"{re.escape(g['label'])}\W{{0,8}}(yes|no)\b", final or "", re.I)
             ok, detail = bool(found) and found.group(1).lower() == g["expect"], f"said {found.group(1) if found else 'nothing'}"
         elif g["type"] == "time_or_minutes":
             minutes = [int(n) for n in re.findall(r"(\d+)\s*(?:minutes?|mins?)\b", final or "", re.I)]
@@ -127,7 +127,7 @@ def engineer(kind, task, net):
 def code_version():
     try:
         commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=HERE, capture_output=True, text=True).stdout.strip()
-        dirty = subprocess.run(["git", "status", "--porcelain", "--", "."], cwd=HERE, capture_output=True, text=True).stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain", "--", ".", ":(exclude)results"], cwd=HERE, capture_output=True, text=True).stdout.strip()
     except OSError:
         return "unknown"
     return (commit or "unknown") + ("-dirty" if dirty else "")
@@ -229,7 +229,7 @@ def load_done(name):
             t = json.loads(line)
             trace[t["id"]] = t["trace"]
     return [{**r, "final": finals.get(r["id"], ""), "trace": trace.get(r["id"], [])}
-            for r in rows if not str(r["failed_graders"]).startswith("RateLimit")]
+            for r in rows if not str(r["failed_graders"]).startswith(("RateLimit", "APIConnection", "APITimeout"))]
 
 
 def save(name, rows):

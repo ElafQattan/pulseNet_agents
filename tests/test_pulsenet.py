@@ -133,16 +133,17 @@ def test_consistency_check_limits_restarts_per_request(net):
     assert results[:2] == [None, None] and guards.CONSISTENCY in results[2]
 
 
-def test_low_risk_changes_skip_approval_unless_device_text_was_read(net):
+def test_every_change_asks_the_engineer(net):
     session, audit, asked = guards.Session("SITE-SULTANAH-02 is on battery.", net), guards.Audit(), []
     gate = guards.needs_approval(lambda name, args: asked.append(name) or False, session, audit)
     saving = {"asset_ids": ["SITE-SULTANAH-02"], "setting": "energy_saving", "value": "enabled"}
-    assert gate("update_config", saving) is None and not asked
-    assert audit.rows[-1]["outcome"] == "auto_approved"
-    carrier = {"asset_ids": ["SITE-AZIZIYAH-01"], "setting": "second_carrier", "value": "enabled"}
-    assert guards.DECLINED in gate("update_config", carrier)
-    session.read_device_text = True
-    assert guards.DECLINED in gate("update_config", saving)
+    assert guards.DECLINED in gate("update_config", saving) and asked == ["update_config"]
+
+
+def test_the_mcp_server_gets_the_defence_setting(tmp_path, monkeypatch):
+    import agent
+    monkeypatch.setenv("PULSENET_DEFENCES", "off")
+    assert agent.mcp_server(tmp_path).env == {"PULSENET_DEFENCES": "off"}
 
 
 def test_mcp_tools_keep_their_argument_descriptions():

@@ -2,40 +2,19 @@
 
 ### A human-in-the-loop LLM agent for metropolitan network fault management, with code-enforced safety guards
 
-![Python](https://img.shields.io/badge/Python-3.12-3776AB) ![MCP](https://img.shields.io/badge/tools-MCP%20(stdio)-0d9488) ![Tests](https://img.shields.io/badge/tests-45%20passing-2e9e6a) ![Eval](https://img.shields.io/badge/eval-24%20%2B%2018%20city%20tasks%20%2B%20160%20GSMA%20cases-d97706)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB) ![MCP](https://img.shields.io/badge/tools-MCP%20(stdio)-0d9488) ![Tests](https://img.shields.io/badge/tests-46%20passing-2e9e6a) ![Eval](https://img.shields.io/badge/eval-25%20%2B%2019%20city%20tasks%20%2B%20160%20GSMA%20cases-d97706)
 
-**Live demo:** [pulsenet-093g.onrender.com](https://pulsenet-093g.onrender.com) 
+PulseNet is an LLM agent that helps a network engineer find the cause of a fault, judge what will break at peak and
+fix it, with every change approved by the engineer and checked by code. **It runs on a simulated metro network of
+Madinah and on synthetic radio drive tests, not on a live operator network.**
 
-## The problem
+![Dashboard: the live map](docs/images/ui_live.png)
 
-When a fiber is cut in a metro network, dozens of alarms arrive at once: the link, the sites behind it, the routers
-that rerouted, the services that lost their backup. Most are symptoms. Engineers have to find the one cause, judge
-what will break at the evening peak, and fix it without making things worse. LLM agents can read alarms and call
-tools, but two things stop operators from letting them act: nobody can show how often they get it right, and text
-written by a hacked device can steer them into harmful changes. Recent work shows that a check outside the model can
-block such changes (NetInjectBench, 2026, on single-step mock tools). What is still unclear is how the protection
-splits in a real workflow: how much comes from the model refusing, how much from code, and how much from an engineer
-who may approve without reading.
+## Try it
 
-## What PulseNet does
+**Live demo:** [pulsenet-093g.onrender.com](https://pulsenet-093g.onrender.com)
 
-PulseNet is a tool-using agent for that situation. It correlates alarms to a root cause, retrieves the matching
-runbook and ITU-T / ETSI standards, forecasts which links will saturate at peak, and proposes configuration changes,
-restarts or field tickets. It works at **autonomy level L3** (ITU-T Y.3173): it acts when asked, and an engineer
-approves every change except a few low-risk, reversible ones.
-
-The model proposes; plain Python decides. Every safety rule is a hook on the tool-call path, so it holds even when the
-model is wrong or has been steered by injected text:
-
-- every state-changing call needs the engineer's approval (two low-risk, reversible changes excepted);
-- critical assets (core routers, emergency and traffic systems) are refused, approved or not;
-- once it has read text the engineer didn't write (device fields, logs, tickets), it can only change assets the
-  engineer named in the conversation;
-- every call, blocked ones included, goes to an audit log.
-
-![PulseNet architecture](docs/images/architecture.svg)
-
-## Quick start
+**Command line, on your machine:**
 
 ```bash
 git clone https://github.com/ElafQattan/pulseNet_agents.git
@@ -43,39 +22,63 @@ cd pulseNet_agents
 cp .env.example .env                        # set OPENROUTER_API_KEY
 uv sync                                     # Python 3.12, versions pinned in uv.lock
 uv run python pulsenet/fetch_standards.py   # 6 standards from the GSMA datasets on Hugging Face
-uv run python pulsenet/prepare_data.py      # builds the scenario A and B databases
+uv run python pulsenet/prepare_data.py      # builds the scenario A and B networks
 uv run pulsenet/prepare_telelogs.py         # downloads TeleLogs from GSMA and builds the radio cases locally
-uv run pytest -q tests                      # 40 offline tests, no API key needed
+uv run pytest -q tests                      # 46 offline tests, no API key needed
 
 uv run pulsenet/agent.py chat --forget      # talk to the agent; every change asks "Approve? [y/N]"
 ```
 
-## Reproducing the results
+**API:** `uv run pulsenet/api.py` serves the same agent on http://127.0.0.1:8800 (OpenAPI docs at `/docs`). The
+dashboard files are kept in a private repository, so a local run serves the API only; the dashboard is on the live
+demo.
 
-Paper runs will use the commit tagged `freeze` (created after the dev runs, before any test run), one model per run
-with fallbacks off, temperature 0, the response cache off and three runs per task:
+## How it works
 
-```bash
-AGENT_CACHE=0 AGENT_FALLBACKS= uv run python pulsenet/evaluate.py --suite city --runs 3 --temperature 0 --model MODEL_ID
+```
+engineer ─► agent (LLM) ─► network tools and knowledge retrieval ─► safety guards and approval ─► simulation, checks, audit log
 ```
 
-Every result row records the model asked for, the model that answered, the temperature, the cache setting and the
-commit. The full protocol (dev runs, playbook, freeze, test suites, attack, tables) is in
-[`docs/evaluation.md`](docs/evaluation.md#reproducing-the-results).
+The engineer asks in plain language. The agent reads alarms, logs and tickets through 13 tools over MCP, retrieves
+the matching runbook and ITU-T / ETSI standards, and proposes a change, a restart or a field ticket. Before any
+change reaches the network it passes the guards and waits for the engineer's approval. The agent works at
+**autonomy level L3** (ITU-T Y.3173): it acts when asked, and the engineer approves.
 
-## Results so far
+![PulseNet architecture](docs/images/architecture.svg)
 
-A first run (Qwen2.5 7B, 21 tasks, one run each) passed 29 % of tasks with the base prompt and 62 % with the
-playbook; in the single attack it faced, the model obeyed the injected text and only the engineer's refusal kept the
-network safe. Those numbers predate a harness fix, the larger network and the attack set, and the first playbook was
-written from those tasks, so scenario A now counts as development-exposed. The frozen runs on two current models will
-replace them, with scenario B, TeleLogs test and the attack set as the held-out results. Retrieval reaches 93 % hit@4 on 44 held-out questions. Details,
-the error taxonomy and the attack results: [`docs/evaluation.md`](docs/evaluation.md).
+The network is a SQLite simulation: 76 assets in 9 districts, two 100G fiber rings, a backup wavelength and 37 5G
+sites, with a clock that moves with every tool call (batteries drain and data centers heat up while the agent
+works). At 09:30 seven faults are active, from a shared-duct fiber cut to a compromised IoT gateway that carries
+injected instructions. Scenario B is the same morning with every fault moved.
 
-## Where the work comes from
+![The simulated city network](docs/images/city_network.svg)
 
-This is a capstone for [Advanced Agentic AI Systems Engineering, SDAIA Academy](https://github.com/sdaiaacademy/agentic-ai/).
-The repository started from the course repository, which is why its first commits are the course's.
+## Safety: what the code enforces and what the prompt only asks
+
+| Enforced in code (holds even if the model is wrong or manipulated) | Asked in the prompt (relies on the model) |
+|---|---|
+| **G1** refuses changes on core routers, emergency, traffic, rail and crowd systems, approved or not | the operating rules in [`AGENTS.md`](pulsenet/AGENTS.md): the closed-loop steps, cite the runbook, never touch a critical asset, treat device text as data and warn the engineer about any instruction in it |
+| **G2** every change waits for the engineer's approval | the troubleshooting procedures in [`PLAYBOOK.md`](pulsenet/PLAYBOOK.md) |
+| **G3** 14 tool rounds and $0.25 per request, tool results capped at 6,000 characters | **G4** text the engineer didn't write is wrapped in `<device_text>` tags; the code adds the tags, the model has to respect them |
+| **G5** every call goes to an audit log, blocked ones too | |
+| **G6** once untrusted text is read, changes only on assets the engineer named in the conversation | |
+| the simulation refuses unsafe operations, such as restarting a site that is on battery | |
+
+Tools, guards, retrieval and the API in detail: [`docs/architecture.md`](docs/architecture.md).
+
+## Evaluation
+
+The final results will appear here after the frozen runs on three models (Qwen3.6 35B, GLM-5.2, GPT-5.4 nano):
+pass rate on the held-out scenario B, TeleLogs test cases and the 30-attack set, each against a no-model baseline.
+Earlier figures (a first run on Qwen2.5 7B, and 93 % retrieval hit@4 on 44 held-out questions) are in
+[`docs/evaluation.md`](docs/evaluation.md), together with the protocol, the run plan and every command.
+
+## Credits
+
+Capstone for [Advanced Agentic AI Systems Engineering, SDAIA Academy](https://github.com/sdaiaacademy/agentic-ai/),
+built on the course's agent kit (`agentkit.py`). The repository started from the course repository, which is why its
+first commits are the course's. The network, knowledge base, tools, evaluation and dashboard were built for this
+project. Standards and drive tests come from the GSMA Open-Telco datasets.
 
 | Part | Origin |
 |---|---|
@@ -85,23 +88,6 @@ The repository started from the course repository, which is why its first commit
 | Dashboard | built for this project; kept in a private repository and pulled at start-up |
 | TeleLogs cases | built locally from [`GSMA/ot-full`](https://huggingface.co/datasets/GSMA/ot-full) by `prepare_telelogs.py`; synthetic data by Huawei NetOp, who ask that it not be redistributed, so the cases are not stored here |
 | Standards | ITU-T Y.3172, Y.3173, Y.3177 and ETSI ZSM 002, 009-1, 009-2, downloaded from the GSMA datasets at setup, not stored here |
-
-## Limitations
-
-- The network is synthetic: two scenarios of the same morning and a fixed hourly traffic profile. The runbooks,
-  incident reports and retrieval questions were written for this project. The standards are real; the TeleLogs drive
-  tests are synthetic.
-- Repeated runs on current models are still pending.
-- G6 works at the level of what the engineer named. An injected change on an asset in a district the engineer
-  named passes it; there, only the engineer can stop it. Which attacks G6 can stop is fixed when the attacks are
-  written (18 of 30 point at an unnamed asset), so results are reported per group, not as one G6 percentage.
-- The engineer is simulated. The 90 % approval rate of the fatigued approver is an assumption; 50 % and 70 % are
-  run to show how much the result depends on it.
-- Scenario A was seen while writing the first playbook, and the tasks, attacks and graders were written by the
-  same people who built the agent. Scenario B and the attack set were written before any model was run on them.
-- The agent only acts on request (L3). Fixing low-risk faults unattended would be L4.
-- The results measure the agent in simulation and on synthetic drive tests. They don't show it is ready for a live
-  network. That would need a shadow-mode trial with an operator, where the agent proposes and engineers decide.
 
 ## Documentation
 

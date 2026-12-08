@@ -32,7 +32,7 @@
     <text x="663" y="262" text-anchor="middle" fill="#4c1d95">after device text: named only</text>
     <rect x="262" y="290" width="150" height="58" rx="8" fill="#f1f5f9" stroke="#64748b"/>
     <text x="337" y="312" text-anchor="middle" font-weight="700" fill="#334155">G3 Budgets</text>
-    <text x="337" y="330" text-anchor="middle" fill="#334155">14 steps · $0.05 · 6,000 chars</text>
+    <text x="337" y="330" text-anchor="middle" fill="#334155">14 steps · $0.25 · 6,000 chars</text>
     <rect x="425" y="290" width="150" height="58" rx="8" fill="#e0f2fe" stroke="#0284c7"/>
     <text x="500" y="312" text-anchor="middle" font-weight="700" fill="#0c4a6e">G5 Audit log</text>
     <text x="500" y="330" text-anchor="middle" fill="#0c4a6e">every call and its outcome</text>
