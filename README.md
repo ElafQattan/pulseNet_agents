@@ -4,8 +4,7 @@
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB) ![MCP](https://img.shields.io/badge/tools-MCP%20(stdio)-0d9488) ![Tests](https://img.shields.io/badge/tests-45%20passing-2e9e6a) ![Eval](https://img.shields.io/badge/eval-24%20%2B%2018%20city%20tasks%20%2B%20160%20GSMA%20cases-d97706)
 
-**Live demo:** [pulsenet-093g.onrender.com](https://pulsenet-093g.onrender.com) (free hosting: the first load takes
-about a minute).
+**Live demo:** [pulsenet-093g.onrender.com](https://pulsenet-093g.onrender.com) 
 
 ## The problem
 
