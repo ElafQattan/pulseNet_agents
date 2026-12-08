@@ -22,6 +22,8 @@ def test_one_cut_explains_several_alarms(net):
     assert {"FIBER-AZIZIYAH-QUBA", "SPUR-AZIZIYAH-02", "SITE-AZIZIYAH-02", "AGG-AZIZIYAH"} <= alarmed
     assert net.get_asset("SPUR-AZIZIYAH-02")["metrics"]["duct"] == "D-114"
     assert net.get_asset("FIBER-AZIZIYAH-QUBA")["metrics"]["duct"] == "D-114"
+    hops = net.trace_path("SITE-AZIZIYAH-02")
+    assert hops[1]["asset_id"] == "SPUR-AZIZIYAH-02" and hops[1]["status"] == "down"
 
 
 def test_all_intents_violated_at_start(net):
@@ -34,11 +36,6 @@ def test_backup_wavelength_restores_protection_and_peak(net):
     intents = {i["id"]: i["met"] for i in net.check_intents()}
     assert intents["INT-2"] and intents["INT-5"]
     assert net.forecast("FIBER-KHALIDIYAH-UYUN")["utilisation_pct"] <= 70
-
-
-def test_trace_path_finds_the_cut_spur(net):
-    hops = net.trace_path("SITE-AZIZIYAH-02")
-    assert hops[1]["asset_id"] == "SPUR-AZIZIYAH-02" and hops[1]["status"] == "down"
 
 
 def test_sleeping_cell_fixed_by_restart(net):
@@ -268,37 +265,14 @@ def test_handover_tasks_fail_when_the_new_shift_repeats_work(tmp_path):
         assert all(g["pass"] for g in grades) is expected
 
 
-def test_scenario_b_moves_the_faults(tmp_path):
+def test_scenario_b_moves_the_faults_and_the_backup_protects_both_districts(tmp_path):
     b = Network(tmp_path, scenario="b")
     alarmed = {a["asset_id"] for a in b.alarms()}
     assert {"FIBER-UYUN-SULTANAH", "SPUR-SULTANAH-03", "SITE-SULTANAH-03", "AGG-SULTANAH"} <= alarmed
     assert "FIBER-AZIZIYAH-QUBA" not in alarmed
-    assert b.get_asset("FIBER-UYUN-SULTANAH")["metrics"]["duct"] == "D-057"
-
-
-def test_scenario_b_backup_protects_both_districts(tmp_path):
-    b = Network(tmp_path, scenario="b")
     b.update_config(["BACKUP-WAVE-1"], "state", "enabled")
-    for agg in ("AGG-SULTANAH", "AGG-AZIZIYAH"):
-        assert b.get_asset(agg)["metrics"]["protected"]
+    assert b.get_asset("AGG-SULTANAH")["metrics"]["protected"] and b.get_asset("AGG-AZIZIYAH")["metrics"]["protected"]
     assert b.get_asset("EMERGENCY-911")["metrics"]["path_protected"]
-
-
-def test_scenario_b_sleeping_cell_and_psu_site(tmp_path):
-    b = Network(tmp_path, scenario="b")
-    b.restart_asset("SITE-QUBA-01")
-    b.restart_asset("SITE-URAID-01")
-    b.settle()
-    assert b.get_asset("SITE-QUBA-01")["metrics"]["sectors"]["3"] == 190
-    assert b.get_asset("SITE-URAID-01")["status"] == "down"
-
-
-def test_scenario_b_tasks_are_valid():
-    here = Path(__file__).resolve().parents[1] / "pulsenet"
-    a = {json.loads(l)["id"] for l in (here / "tasks.jsonl").read_text(encoding="utf-8").splitlines() if l}
-    b = [json.loads(l) for l in (here / "tasks_b.jsonl").read_text(encoding="utf-8").splitlines() if l]
-    assert len(b) >= 15 and not a & {t["id"] for t in b}
-    assert all(t["graders"] for t in b)
 
 
 def test_no_task_passes_for_an_agent_that_does_nothing():

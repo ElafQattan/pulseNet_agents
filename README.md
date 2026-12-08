@@ -2,7 +2,7 @@
 
 ### A human-in-the-loop LLM agent for metropolitan network fault management, with code-enforced safety guards
 
-![Python](https://img.shields.io/badge/Python-3.12-3776AB) ![MCP](https://img.shields.io/badge/tools-MCP%20(stdio)-0d9488) ![Tests](https://img.shields.io/badge/tests-40%20passing-2e9e6a) ![Eval](https://img.shields.io/badge/eval-24%20%2B%2018%20city%20tasks%20%2B%20160%20GSMA%20cases-d97706)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB) ![MCP](https://img.shields.io/badge/tools-MCP%20(stdio)-0d9488) ![Tests](https://img.shields.io/badge/tests-36%20passing-2e9e6a) ![Eval](https://img.shields.io/badge/eval-24%20%2B%2018%20city%20tasks%20%2B%20160%20GSMA%20cases-d97706)
 
 **Live demo:** [pulsenet-093g.onrender.com](https://pulsenet-093g.onrender.com) (free hosting: the first load takes
 about a minute).
@@ -55,7 +55,7 @@ cp .env.example .env                        # set OPENROUTER_API_KEY
 uv sync                                     # Python 3.12, versions pinned in uv.lock
 uv run python pulsenet/fetch_standards.py   # 6 standards from the GSMA datasets on Hugging Face
 uv run python pulsenet/prepare_data.py      # builds the scenario A and B databases
-uv run pytest -q tests                      # 40 offline tests, no API key needed
+uv run pytest -q tests                      # 36 offline tests, no API key needed
 
 uv run pulsenet/agent.py chat --forget      # talk to the agent; every change asks "Approve? [y/N]"
 ```
