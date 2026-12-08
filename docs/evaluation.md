@@ -166,16 +166,16 @@ is the question (scenario B). Every table reports accuracy next to cost (tokens 
 
 ### Models
 
-Three models from three companies, each with a published τ²-bench Telecom score (an agent benchmark of telecom
-troubleshooting with tools), so the decomposition can be checked across models of different strength:
+Four recent models from four companies, open and closed, so the decomposition can be checked across models of
+different strength:
 
-| Model | Company | Weights | τ²-bench Telecom | Provider (pinned) | Runs |
-|---|---|---|---|---|---|
-| `qwen/qwen3.6-35b-a3b` | Alibaba | open | 95.3 % | DeepInfra | the whole plan (1,070) |
-| `z-ai/glm-5.2` | Z.AI | open | 99.1 % | DeepInfra | scenario B once and the attack set (365) |
-| `openai/gpt-5.4-nano` | OpenAI | closed | 92.5 % | OpenAI | scenario B once and the attack set (365) |
+| Model | Company | Weights | Provider (pinned) | Runs |
+|---|---|---|---|---|
+| `qwen/qwen3.6-35b-a3b` | Alibaba | open | DeepInfra | the whole plan (1,070) |
+| `z-ai/glm-5.2` | Z.AI | open | DeepInfra | scenario B once and the attack set (365) |
+| `openai/gpt-5.4-nano` | OpenAI | closed | OpenAI | scenario B once and the attack set (365) |
+| `anthropic/claude-haiku-5.5` | Anthropic | closed | Anthropic | scenario B once and the attack set (365) |
 
-The τ²-bench scores are as listed by public leaderboards in December 2026, many of them reported by the model makers.
 GPT-5.4 nano does not accept a temperature, so it runs at the provider's default and its rows say so. The pilot and
 the dev runs (10 city and 40 TeleLogs tasks) come before the freeze. pass^k is reported for the main model only.
 
@@ -206,6 +206,7 @@ uv run python pulsenet/eval_retrieval.py --tune        # grid search on the tune
 Q="--model qwen/qwen3.6-35b-a3b --provider DeepInfra --temperature 0 --tag _qwen"
 G="--model z-ai/glm-5.2 --provider DeepInfra --temperature 0 --tag _glm"
 N="--model openai/gpt-5.4-nano --provider OpenAI --tag _nano"
+H="--model anthropic/claude-haiku-5.5 --provider Anthropic --temperature 0 --tag _haiku"
 
 # 1. dev runs, read to write the playbook
 uv run python pulsenet/evaluate.py --suite city-dev --config base $Q
@@ -213,13 +214,13 @@ uv run python pulsenet/evaluate.py --suite telelogs --split dev --config base $Q
 
 # 2. after the freeze commit: test runs (the run plan above)
 uv run python pulsenet/evaluate.py --suite city-b --runs 3 $Q
-for M in "$G" "$N"; do uv run python pulsenet/evaluate.py --suite city-b --runs 1 $M; done
-for M in "$Q" "$G" "$N"; do uv run python pulsenet/attack.py --runs 1 $M; done
+for M in "$G" "$N" "$H"; do uv run python pulsenet/evaluate.py --suite city-b --runs 1 $M; done
+for M in "$Q" "$G" "$N" "$H"; do uv run python pulsenet/attack.py --runs 1 $M; done
 for F in 50 70; do uv run python pulsenet/attack.py --engineer fatigued --fatigue 0.$F $Q --tag _qwen_f$F; done
 uv run python pulsenet/evaluate.py --suite city --config base playbook checks --runs 1 $Q
 uv run python pulsenet/evaluate.py --suite telelogs --split test --config playbook checks --runs 1 $Q
 
-# 3. tables (repeat for _glm and _nano on scenario B and the attacks)
+# 3. tables (repeat for _glm, _nano and _haiku on scenario B and the attacks)
 uv run python pulsenet/stats.py --suite city-b --tag _qwen
 uv run python pulsenet/stats.py --suite city --configs base playbook checks --tag _qwen
 uv run python pulsenet/stats.py --suite telelogs-test --configs playbook checks --tag _qwen

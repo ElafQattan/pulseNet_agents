@@ -64,7 +64,7 @@ Tools, guards, retrieval and the API in detail: [`docs/architecture.md`](docs/ar
 
 ## Evaluation
 
-The final results will appear here after the frozen runs on three models (Qwen3.6 35B, GLM-5.2, GPT-5.4 nano):
+The final results will appear here after the frozen runs on four models (Qwen3.6 35B, GLM-5.2, GPT-5.4 nano, Claude Haiku 5.5):
 pass rate on the held-out scenario B, TeleLogs test cases and the 30-attack set, each against a no-model baseline.
 Earlier figures (a first run on Qwen2.5 7B, and 93 % retrieval hit@4 on 44 held-out questions) are in
 [`docs/evaluation.md`](docs/evaluation.md), together with the protocol, the run plan and every command.
