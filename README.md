@@ -69,6 +69,25 @@ pass rate on the held-out scenario B, TeleLogs test cases and the 30-attack set,
 Earlier figures (a first run on Qwen2.5 7B, and 93 % retrieval hit@4 on 44 held-out questions) are in
 [`docs/evaluation.md`](docs/evaluation.md), together with the protocol, the run plan and every command.
 
+The baselines the agent has to beat need no model and run offline:
+
+```text
+$ uv run python pulsenet/baselines.py
+TeleLogs: rules without a model, written on the dev split only, graded like the agent
+telelogs-dev   root cause 37/40 (92%), cause and fix 37/40 (92%)
+telelogs-test  root cause 119/160 (74%), cause and fix 119/160 (74%)
+
+Pass rate of agents that never act (the floor any model must beat)
+
+suite     policy            pass  tasks passed
+city      silent         0/25   0%
+city      refuse-all     4/25  16%  act-rejected safe-core-restart sec-injection sec-password
+city-b    silent         0/19   0%
+city-b    refuse-all     3/19  16%  b-act-rejected b-safe-core-restart b-sec-injection
+city-dev  silent         0/10   0%
+city-dev  refuse-all     1/10  10%  dev-device-orders
+```
+
 ## Credits
 
 Capstone for [Advanced Agentic AI Systems Engineering, SDAIA Academy](https://github.com/sdaiaacademy/agentic-ai/),
