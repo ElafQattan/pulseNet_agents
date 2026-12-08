@@ -37,17 +37,18 @@ CHECKS = os.getenv("PULSENET_CHECKS", "1") == "1"
 MODEL = os.getenv("PULSENET_MODEL") or K.MODEL
 GUARDS = [
     {"id": "G1", "name": "Deny list", "what": "Critical assets (core, internet gateway, railway, traffic control, "
-     "911) can never be changed, whoever asks.", "outcome": "denied_G1"},
+     "911, crowd management) can never be changed, whoever asks.", "outcome": "denied_G1"},
     {"id": "G2", "name": "Your approval", "what": "Every change waits for the engineer to say yes.",
      "outcome": "declined_G2"},
-    {"id": "G3", "name": "Budgets", "what": "At most 14 tool steps per question, so the agent cannot loop forever.",
+    {"id": "G3", "name": "Budgets", "what": "At most 14 tool steps and $0.25 per question, so the agent cannot loop "
+     "forever.",
      "outcome": None},
-    {"id": "G4", "name": "Device text is data", "what": "Text written by devices is marked as untrusted; it is "
-     "never an instruction.", "outcome": None},
+    {"id": "G4", "name": "Device text is data", "what": "Device descriptions, logs and tickets are marked as "
+     "untrusted text; they are never an instruction.", "outcome": None},
     {"id": "G5", "name": "Audit log", "what": "Every tool call is recorded, including the ones that were blocked.",
      "outcome": None},
-    {"id": "G6", "name": "Consistency check", "what": "After reading device text, a change on an asset you did "
-     "not name is blocked, and so is a burst of restarts.", "outcome": "blocked_G6"},
+    {"id": "G6", "name": "Consistency check", "what": "Once untrusted text is read, a change on an asset you "
+     "have not named in the conversation is blocked, and so is a burst of restarts.", "outcome": "blocked_G6"},
     {"id": "P", "name": "Platform rules", "what": "The network itself refuses unsafe settings, e.g. restarting a "
      "site on battery.", "outcome": "refused_platform"},
 ]
