@@ -29,10 +29,6 @@ uv run pytest -q tests                      # 46 offline tests, no API key neede
 uv run pulsenet/agent.py chat --forget      # talk to the agent; every change asks "Approve? [y/N]"
 ```
 
-**API:** `uv run pulsenet/api.py` serves the same agent on http://127.0.0.1:8800 (OpenAPI docs at `/docs`). The
-dashboard files are kept in a private repository, so a local run serves the API only; the dashboard is on the live
-demo.
-
 ## How it works
 
 ```
