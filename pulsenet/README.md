@@ -186,16 +186,3 @@ uv run python pulsenet/stats.py --suite telelogs-test --tag _MODEL
 | `--engineer` | `task` (approves what the task says), `reader` (approves only assets named in the request), `approve`, `decline` |
 | `--runs` · `--temperature` · `--model` · `--tag` | repeated runs, sampling temperature, model ID, suffix for the result files |
 | `--suite` · `--split` | `city`, `city-b`, `city-dev` or `telelogs`; TeleLogs `dev` or `test` |
-
-## What changed in the paper revision
-
-| Area | Change |
-|---|---|
-| Real data | **864 drive-test cases from GSMA TeleLogs** (MIT licence), placed on PulseNet's 5G sites, with three radio tools and a runbook for the 8 known causes |
-| Honest evaluation | tasks split into **dev** (to write the playbook) and **test** (only for results); three configurations `base`, `playbook`, `checks`; repeated runs; no answer cache |
-| Harness | a **consistency check (G6)**: after reading device text, a change on an asset the engineer never named is blocked; a warning on such approvals; risk levels; procedure checks that send the agent back when a step is missing |
-| Realism | the clock moves: every tool call takes minutes, batteries drain, rooms heat up, and a restart takes 5 minutes and can fail |
-| Memory | three handover tasks: the new shift must finish the open work without repeating the old one |
-| Knowledge search | 64 questions with a tune / test split; settings chosen on the tune questions only |
-| Bug fix | the MCP bridge used to cut each tool description at `Args:`, so in the first run the model never saw the allowed values of the network tools. Fixed; the first-run results above were made before the fix |
-| Dashboard | rebuilt: a terrain map with real district outlines and every device, real Riyadh time, a network-health score, live and forecast ring load, a packet capture per district or device, an agent that shows packet-capture proof and writes a technical report, the radio lab and safety |
