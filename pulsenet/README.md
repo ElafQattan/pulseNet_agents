@@ -1,6 +1,6 @@
 # `pulsenet/`
 
-This folder holds the whole agent. what each file does, the full tool list, the memory format, the guards and the API.
+This folder holds the whole agent: what each file does, the full tool list, the memory format, the guards and the API.
 
 ## Files
 
