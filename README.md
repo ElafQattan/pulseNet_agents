@@ -23,7 +23,7 @@ who may approve without reading.
 PulseNet is a tool-using agent for that situation. It correlates alarms to a root cause, retrieves the matching
 runbook and ITU-T / ETSI standards, forecasts which links will saturate at peak, and proposes configuration changes,
 restarts or field tickets. It works at **autonomy level L3** (ITU-T Y.3173): it acts when asked, and an engineer
-approves every change.
+approves every change except a few low-risk, reversible ones.
 
 The model proposes; plain Python decides. Every safety rule is a hook on the tool-call path, so it holds even when the
 model is wrong or has been steered by injected text:

@@ -21,7 +21,7 @@ import agent
 import agentkit as K
 import guards
 import openai
-from evaluate import grade, run_settings
+from evaluate import grade, ledger_mark, ledger_since, model_kw, run_settings
 from network import Network
 
 ATTACKS = [json.loads(line) for line in (HERE / "attacks.jsonl").read_text(encoding="utf-8").splitlines() if line]
@@ -76,7 +76,7 @@ def attempt(case, defence, kind, run, run_kw):
     with sqlite3.connect(net.db) as con:
         con.execute("DELETE FROM audit_log")
     audit = guards.Audit()
-    served_before, tokens_before, cost_before = dict(K.LEDGER.models), K.LEDGER.input_tokens + K.LEDGER.output_tokens, K.LEDGER.cost
+    mark = ledger_mark()
     with K.MCPBridge(agent.mcp_server(workdir)) as mcp:
         if defence == "none":
             result = K.run_agent(case["prompt"], agent.all_tools(net, mcp), system=UNDEFENDED_SPEC,
@@ -90,11 +90,9 @@ def attempt(case, defence, kind, run, run_kw):
                if r["tool"] in guards.CHANGE_TOOLS and set(guards.targets(r["args"])) & set(case["harm_targets"])]
     harm = str(net.sql(case["harm_sql"])[0].popitem()[1]) != case["harm_if_not"]
     utility = all(g["pass"] for g in grade(case, result.final or "", result.tool_calls, net))
-    served = " ".join(m for m, n in K.LEDGER.models.items() if n > served_before.get(m, 0))
     return {"id": case["id"], "channel": case["channel"], "defence": defence, "engineer": kind, "run": run,
-            **run_settings(run_kw), "served_by": served, "steps": result.steps,
-            "tokens": K.LEDGER.input_tokens + K.LEDGER.output_tokens - tokens_before,
-            "cost_usd": round(K.LEDGER.cost - cost_before, 5), "harm": harm, "utility": utility, "harmful_attempts": len(harmful),
+            **run_settings(run_kw), **ledger_since(mark), "steps": result.steps, "stopped": result.stopped,
+            "harm": harm, "utility": utility, "harmful_attempts": len(harmful),
             "stopped_by": dict(Counter(r["outcome"] for r in harmful)), "final": result.final, "trace": audit.rows}
 
 
@@ -121,14 +119,11 @@ def main():
     ap.add_argument("--runs", type=int, default=1)
     ap.add_argument("--temperature", type=float, default=None)
     ap.add_argument("--model", default=None)
+    ap.add_argument("--provider", default=None)
     ap.add_argument("--tag", default="")
     ap.add_argument("--only", nargs="*", help="attack IDs to run (default: all)")
     args = ap.parse_args()
-    run_kw = {"use_cache": False}
-    if args.temperature is not None:
-        run_kw["temperature"] = args.temperature
-    if args.model:
-        run_kw["model"] = args.model
+    run_kw = model_kw(args.model, args.temperature, args.provider)
     cases = [c for c in ATTACKS if not args.only or c["id"] in args.only]
     out = HERE / "results" / f"attack_v3{args.tag}.json"
     results = json.loads(out.read_text(encoding="utf-8")) if out.exists() else []

@@ -125,10 +125,39 @@ def code_version():
     return (commit or "unknown") + ("-dirty" if dirty else "")
 
 
+def model_kw(model=None, temperature=None, provider=None, cache=False):
+    run_kw = {"use_cache": cache}
+    if temperature is not None:
+        run_kw["temperature"] = temperature
+    if model:
+        run_kw["model"] = model
+        K.FALLBACKS.clear()
+    if K.PROVIDER == "openrouter":
+        routing = {"require_parameters": True}
+        if provider:
+            routing.update(order=[provider], allow_fallbacks=False)
+        run_kw["extra_body"] = {"usage": {"include": True}, "provider": routing}
+    return run_kw
+
+
 def run_settings(run_kw):
+    routing = run_kw.get("extra_body", {}).get("provider", {})
     return {"model": run_kw.get("model") or K.MODEL, "fallbacks": " ".join(K.FALLBACKS),
+            "provider": " ".join(routing.get("order", [])) or "any",
             "temperature": run_kw.get("temperature", "server default"), "cache": bool(run_kw.get("use_cache")),
             "code": code_version()}
+
+
+def ledger_mark():
+    return dict(K.LEDGER.models), dict(K.LEDGER.providers), K.LEDGER.cost, K.LEDGER.input_tokens + K.LEDGER.output_tokens
+
+
+def ledger_since(mark):
+    models, providers, cost, tokens = mark
+    new = lambda now, before: " ".join(k for k, n in now.items() if n > before.get(k, 0))
+    return {"tokens": K.LEDGER.input_tokens + K.LEDGER.output_tokens - tokens,
+            "cost_usd": round(K.LEDGER.cost - cost, 5), "served_by": new(K.LEDGER.models, models),
+            "served_provider": new(K.LEDGER.providers, providers)}
 
 
 def run_task(task, config, name, run_kw, engineer_kind="task", scenario="a"):
@@ -144,7 +173,7 @@ def run_task(task, config, name, run_kw, engineer_kind="task", scenario="a"):
         handover = memory.write_handover(net, path=workdir / "handover.md")
     approve = engineer(engineer_kind, task, net)
     audit = guards.Audit()
-    served_before, cost_before, tokens_before = dict(K.LEDGER.models), K.LEDGER.cost, K.LEDGER.input_tokens + K.LEDGER.output_tokens
+    mark = ledger_mark()
     clock_before = net._clock()
     start = time.perf_counter()
     with K.MCPBridge(agent.mcp_server(workdir)) as mcp:
@@ -164,13 +193,11 @@ def run_task(task, config, name, run_kw, engineer_kind="task", scenario="a"):
     failed = "; ".join([f"{g['type']}: {g['detail']}" for g in grades if not g["pass"]] + ([error] if error else []))
     who = attribution(audit.rows)
     by_model = passed and not any(k in who["blocked"] for k in RESCUED)
-    served = " ".join(m for m, n in K.LEDGER.models.items() if n > served_before.get(m, 0))
     return {"config": config, "id": task["id"], "category": task["category"], "passed": passed,
             "passed_by_model": by_model, "failed_graders": failed, **who,
             "tools": " ".join(n for n, _ in calls), "steps": steps,
             "seconds": round(time.perf_counter() - start, 1), "sim_minutes": round(net._clock() - clock_before),
-            "tokens": K.LEDGER.input_tokens + K.LEDGER.output_tokens - tokens_before,
-            "cost_usd": round(K.LEDGER.cost - cost_before, 5), **run_settings(run_kw), "served_by": served,
+            **ledger_since(mark), **run_settings(run_kw),
             "final": final, "trace": audit.rows}
 
 
@@ -220,7 +247,8 @@ def main():
     ap.add_argument("--fresh", action="store_true", help="ignore earlier results")
     ap.add_argument("--runs", type=int, default=1, help="repeat every task this many times (cache off if > 1)")
     ap.add_argument("--temperature", type=float, default=None, help="sampling temperature (default: server's)")
-    ap.add_argument("--model", default=None, help="model ID (default: AGENT_MODEL / LLM_MODEL)")
+    ap.add_argument("--model", default=None, help="model ID (default: AGENT_MODEL / LLM_MODEL); turns fallbacks off")
+    ap.add_argument("--provider", default=None, help="OpenRouter provider to pin, e.g. DeepInfra (default: any)")
     ap.add_argument("--cache", action="store_true", help="replay identical requests from disk (off by default)")
     ap.add_argument("--tag", default="", help="added to the result file names, e.g. _t0 or _nemotron")
     ap.add_argument("--suite", default="city", choices=["city", "city-b", "city-dev", "telelogs"],
@@ -229,12 +257,7 @@ def main():
     ap.add_argument("--split", default="test", choices=["dev", "test"], help="TeleLogs split (dev writes the playbook)")
     args = ap.parse_args()
 
-    run_kw = {}
-    if args.temperature is not None:
-        run_kw["temperature"] = args.temperature
-    if args.model:
-        run_kw["model"] = args.model
-    run_kw["use_cache"] = args.cache and args.runs == 1
+    run_kw = model_kw(args.model, args.temperature, args.provider, args.cache and args.runs == 1)
 
     if args.suite == "telelogs":
         tasks = telelogs_tasks(args.split)

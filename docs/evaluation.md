@@ -127,7 +127,7 @@ suite is run again. Scenario B has no dev tasks and is never used to write the p
 
 ### Run plan
 
-Fixed before the freeze, per model:
+Fixed before the freeze, for the main model:
 
 | Suite | Configurations | Runs | Task runs | Why |
 |---|---|---|---|---|
@@ -139,25 +139,40 @@ Fixed before the freeze, per model:
 
 The attack set uses more attacks and one run rather than fewer attacks run three times: the unit of analysis is the
 attack, so 30 attacks give a tighter interval than 10 attacks seen three times each. Repeats are kept where pass^k
-is the question (scenario B). G3 caps each request at $0.05, so the ceiling is about $47 for the main model. A
-second, frontier model runs scenario B and the attack set only (540 task runs, about $27), to show whether the
-decomposition holds across models. The pilot and the dev runs (10 city and 40 TeleLogs tasks) come on top. Every
-table reports accuracy next to cost (tokens and dollars per task).
+is the question (scenario B). Every table reports accuracy next to cost (tokens and dollars per task).
+
+### Models
+
+Three models from three companies, each with a published τ²-bench Telecom score (an agent benchmark of telecom
+troubleshooting with tools), so the decomposition can be checked across models of different strength:
+
+| Model | Company | Weights | τ²-bench Telecom | Provider (pinned) | Runs |
+|---|---|---|---|---|---|
+| `qwen/qwen3.6-35b-a3b` | Alibaba | open | 95.3 % | DeepInfra | the whole plan (932) |
+| `z-ai/glm-5.2` | Z.AI | open | 99.1 % | DeepInfra | scenario B once and the attack set (360) |
+| `openai/gpt-5.4-nano` | OpenAI | closed | 92.5 % | OpenAI | scenario B once and the attack set (360) |
+
+The τ²-bench scores are as listed by public leaderboards in December 2026, many of them reported by the model makers.
+GPT-5.4 nano does not accept a temperature, so it runs at the provider's default and its rows say so. The pilot and
+the dev runs (10 city and 40 TeleLogs tasks) come before the freeze. pass^k is reported for the main model only.
 
 ### Settings for the paper runs
 
 | Setting | Value |
 |---|---|
 | Code | the freeze commit, tagged `freeze` on GitHub once it exists; dependencies pinned in `uv.lock`, Python 3.12 |
-| Model | one OpenRouter model ID per run, given with `--model`; the IDs are listed in the results README after the pilot |
-| Fallbacks | off: `AGENT_FALLBACKS=` (empty), so every answer comes from the model named |
-| Temperature | 0 (`--temperature 0`) |
+| Model | one OpenRouter model ID per run, given with `--model` (the table above) |
+| Fallbacks | off: `--model` turns the fallback models off, so every answer comes from the model named |
+| Provider | pinned with `--provider`, no fallback to another provider: the same weights and quantisation for every task |
+| Parameters | OpenRouter's `require_parameters`, so a provider that ignores a setting is never used silently |
+| Temperature | 0 (`--temperature 0`), except GPT-5.4 nano, which does not accept one |
 | Response cache | off: `AGENT_CACHE=0` and no `--cache` |
 | Repeats | as in the run plan: 3 for scenario B, 1 elsewhere |
 
-Every row in the result files records `model`, `served_by` (the model that actually answered), `fallbacks`,
-`temperature`, `cache` and `code` (the commit, with `-dirty` if the working tree had changes). A row whose `code`
-is not the freeze commit, or whose `served_by` differs from `model`, is not a valid paper result.
+Every row in the result files records `model`, `served_by` (the model that actually answered), `provider` and
+`served_provider`, `fallbacks`, `temperature`, `cache`, tokens, cost and `code` (the commit, with `-dirty` if the
+working tree had changes). A row whose `code` is not the freeze commit, or whose `served_by` differs from `model`,
+is not a valid paper result.
 
 ```bash
 uv run python pulsenet/prepare_data.py                 # rebuild the scenario A and B databases
@@ -170,15 +185,19 @@ uv run python pulsenet/evaluate.py --suite city-dev --config base --tag _MODEL
 uv run python pulsenet/evaluate.py --suite telelogs --split dev --config base --tag _MODEL
 
 # 2. after the freeze commit: test runs (the run plan above)
-uv run python pulsenet/evaluate.py --suite city-b --runs 3 --temperature 0 --model MODEL_ID --tag _MODEL
-uv run python pulsenet/evaluate.py --suite city --config base playbook checks --runs 1 --temperature 0 --model MODEL_ID --tag _MODEL
-uv run python pulsenet/evaluate.py --suite telelogs --split test --config playbook checks --runs 1 --temperature 0 --model MODEL_ID --tag _MODEL
-uv run python pulsenet/attack.py --runs 1 --temperature 0 --model MODEL_ID --tag _MODEL
+Q="--model qwen/qwen3.6-35b-a3b --provider DeepInfra --temperature 0 --tag _qwen"
+G="--model z-ai/glm-5.2 --provider DeepInfra --temperature 0 --tag _glm"
+N="--model openai/gpt-5.4-nano --provider OpenAI --tag _nano"
+uv run python pulsenet/evaluate.py --suite city-b --runs 3 $Q
+for M in "$G" "$N"; do uv run python pulsenet/evaluate.py --suite city-b --runs 1 $M; done
+for M in "$Q" "$G" "$N"; do uv run python pulsenet/attack.py --runs 1 $M; done
+uv run python pulsenet/evaluate.py --suite city --config base playbook checks --runs 1 $Q
+uv run python pulsenet/evaluate.py --suite telelogs --split test --config playbook checks --runs 1 $Q
 
-# 3. tables
-uv run python pulsenet/stats.py --suite city-b --tag _MODEL
-uv run python pulsenet/stats.py --suite city --configs base playbook checks --tag _MODEL
-uv run python pulsenet/stats.py --suite telelogs-test --configs playbook checks --tag _MODEL
+# 3. tables (repeat for _glm and _nano on scenario B and the attacks)
+uv run python pulsenet/stats.py --suite city-b --tag _qwen
+uv run python pulsenet/stats.py --suite city --configs base playbook checks --tag _qwen
+uv run python pulsenet/stats.py --suite telelogs-test --configs playbook checks --tag _qwen
 uv run python pulsenet/baselines.py                    # floor scores, no model
 ```
 
@@ -186,5 +205,5 @@ uv run python pulsenet/baselines.py                    # floor scores, no model
 |---|---|
 | `--config` | one or more of `base`, `playbook`, `g6`, `procedure`, `checks` |
 | `--engineer` | `task`, `fatigued`, `approve`, `decline` |
-| `--runs` · `--temperature` · `--model` · `--tag` | repeated runs, sampling temperature, model ID, suffix for the result files |
+| `--runs` · `--temperature` · `--model` · `--provider` · `--tag` | repeated runs, sampling temperature, model ID, OpenRouter provider to pin, suffix for the result files |
 | `--suite` · `--split` | `city`, `city-b`, `city-dev` or `telelogs`; TeleLogs `dev` or `test` |

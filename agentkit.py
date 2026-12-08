@@ -117,12 +117,15 @@ class Ledger:
     cost: float = 0.0
     cache_hits: int = 0
     models: dict = field(default_factory=dict)
+    providers: dict = field(default_factory=dict)
 
-    def add(self, usage: Any, cached: bool = False, model: str | None = None) -> None:
+    def add(self, usage: Any, cached: bool = False, model: str | None = None, provider: str | None = None) -> None:
         self.calls += 1
         self.cache_hits += cached
         if model:
             self.models[model] = self.models.get(model, 0) + 1
+        if provider:
+            self.providers[provider] = self.providers.get(provider, 0) + 1
         if usage is None:
             return
         u = usage if isinstance(usage, dict) else usage.model_dump()
@@ -192,7 +195,7 @@ def chat(messages: list[dict], model: str | None = None, tools: list | None = No
     data, hit = cached_call("chat", payload, lambda: client(provider).chat.completions.create(**req, extra_body=extra or None),
                             use_cache)
     resp = rebuild(ChatCompletion, data)
-    LEDGER.add(resp.usage, cached=hit, model=resp.model)
+    LEDGER.add(resp.usage, cached=hit, model=resp.model, provider=getattr(resp, "provider", None))
     return resp
 
 
