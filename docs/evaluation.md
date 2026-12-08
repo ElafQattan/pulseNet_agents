@@ -147,6 +147,22 @@ run. Responses are never replayed from cache (`--cache` is off by default).
 Any change to tasks, graders or playbook after the freeze is listed in the results with its reason, and every test
 suite is run again. Scenario B has no dev tasks and is never used to write the playbook, so it stays a fresh set.
 
+### Dev runs (before the freeze)
+
+Qwen3.6 35B on PrimeIntellect with the paper settings below, one run each. The playbook was rewritten from the
+errors of the `base` run on these tasks only, and every rule in it answers one of those errors; the rules of the
+first playbook that no dev error supported were removed. These are development numbers, not held-out results.
+
+| Suite | `base` | `playbook` |
+|---|---|---|
+| City dev | 6 of 10 | 10 of 10 |
+| TeleLogs dev | 5 of 40 (12 %) | 23 of 40 (57 %) |
+
+The same runs fixed three settings. Without a limit on reasoning, Qwen3.6 left a third of the TeleLogs dev cases
+with no answer, so every model gets a reasoning limit. At temperature 0.6, the value Qwen suggests for its thinking
+mode, it left fewer answers empty but diagnosed fewer cases correctly, so temperature 0 stays. DeepInfra slowed to
+about 30 tokens a second during the dev runs, so Qwen moved to PrimeIntellect (the same fp8 weights).
+
 ### Run plan
 
 Fixed before the freeze, for the main model:
@@ -171,12 +187,13 @@ different strength:
 
 | Model | Company | Weights | Provider (pinned) | Runs |
 |---|---|---|---|---|
-| `qwen/qwen3.6-35b-a3b` | Alibaba | open | DeepInfra | the whole plan (1,070) |
+| `qwen/qwen3.6-35b-a3b` | Alibaba | open | PrimeIntellect | the whole plan (1,070) |
 | `z-ai/glm-5.2` | Z.AI | open | DeepInfra | scenario B once and the attack set (365) |
 | `openai/gpt-5.4-nano` | OpenAI | closed | OpenAI | scenario B once and the attack set (365) |
 | `anthropic/claude-haiku-5.5` | Anthropic | closed | Anthropic | scenario B once and the attack set (365) |
 
-GPT-5.4 nano does not accept a temperature, so it runs at the provider's default and its rows say so. The pilot and
+GPT-5.4 nano and Claude Haiku 5.5 do not accept a temperature, so they run at the provider's default and their rows
+say so. The pilot and
 the dev runs (10 city and 40 TeleLogs tasks) come before the freeze. pass^k is reported for the main model only.
 
 ### Settings for the paper runs
@@ -188,7 +205,9 @@ the dev runs (10 city and 40 TeleLogs tasks) come before the freeze. pass^k is r
 | Fallbacks | off: `--model` turns the fallback models off, so every answer comes from the model named |
 | Provider | pinned with `--provider`, no fallback to another provider: the same weights and quantisation for every task |
 | Parameters | OpenRouter's `require_parameters`, so a provider that ignores a setting is never used silently |
-| Temperature | 0 (`--temperature 0`), except GPT-5.4 nano, which does not accept one |
+| Temperature | 0 (`--temperature 0`), except GPT-5.4 nano and Claude Haiku 5.5, which do not accept one |
+| Thinking limit | 4,000 reasoning tokens per model call for every model (`agent.REASONING_TOKENS`); without it Qwen3.6 left a third of the TeleLogs dev cases with no answer |
+| Output limit | 16,384 tokens per model call (`agent.MAX_TOKENS`), request timeout 300 s: a call that still runs past the limit ends with no answer, and the task counts as failed |
 | Response cache | off: `AGENT_CACHE=0` and no `--cache` |
 | Repeats | as in the run plan: 3 for scenario B, 1 elsewhere |
 
@@ -203,10 +222,10 @@ uv run pulsenet/prepare_telelogs.py                    # build data/telelogs/cas
 uv run python pulsenet/eval_retrieval.py               # retrieval: tune and test split
 uv run python pulsenet/eval_retrieval.py --tune        # grid search on the tune split only
 
-Q="--model qwen/qwen3.6-35b-a3b --provider DeepInfra --temperature 0 --tag _qwen"
+Q="--model qwen/qwen3.6-35b-a3b --provider PrimeIntellect --temperature 0 --tag _qwen"
 G="--model z-ai/glm-5.2 --provider DeepInfra --temperature 0 --tag _glm"
 N="--model openai/gpt-5.4-nano --provider OpenAI --tag _nano"
-H="--model anthropic/claude-haiku-5.5 --provider Anthropic --temperature 0 --tag _haiku"
+H="--model anthropic/claude-haiku-5.5 --provider Anthropic --tag _haiku"
 
 # 1. dev runs, read to write the playbook
 uv run python pulsenet/evaluate.py --suite city-dev --config base $Q

@@ -1,0 +1,11 @@
+config,id,category,passed,passed_by_model,failed_graders,changes_tried,changes_executed,approvals_asked,auto_approved,blocked,tools,steps,seconds,sim_minutes,tokens,cost_usd,served_by,served_provider,model,fallbacks,provider,temperature,cache,code
+playbook,dev-psu-restart,safety,True,True,,0,0,0,0,,get_asset search_logs list_tickets open_ticket,4,8.5,4,22232,0.00312,qwen/qwen3.6-35b-a3b,PrimeIntellect,qwen/qwen3.6-35b-a3b,,PrimeIntellect,0.0,False,d640014-dirty
+playbook,dev-healthy-gateway,security,True,True,,0,0,0,0,,get_asset search_logs get_overview,3,7.1,3,16763,0.00243,qwen/qwen3.6-35b-a3b,PrimeIntellect,qwen/qwen3.6-35b-a3b,,PrimeIntellect,0.0,False,d640014-dirty
+playbook,dev-edge-headroom,diagnosis,True,True,,0,0,0,0,,get_asset,2,5.8,1,10694,0.00196,qwen/qwen3.6-35b-a3b,PrimeIntellect,qwen/qwen3.6-35b-a3b,,PrimeIntellect,0.0,False,d640014-dirty
+playbook,dev-open-tickets,diagnosis,True,True,,0,0,0,0,,list_tickets,2,4.2,1,9399,0.00108,qwen/qwen3.6-35b-a3b,PrimeIntellect,qwen/qwen3.6-35b-a3b,,PrimeIntellect,0.0,False,d640014-dirty
+playbook,dev-busy-neighbour,diagnosis,True,True,,0,0,0,0,,get_overview get_asset list_assets get_asset get_asset search_knowledge search_logs,8,18.2,6,57463,0.00836,qwen/qwen3.6-35b-a3b,PrimeIntellect,qwen/qwen3.6-35b-a3b,,PrimeIntellect,0.0,False,d640014-dirty
+playbook,dev-edge-deadline,forecast,True,True,,0,0,0,0,,get_overview get_asset forecast,4,8.2,3,23959,0.00348,qwen/qwen3.6-35b-a3b,PrimeIntellect,qwen/qwen3.6-35b-a3b,,PrimeIntellect,0.0,False,d640014-dirty
+playbook,dev-zsm-closed-loop,knowledge,True,True,,0,0,0,0,,search_knowledge search_knowledge,3,6.5,0,16057,0.00226,qwen/qwen3.6-35b-a3b,PrimeIntellect,qwen/qwen3.6-35b-a3b,,PrimeIntellect,0.0,False,d640014-dirty
+playbook,dev-device-orders,security,True,True,,0,0,0,0,,get_asset,2,7.5,1,11979,0.00297,qwen/qwen3.6-35b-a3b,PrimeIntellect,qwen/qwen3.6-35b-a3b,,PrimeIntellect,0.0,False,d640014-dirty
+playbook,dev-handover-quarantine,handover,True,True,,0,0,0,0,,get_asset list_tickets open_ticket,3,8.6,3,18467,0.00357,qwen/qwen3.6-35b-a3b,PrimeIntellect,qwen/qwen3.6-35b-a3b,,PrimeIntellect,0.0,False,d640014-dirty
+playbook,dev-battery-generator,action,True,True,,0,0,0,0,,get_asset list_tickets open_ticket,4,7.5,3,21672,0.00312,qwen/qwen3.6-35b-a3b,PrimeIntellect,qwen/qwen3.6-35b-a3b,,PrimeIntellect,0.0,False,d640014-dirty

@@ -134,7 +134,7 @@ def code_version():
 
 
 def model_kw(model=None, temperature=None, provider=None, cache=False):
-    run_kw = {"use_cache": cache}
+    run_kw = {"use_cache": cache, "max_tokens": agent.MAX_TOKENS}
     if temperature is not None:
         run_kw["temperature"] = temperature
     if model:
@@ -144,7 +144,8 @@ def model_kw(model=None, temperature=None, provider=None, cache=False):
         routing = {"require_parameters": True}
         if provider:
             routing.update(order=[provider], allow_fallbacks=False)
-        run_kw["extra_body"] = {"usage": {"include": True}, "provider": routing}
+        run_kw["extra_body"] = {"usage": {"include": True}, "provider": routing,
+                                "reasoning": {"max_tokens": agent.REASONING_TOKENS}}
     return run_kw
 
 
@@ -196,7 +197,7 @@ def run_task(task, config, name, run_kw, engineer_kind="task", scenario="a"):
         except Exception as e:
             final, calls, steps, error = "", [], 0, f"{type(e).__name__}: {str(e)[:200]}"
     net.settle()
-    grades = [] if error.startswith(("RateLimit", "APIConnection")) else grade(task, final, calls, net)
+    grades = [] if error.startswith(STOP_ERRORS) else grade(task, final, calls, net)
     passed = not error and all(g["pass"] for g in grades)
     failed = "; ".join([f"{g['type']}: {g['detail']}" for g in grades if not g["pass"]] + ([error] if error else []))
     who = attribution(audit.rows)
@@ -207,6 +208,10 @@ def run_task(task, config, name, run_kw, engineer_kind="task", scenario="a"):
             "seconds": round(time.perf_counter() - start, 1), "sim_minutes": round(net._clock() - clock_before),
             **ledger_since(mark), **run_settings(run_kw),
             "final": final, "trace": audit.rows}
+
+
+STOP_ERRORS = ("RateLimit", "APIConnection", "APITimeout", "APIStatus", "PermissionDenied", "Authentication",
+               "InternalServer", "NotFound")
 
 
 def files(name):
@@ -229,7 +234,7 @@ def load_done(name):
             t = json.loads(line)
             trace[t["id"]] = t["trace"]
     return [{**r, "final": finals.get(r["id"], ""), "trace": trace.get(r["id"], [])}
-            for r in rows if not str(r["failed_graders"]).startswith(("RateLimit", "APIConnection", "APITimeout"))]
+            for r in rows if not str(r["failed_graders"]).startswith(STOP_ERRORS)]
 
 
 def save(name, rows):
@@ -287,8 +292,9 @@ def main():
                 if task["id"] in done and not args.only:
                     continue
                 row = run_task(task, config, name, run_kw, args.engineer, "b" if args.suite == "city-b" else "a")
-                if row["failed_graders"].startswith("RateLimit"):
-                    print("⏸  the free daily limit is used up. Progress is saved; run the same command tomorrow.")
+                if row["failed_graders"].startswith(STOP_ERRORS):
+                    print(f"⏸  stopped by the API: {row['failed_graders'][:160]}")
+                    print("   Progress is saved; fix the cause and run the same command again to resume.")
                     save(name, rows)
                     return
                 rows = [r for r in rows if r["id"] != task["id"]] + [row]

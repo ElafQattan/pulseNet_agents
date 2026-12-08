@@ -93,7 +93,7 @@ def client(provider: str | None = None, **kw):
     provider = provider or PROVIDER
     p = PROVIDERS[provider]
     return OpenAI(base_url=p["base_url"], api_key=api_key(provider), default_headers=headers(provider),
-                  max_retries=kw.pop("max_retries", 4), timeout=kw.pop("timeout", 120), **kw)
+                  max_retries=kw.pop("max_retries", 4), timeout=kw.pop("timeout", 300), **kw)
 
 
 def anthropic_client(provider: str | None = None, **kw):

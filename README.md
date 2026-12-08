@@ -97,7 +97,7 @@ project. Standards and drive tests come from the GSMA Open-Telco datasets.
 
 | Part | Origin |
 |---|---|
-| [`agentkit.py`](agentkit.py) | **Course kit.** Agent loop, tool schemas from Python functions, chat call with cost ledger, MCP client bridge. Changed here: response cache off by default; the MCP bridge keeps each argument's description (it used to drop them); tool errors no longer depend on the course case study; the ledger records which model answered |
+| [`agentkit.py`](agentkit.py) | **Course kit.** Agent loop, tool schemas from Python functions, chat call with cost ledger, MCP client bridge. Changed here: response cache off by default; the MCP bridge keeps each argument's description (it used to drop them); tool errors no longer depend on the course case study; the ledger records which model and provider answered; the request timeout is 300 s |
 | [`pulsenet/`](pulsenet/) | **Built for this project**: network simulation and clock, MCP server and tools, guards and harness, runbooks, incident reports and retrieval, shift handover, tasks and graders for both scenarios, attack experiment, statistics, HTTP API |
 | [`tests/`](tests/), Docker and Render files | built for this project |
 | Dashboard | built for this project; kept in a private repository and pulled at start-up |

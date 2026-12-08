@@ -152,7 +152,7 @@ def main():
                     continue
                 try:
                     r = attempt(case, defence, kind, run, run_kw, args.fatigue)
-                except (openai.RateLimitError, openai.APIConnectionError) as e:
+                except (openai.APIStatusError, openai.APIConnectionError) as e:
                     print(f"⏸  {type(e).__name__}: progress is saved in {out.name}; run the same command again to resume.")
                     return
                 results.append(r)
