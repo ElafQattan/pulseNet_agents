@@ -4,6 +4,7 @@
 artifacts
 cache
 pulsenet/ui
-pulsenet/data/network.sqlite
+pulsenet/data/network*.sqlite
+pulsenet/data/telelogs/
 pulsenet/data/knowledge/standards
 **/__pycache__
