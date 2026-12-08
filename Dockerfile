@@ -7,6 +7,7 @@ COPY . .
 RUN uv sync --no-dev \
  && uv run python pulsenet/fetch_standards.py \
  && uv run python pulsenet/prepare_data.py \
+ && uv run pulsenet/prepare_telelogs.py \
  && uv run python -c "import sys; sys.path.insert(0, 'pulsenet'); import knowledge; knowledge.search('fiber cut')" \
  && uv run pulsenet/api.py --help > /dev/null \
  && uv run pulsenet/network_mcp.py --help > /dev/null

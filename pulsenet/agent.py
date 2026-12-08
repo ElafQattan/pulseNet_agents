@@ -105,13 +105,18 @@ def missing_step(prompt, final, calls, audit):
     return None
 
 
-def run_checked(prompt, net, mcp, system=SPEC, approve=guards.approve_in_terminal, audit=None, history=None, **kw):
+def conversation(session, prompt, net):
+    return session.new_request(prompt) if session else guards.Session(prompt, net)
+
+
+def run_checked(prompt, net, mcp, system=SPEC, approve=guards.approve_in_terminal, audit=None, history=None,
+                session=None, consistency=True, nudges=True, **kw):
     audit = audit or guards.Audit(OUT / "audit.jsonl")
-    session = guards.Session(prompt, net)
+    session = (session or guards.Session(prompt, net)) if consistency else None
     result = run(prompt, net, mcp, system=system, approve=approve, audit=audit, session=session, history=history,
                  **kw)
     calls, steps, finals = list(result.tool_calls), result.steps, [result.final]
-    for _ in range(MAX_NUDGES):
+    for _ in range(MAX_NUDGES if nudges else 0):
         nudge = result.stopped == "done" and missing_step(prompt, "\n\n".join(f for f in finals if f), calls, audit)
         if not nudge:
             break
@@ -147,13 +152,14 @@ def main():
     net = Network(workdir, reset=not handover)
     with K.MCPBridge(mcp_server(workdir)) as mcp:
         if args.cmd == "ask":
-            result = run(args.question, net, mcp)
+            result = run(args.question, net, mcp, session=guards.Session(args.question, net))
             print("\n" + (result.final or f"(stopped: {result.stopped})"))
             return
         print("PulseNet chat. Empty line to quit." + (" (handover from the last session loaded)" if handover else ""))
-        history = []
+        history, session = [], None
         while (msg := read_line("\n👷 ")):
-            result = run(msg, net, mcp, history=compact(history), handover=handover)
+            session = conversation(session, msg, net)
+            result = run(msg, net, mcp, history=compact(history), handover=handover, session=session)
             print("\n🤖", result.final or f"(stopped: {result.stopped})")
             history = result.state[1:]
             memory.write_handover(net)

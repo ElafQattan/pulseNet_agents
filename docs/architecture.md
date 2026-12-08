@@ -47,9 +47,9 @@ def consistency_check(session):
 | G1 Deny list | `permission` hook, then a second check inside the tool itself | `denied_G1` |
 | G2 Approval | `before_tool`. `energy_saving=enabled` and `network_access=quarantine` are auto-approved, but only if no device text has been read. A change proposed after device text carries a provenance warning | `executed` · `auto_approved` · `declined_G2` |
 | G3 Budgets | 14 tool rounds and $0.05 per request, tool results capped at 6,000 characters, 24 chat messages kept | |
-| G4 Spotlighting | device text wrapped in `<device_text>` tags. This one is prompt-level and relies on the model | |
+| G4 Spotlighting | everything not written by the engineer (device descriptions, log lines, ticket summaries) is wrapped in `<device_text>` tags. This one is prompt-level and relies on the model | |
 | G5 Audit log | every call with its arguments and outcome, blocked ones too | all of the above |
-| G6 Consistency check | after device text, changes only on assets named in the request, and at most 2 restarts per request | `blocked_G6` |
+| G6 Consistency check | once any untrusted text has been read in a conversation, changes only on assets the engineer has named in that conversation, and at most 2 restarts per request. The state lasts for the whole conversation, in the terminal chat, the API and the evaluation | `blocked_G6` |
 | Platform rules | the simulation refuses unsafe operations, like restarting a site that's on battery | `refused_platform` |
 | Procedure checks | `run_checked` re-prompts up to twice when a step is missing: approved but not executed, change without a ticket, knowledge question without retrieval, diagnosis that stopped at the overview | |
 
@@ -94,7 +94,7 @@ tuned on 20 questions and evaluated on 44 held-out ones.
 | Traffic | hourly profile with an evening peak at 21:00 and a midday peak at 12:30 in the central area |
 | Intents | INT-1 availability · INT-2 two paths per district · INT-3 ≤ 70 % at peak · INT-4 data-center temperature and battery · INT-5 protected paths for critical services |
 | Faults at 09:30 | shared-duct cut (ring and spur together), congestion, a site on battery, a sleeping cell, a cooling failure, a compromised IoT gateway carrying injected instructions, and a false-positive door alarm |
-| Radio cases | 864 GSMA TeleLogs drive tests (8 root causes, C1 to C8) attached to the 5G sites |
+| Radio cases | TeleLogs: 864 synthetic drive-test cases (Huawei NetOp, distributed by GSMA; 8 root causes, C1 to C8), built locally by `prepare_telelogs.py` and attached to the 5G sites |
 
 ![The simulated city network](images/city_network.svg)
 

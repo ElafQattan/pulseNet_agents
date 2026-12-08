@@ -114,8 +114,10 @@ class Job:
     def run(self):
         K.print_event = self.on_event
         try:
+            session = state["session"] = agent.conversation(state.get("session"), self.message, state["net"])
             runner = agent.run_checked if CHECKS else agent.run
             result = runner(self.message, state["net"], state["mcp"], history=agent.compact(state["history"]),
+                            session=session,
                             approve=self.approve, audit=self.audit, model=MODEL,
                             system=live_spec() + "\n\n" + CHAT_STYLE)
             self.final = result.final or f"(stopped: {result.stopped})"
@@ -304,7 +306,7 @@ def reset():
         raise HTTPException(409, "PulseNet is still working on a request")
     try:
         state["net"] = Network(state["workdir"], reset=True, start=real_now())
-        state["history"], state["radio"] = [], None
+        state["history"], state["radio"], state["session"] = [], None, None
         memory.clear()
     finally:
         one_at_a_time.release()

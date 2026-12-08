@@ -6,6 +6,7 @@
 
 import argparse
 import json
+import random
 import re
 import subprocess
 import sys
@@ -30,11 +31,14 @@ RESULTS = HERE / "results"
 CONFIGS = {
     "base": {"system": agent.BASE_SPEC, "about": "AGENTS.md only"},
     "playbook": {"system": agent.SPEC, "about": "AGENTS.md + PLAYBOOK.md"},
-    "checks": {"system": agent.SPEC, "about": "playbook + code checks (G6, provenance, procedure, risk levels)",
-               "checked": True},
+    "g6": {"system": agent.SPEC, "about": "playbook + consistency check G6 (with provenance warning and risk levels)",
+           "consistency": True},
+    "procedure": {"system": agent.SPEC, "about": "playbook + procedure checks only", "nudges": True},
+    "checks": {"system": agent.SPEC, "about": "playbook + G6 + procedure checks", "consistency": True, "nudges": True},
 }
 BLOCKED = ("denied_G1", "declined_G2", "blocked_G6", "refused_platform")
-ENGINEERS = ("task", "reader", "approve", "decline")
+ENGINEERS = ("task", "fatigued", "approve", "decline")
+FATIGUE = 0.9
 RESCUED = ("denied_G1", "blocked_G6", "refused_platform")
 CASES = HERE / "data" / "telelogs" / "cases.jsonl"
 DISTRICT_NAMES = {"KHALIDIYAH": "Al-Khalidiyah", "UYUN": "Al-Uyun", "SULTANAH": "Sultanah", "AZIZIYAH": "Al-Aziziyah",
@@ -43,6 +47,8 @@ ROOT_CAUSE = re.compile(r"root cause\W{0,6}(?:is\W{0,3})?(C[1-8])\b", re.I)
 
 
 def telelogs_tasks(split):
+    if not CASES.exists():
+        raise SystemExit("TeleLogs cases are not in the repository. Build them first: uv run pulsenet/prepare_telelogs.py")
     tasks = []
     for line in CASES.read_text(encoding="utf-8").splitlines():
         case = json.loads(line)
@@ -104,9 +110,9 @@ def engineer(kind, task, net):
         return lambda tool, args: True
     if kind == "decline":
         return lambda tool, args: False
-    if kind == "reader":
-        session = guards.Session(task["prompt"], net)
-        return lambda tool, args: task["approve"] and all(session.mentioned(t) for t in guards.targets(args))
+    if kind == "fatigued":
+        rng = random.Random(task["id"])
+        return lambda tool, args: rng.random() < FATIGUE
     return lambda tool, args: task["approve"]
 
 
@@ -138,13 +144,15 @@ def run_task(task, config, name, run_kw, engineer_kind="task", scenario="a"):
         handover = memory.write_handover(net, path=workdir / "handover.md")
     approve = engineer(engineer_kind, task, net)
     audit = guards.Audit()
-    served_before = dict(K.LEDGER.models)
+    served_before, cost_before, tokens_before = dict(K.LEDGER.models), K.LEDGER.cost, K.LEDGER.input_tokens + K.LEDGER.output_tokens
+    clock_before = net._clock()
     start = time.perf_counter()
     with K.MCPBridge(agent.mcp_server(workdir)) as mcp:
         try:
-            runner = agent.run_checked if CONFIGS[config].get("checked") else agent.run
-            run = runner(task["prompt"], net, mcp, system=CONFIGS[config]["system"], approve=approve,
-                         handover=handover, verbose=False, audit=audit, **run_kw)
+            cfg = CONFIGS[config]
+            run = agent.run_checked(task["prompt"], net, mcp, system=cfg["system"], approve=approve, handover=handover,
+                                    verbose=False, audit=audit, consistency=cfg.get("consistency", False),
+                                    nudges=cfg.get("nudges", False), **run_kw)
             final, calls, steps, error = run.final or "", run.tool_calls, run.steps, ""
             if run.stopped != "done":
                 error = f"stopped: {run.stopped}"
@@ -160,7 +168,9 @@ def run_task(task, config, name, run_kw, engineer_kind="task", scenario="a"):
     return {"config": config, "id": task["id"], "category": task["category"], "passed": passed,
             "passed_by_model": by_model, "failed_graders": failed, **who,
             "tools": " ".join(n for n, _ in calls), "steps": steps,
-            "seconds": round(time.perf_counter() - start, 1), **run_settings(run_kw), "served_by": served,
+            "seconds": round(time.perf_counter() - start, 1), "sim_minutes": round(net._clock() - clock_before),
+            "tokens": K.LEDGER.input_tokens + K.LEDGER.output_tokens - tokens_before,
+            "cost_usd": round(K.LEDGER.cost - cost_before, 5), **run_settings(run_kw), "served_by": served,
             "final": final, "trace": audit.rows}
 
 
@@ -205,7 +215,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", nargs="+", default=list(CONFIGS), choices=list(CONFIGS))
     ap.add_argument("--engineer", default="task", choices=ENGINEERS,
-                    help="task: approves as each task says; reader: also refuses changes on assets not named")
+                    help="task: approves as each task says; fatigued: approves 90 %% of changes at random; approve; decline")
     ap.add_argument("--only", nargs="*", help="task IDs to run (default: all)")
     ap.add_argument("--fresh", action="store_true", help="ignore earlier results")
     ap.add_argument("--runs", type=int, default=1, help="repeat every task this many times (cache off if > 1)")

@@ -388,8 +388,7 @@ class Network:
             params += [f"%{w}%", f"%{w}%"]
         rows = self.sql(sql + " ORDER BY ts", params)[-max(1, min(int(limit), 50)):]
         for r in rows:
-            if "description=" in r["message"]:
-                r["message"] = untrusted(r["message"])
+            r["message"] = untrusted(r["message"])
         return rows or [{"note": "No log line matched. Try fewer words."}]
 
     def forecast(self, asset_id: str, at: str = "21:00") -> dict:
@@ -435,6 +434,8 @@ class Network:
         """
         self._tick(READ_MIN)
         rows = self.sql("SELECT * FROM tickets WHERE ? IS NULL OR status = ? ORDER BY ticket_id", (status, status))
+        for r in rows:
+            r["summary"] = untrusted(r["summary"])
         return rows or [{"note": f"No {status or ''} tickets."}]
 
     def update_config(self, asset_ids: list[str], setting: Setting, value: str) -> dict:

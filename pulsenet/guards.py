@@ -48,11 +48,20 @@ def needs_approval(approve, session=None, audit=None):
 
 class Session:
     def __init__(self, request, net):
-        self.request, self.net = request, net
+        self.requests, self.net = [request], net
         self.read_device_text = False
         self.restarts = 0
         rows = {r["key"]: json.loads(r["value"]) for r in net.sql("SELECT key, value FROM meta")}
         self.district_names = rows.get("districts", {})
+
+    @property
+    def request(self):
+        return "\n".join(self.requests)
+
+    def new_request(self, request):
+        self.requests.append(request)
+        self.restarts = 0
+        return self
 
     def mentioned(self, asset_id):
         if asset_id.upper() in self.request.upper():

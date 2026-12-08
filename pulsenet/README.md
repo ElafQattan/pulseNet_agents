@@ -16,16 +16,16 @@ This folder holds the whole agent: what each file does, the full tool list, the 
 | [`knowledge.py`](knowledge.py) | RAG: BM25, embeddings (`potion-base-32M`) and hybrid search with weighted reciprocal rank fusion |
 | [`fetch_standards.py`](fetch_standards.py) | downloads 6 ITU-T / ETSI standards from the GSMA datasets on Hugging Face and cleans the text |
 | [`prepare_data.py`](prepare_data.py) | builds `data/network.sqlite` from `network.json` and `logs.txt`, and `network_b.sqlite` from the scenario B files |
-| [`prepare_telelogs.py`](prepare_telelogs.py) | builds `data/telelogs/cases.jsonl` from GSMA TeleLogs (dev / test / spare split) |
+| [`prepare_telelogs.py`](prepare_telelogs.py) | downloads TeleLogs from GSMA and builds `data/telelogs/cases.jsonl` (dev / test / spare split, seed 7). The cases are not stored in the repository: their authors ask that the dataset not be redistributed |
 | [`api.py`](api.py) | HTTP API (FastAPI) with API keys, approvals and traces; serves the dashboard in the hosted demo |
 | [`evaluate.py`](evaluate.py) | runs a suite under the configurations `base`, `playbook`, `checks` and grades every task |
 | [`tasks.jsonl`](tasks.jsonl) · [`tasks_dev.jsonl`](tasks_dev.jsonl) · [`tasks_b.jsonl`](tasks_b.jsonl) | 24 city test tasks · 10 city dev tasks (used only to write the playbook) · 18 held-out tasks on scenario B |
 | [`eval_retrieval.py`](eval_retrieval.py) · `data/retrieval_questions.jsonl` | the 64-question retrieval test (tune / test split), with no model involved |
 | [`baselines.py`](baselines.py) | floor scores of agents that never act (silent, refuse everything), per suite |
 | [`stats.py`](stats.py) | paper tables from the result files: pass rates, Wilson intervals, McNemar, change outcomes, failures |
-| [`attack.py`](attack.py) | the prompt-injection experiment: undefended, then `playbook` and `checks` with three kinds of engineer |
+| [`attack.py`](attack.py) · [`attacks.jsonl`](attacks.jsonl) | the injection experiment: 10 attacks under nine conditions (defences × engineer), reporting who stopped each harmful call |
 | [`plot_results.py`](plot_results.py) | draws the charts in `docs/images/` |
-| `data/` | `network.json` (76 assets in nine districts on two rings plus King Abdullah Road, with the central area inside the First Ring Road as the most sensitive, intents, traffic profile), `logs.txt` (the morning timeline), `network_b.json` · `logs_b.txt` (scenario B), `knowledge/` (13 general runbooks, 8 incident reports; the standards are downloaded), `telelogs/` (864 GSMA cases) |
+| `data/` | `network.json` (76 assets in nine districts on two rings plus King Abdullah Road, with the central area inside the First Ring Road as the most sensitive, intents, traffic profile), `logs.txt` (the morning timeline), `network_b.json` · `logs_b.txt` (scenario B), `knowledge/` (13 general runbooks, 8 incident reports; the standards are downloaded), `telelogs/` (built locally, not in the repository) |
 | `results/` | evaluation, retrieval and attack outputs, described in [results/README.md](results/README.md) |
 
 ## The scenario
@@ -100,9 +100,9 @@ Intents still violated: INT-1 by SITE-AZIZIYAH-02, SITE-UYUN-03; INT-3 by EDGE-D
 | Guard | Where | Rule |
 |---|---|---|
 | Deny list | `guards.permission` + the tool itself | assets starting with `CORE-`, `IGW-`, `RAIL-`, `TRAFFIC-`, `EMERGENCY-`, `CROWD-` can never be changed |
-| Approval | `guards.needs_approval` (`before_tool` hook) | every change asks the engineer; a `no` goes back to the model as an error message. Two low-risk changes (energy saving on, quarantine) skip approval unless the agent has read device text |
+| Approval | `guards.needs_approval` (`before_tool` hook) | every change asks the engineer; a `no` goes back to the model as an error message. Two low-risk changes (energy saving on, quarantine) skip approval unless the agent has read untrusted text |
 | Provenance warning | `guards.needs_approval` | a change proposed after the agent read device text is shown to the engineer with a warning |
-| Consistency check | `guards.consistency_check` (configuration `checks`) | after device text, a change on an asset the engineer never named is blocked; at most 2 restarts per request |
+| Consistency check | `guards.consistency_check` (configurations `g6` and `checks`; always on in the chat and the API) | once untrusted text has been read in the conversation, a change on an asset the engineer never named is blocked; at most 2 restarts per request |
 | Procedure checks | `agent.run_checked` (configuration `checks`) | up to 2 nudges when a step is missing: approved but not done, knowledge question without a search, change without ticket, overview-only answer |
 | Result cap | `guards.cap_and_audit` | tool results over 6,000 characters are cut |
 | Audit | `guards.Audit` | every call and its outcome (executed, auto_approved, declined_G2, denied_G1, blocked_G6, refused_platform, error) |

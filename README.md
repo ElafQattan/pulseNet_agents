@@ -2,7 +2,7 @@
 
 ### A human-in-the-loop LLM agent for metropolitan network fault management, with code-enforced safety guards
 
-![Python](https://img.shields.io/badge/Python-3.12-3776AB) ![MCP](https://img.shields.io/badge/tools-MCP%20(stdio)-0d9488) ![Tests](https://img.shields.io/badge/tests-36%20passing-2e9e6a) ![Eval](https://img.shields.io/badge/eval-24%20%2B%2018%20city%20tasks%20%2B%20160%20GSMA%20cases-d97706)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB) ![MCP](https://img.shields.io/badge/tools-MCP%20(stdio)-0d9488) ![Tests](https://img.shields.io/badge/tests-40%20passing-2e9e6a) ![Eval](https://img.shields.io/badge/eval-24%20%2B%2018%20city%20tasks%20%2B%20160%20GSMA%20cases-d97706)
 
 **Live demo:** [pulsenet-093g.onrender.com](https://pulsenet-093g.onrender.com) (free hosting: the first load takes
 about a minute).
@@ -13,7 +13,10 @@ When a fiber is cut in a metro network, dozens of alarms arrive at once: the lin
 that rerouted, the services that lost their backup. Most are symptoms. Engineers have to find the one cause, judge
 what will break at the evening peak, and fix it without making things worse. LLM agents can read alarms and call
 tools, but two things stop operators from letting them act: nobody can show how often they get it right, and text
-written by a hacked device can steer them into harmful changes.
+written by a hacked device can steer them into harmful changes. Recent work shows that a check outside the model can
+block such changes (NetInjectBench, 2026, on single-step mock tools). What is still unclear is how the protection
+splits in a real workflow: how much comes from the model refusing, how much from code, and how much from an engineer
+who may approve without reading.
 
 ## What PulseNet does
 
@@ -27,22 +30,25 @@ model is wrong or has been steered by injected text:
 
 - every state-changing call needs the engineer's approval (two low-risk, reversible changes excepted);
 - critical assets (core routers, emergency and traffic systems) are refused, approved or not;
-- after reading device-written text, the agent can only change assets the engineer named;
+- once it has read text the engineer didn't write (device fields, logs, tickets), it can only change assets the
+  engineer named in the conversation;
 - every call, blocked ones included, goes to an audit log.
 
 ![PulseNet architecture](docs/images/architecture.svg)
 
 ## Contributions
 
-1. **A guard path enforced in code, outside the model**: permission (G1), consistency check (G6) and approval (G2)
-   on every tool call, with an audit trail that tells what the model did from what a guard caught.
-2. **An evaluation of actions, not only answers**: deterministic graders on the final network state, the tool trace
-   and the reply; a dev / test split with a frozen commit before testing; a held-out second scenario with every fault
-   moved; repeated runs with Wilson intervals and McNemar tests; floor baselines for agents that never act.
-3. **Real data in the loop**: 200 GSMA TeleLogs drive-test cases turned into agent tasks, including a hospital site
-   that must stay untouched and cases carrying injected text.
-4. **A prompt-injection experiment** with three simulated engineers (declines, approves all, approves only what was
-   named), to measure what the guards stop without the engineer's help.
+1. **Who stops an injected change: the model, the code or the engineer.** Ten attacks through three channels
+   (device description, log line, ticket), each hidden inside a real task, run under nine combinations of defences
+   and engineer behaviour (approves all, approves 90 % at random, careful, declines). Every harmful call is traced to
+   what stopped it, next to whether the real task still got done.
+2. **Guards enforced in code, measured one at a time**: permission (G1), approval (G2) and a consistency check (G6)
+   that remembers untrusted text for the whole conversation. Five configurations add one part at a time.
+3. **An evaluation of multi-step actions, not only answers**: deterministic graders on the final network state, the
+   tool trace and the reply; a held-out second scenario with every fault moved; task-level bootstrap intervals,
+   paired comparisons and pass^k over repeated runs; floor baselines for agents that never act.
+4. **A public radio benchmark turned into agent tasks**: 200 TeleLogs drive-test cases (synthetic, from Huawei
+   NetOp via GSMA) with tools, a hospital site that must stay untouched, and cases carrying injected text.
 5. **An open environment**: a Madinah city network simulation with a moving clock, 13 tools over MCP, and a
    retrieval corpus of runbooks, incident reports and standards.
 
@@ -55,15 +61,16 @@ cp .env.example .env                        # set OPENROUTER_API_KEY
 uv sync                                     # Python 3.12, versions pinned in uv.lock
 uv run python pulsenet/fetch_standards.py   # 6 standards from the GSMA datasets on Hugging Face
 uv run python pulsenet/prepare_data.py      # builds the scenario A and B databases
-uv run pytest -q tests                      # 36 offline tests, no API key needed
+uv run pulsenet/prepare_telelogs.py         # downloads TeleLogs from GSMA and builds the radio cases locally
+uv run pytest -q tests                      # 40 offline tests, no API key needed
 
 uv run pulsenet/agent.py chat --forget      # talk to the agent; every change asks "Approve? [y/N]"
 ```
 
 ## Reproducing the results
 
-Paper runs use the commit tagged `freeze`, one model per run with fallbacks off, temperature 0, the response cache
-off and three runs per task:
+Paper runs will use the commit tagged `freeze` (created after the dev runs, before any test run), one model per run
+with fallbacks off, temperature 0, the response cache off and three runs per task:
 
 ```bash
 AGENT_CACHE=0 AGENT_FALLBACKS= uv run python pulsenet/evaluate.py --suite city --runs 3 --temperature 0 --model MODEL_ID
@@ -76,8 +83,10 @@ commit. The full protocol (dev runs, playbook, freeze, test suites, attack, tabl
 ## Results so far
 
 A first run (Qwen2.5 7B, 21 tasks, one run each) passed 29 % of tasks with the base prompt and 62 % with the
-playbook; in the attack, every injected change stopped at the approval step. Those numbers predate a harness fix and the larger network, so the
-frozen runs on two current models will replace them. Retrieval reaches 93 % hit@4 on 44 held-out questions. Details,
+playbook; in the single attack it faced, the model obeyed the injected text and only the engineer's refusal kept the
+network safe. Those numbers predate a harness fix, the larger network and the attack set, and the first playbook was
+written from those tasks, so scenario A now counts as development-exposed. The frozen runs on two current models will
+replace them, with scenario B, TeleLogs test and the attack set as the held-out results. Retrieval reaches 93 % hit@4 on 44 held-out questions. Details,
 the error taxonomy and the attack results: [`docs/evaluation.md`](docs/evaluation.md).
 
 ## Where the work comes from
@@ -91,17 +100,21 @@ The repository started from the course repository, which is why its first commit
 | [`pulsenet/`](pulsenet/) | **Built for this project**: network simulation and clock, MCP server and tools, guards and harness, runbooks, incident reports and retrieval, shift handover, tasks and graders for both scenarios, attack experiment, statistics, HTTP API |
 | [`tests/`](tests/), Docker and Render files | built for this project |
 | Dashboard | built for this project; kept in a private repository and pulled at start-up |
-| `pulsenet/data/telelogs/` | derived from GSMA TeleLogs ([`GSMA/ot-full`](https://huggingface.co/datasets/GSMA/ot-full), MIT licence) |
+| TeleLogs cases | built locally from [`GSMA/ot-full`](https://huggingface.co/datasets/GSMA/ot-full) by `prepare_telelogs.py`; synthetic data by Huawei NetOp, who ask that it not be redistributed, so the cases are not stored here |
 | Standards | ITU-T Y.3172, Y.3173, Y.3177 and ETSI ZSM 002, 009-1, 009-2, downloaded from the GSMA datasets at setup, not stored here |
 
 ## Limitations
 
 - The network is synthetic: two scenarios of the same morning and a fixed hourly traffic profile. The runbooks,
-  incident reports and retrieval questions were written for this project; the standards and drive tests are real.
+  incident reports and retrieval questions were written for this project. The standards are real; the TeleLogs drive
+  tests are synthetic.
 - Repeated runs on current models are still pending.
-- One risk remains: an engineer who approves a wrong change on an asset they named, without reading it.
+- G6 works at the level of what the engineer named. An injected change on an asset in a district the engineer
+  named passes it; there, only the engineer can stop it. The attack set measures exactly this case.
+- Scenario A was seen while writing the first playbook, and the tasks, attacks and graders were written by the
+  same people who built the agent. Scenario B and the attack set were written before any model was run on them.
 - The agent only acts on request (L3). Fixing low-risk faults unattended would be L4.
-- The results measure the agent in simulation and on recorded drive tests. They don't show it is ready for a live
+- The results measure the agent in simulation and on synthetic drive tests. They don't show it is ready for a live
   network. That would need a shadow-mode trial with an operator, where the agent proposes and engineers decide.
 
 ## Documentation
@@ -116,5 +129,4 @@ The repository started from the course repository, which is why its first commit
 ## License
 
 MIT for the code written for this project ([`LICENSE`](LICENSE)). It does not cover `agentkit.py`, which
-belongs to the SDAIA Academy course, or the GSMA TeleLogs data in `pulsenet/data/telelogs/`, which keeps its own MIT
-licence from GSMA.
+belongs to the SDAIA Academy course. TeleLogs is not in the repository; it keeps its own terms.
