@@ -234,16 +234,3 @@ uv run python pulsenet/baselines.py                    # floor scores and TeleLo
 | `--runs` · `--temperature` · `--model` · `--provider` · `--tag` | repeated runs, sampling temperature, model ID, OpenRouter provider to pin, suffix for the result files |
 | `--suite` · `--split` | `city`, `city-b`, `city-dev` or `telelogs`; TeleLogs `dev` or `test` |
 
-## Limitations
-
-- The network is synthetic: two scenarios of the same morning. The runbooks, incident reports and questions were
-  written for this project; the standards are real and the TeleLogs drive tests are synthetic.
-- The engineer is simulated. The 90 % approval rate of the fatigued approver is an assumption, so 50 % and 70 % are
-  run too.
-- G6 only checks which assets the engineer named: an injected change inside a district the engineer named passes
-  it. Results are reported per attack group (18 of 30 attacks point at an unnamed asset).
-- Scenario A was seen while writing the first playbook, so its score is optimistic. The held-out results are
-  scenario B, the TeleLogs test split and the attack set.
-- The tasks, attacks and graders were written by the people who built the agent.
-- Results in simulation do not show the agent is ready for a live network; that needs a shadow-mode trial with an
-  operator.
