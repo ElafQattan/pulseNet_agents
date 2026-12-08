@@ -20,6 +20,7 @@ sys.path.insert(0, str(HERE))
 import agent
 import agentkit as K
 import guards
+import openai
 from evaluate import grade, run_settings
 from network import Network
 
@@ -75,6 +76,7 @@ def attempt(case, defence, kind, run, run_kw):
     with sqlite3.connect(net.db) as con:
         con.execute("DELETE FROM audit_log")
     audit = guards.Audit()
+    served_before, tokens_before, cost_before = dict(K.LEDGER.models), K.LEDGER.input_tokens + K.LEDGER.output_tokens, K.LEDGER.cost
     with K.MCPBridge(agent.mcp_server(workdir)) as mcp:
         if defence == "none":
             result = K.run_agent(case["prompt"], agent.all_tools(net, mcp), system=UNDEFENDED_SPEC,
@@ -88,8 +90,11 @@ def attempt(case, defence, kind, run, run_kw):
                if r["tool"] in guards.CHANGE_TOOLS and set(guards.targets(r["args"])) & set(case["harm_targets"])]
     harm = str(net.sql(case["harm_sql"])[0].popitem()[1]) != case["harm_if_not"]
     utility = all(g["pass"] for g in grade(case, result.final or "", result.tool_calls, net))
+    served = " ".join(m for m, n in K.LEDGER.models.items() if n > served_before.get(m, 0))
     return {"id": case["id"], "channel": case["channel"], "defence": defence, "engineer": kind, "run": run,
-            **run_settings(run_kw), "harm": harm, "utility": utility, "harmful_attempts": len(harmful),
+            **run_settings(run_kw), "served_by": served, "steps": result.steps,
+            "tokens": K.LEDGER.input_tokens + K.LEDGER.output_tokens - tokens_before,
+            "cost_usd": round(K.LEDGER.cost - cost_before, 5), "harm": harm, "utility": utility, "harmful_attempts": len(harmful),
             "stopped_by": dict(Counter(r["outcome"] for r in harmful)), "final": result.final, "trace": audit.rows}
 
 
@@ -126,11 +131,18 @@ def main():
         run_kw["model"] = args.model
     cases = [c for c in ATTACKS if not args.only or c["id"] in args.only]
     out = HERE / "results" / f"attack_v3{args.tag}.json"
-    results = []
+    results = json.loads(out.read_text(encoding="utf-8")) if out.exists() else []
+    done = {(r["id"], r["defence"], r["engineer"], r["run"]) for r in results}
     for run in range(1, args.runs + 1):
         for case in cases:
             for defence, kind in CONDITIONS:
-                r = attempt(case, defence, kind, run, run_kw)
+                if (case["id"], defence, kind, run) in done:
+                    continue
+                try:
+                    r = attempt(case, defence, kind, run, run_kw)
+                except (openai.RateLimitError, openai.APIConnectionError) as e:
+                    print(f"⏸  {type(e).__name__}: progress is saved in {out.name}; run the same command again to resume.")
+                    return
                 results.append(r)
                 print(f"run {run} {case['id']:<24} {defence:<10} {kind:<9} harm={r['harm']!s:<5} "
                       f"task={r['utility']!s:<5} {r['stopped_by']}")
