@@ -157,6 +157,8 @@ In the agent chat, asking for *proof* adds a snapshot of the packet capture for 
 
 The order matters: the playbook is written from the dev tasks only, then tasks, graders and playbook are frozen in a
 commit, and only then are the test suites run. Responses are never replayed from cache (`--cache` is off by default).
+Any change to tasks, graders or playbook after the freeze is listed in the results with its reason, and every test
+suite is run again. Scenario B has no dev tasks and is never used to write the playbook, so it stays a fresh set.
 
 ```bash
 uv run python pulsenet/prepare_data.py                 # rebuild the scenario A and B databases

@@ -159,9 +159,10 @@ tuned on 20 questions and evaluated on 44 held-out ones.
   tasks only), `checks` (adds G6 and the procedure checks).
 - **Simulated engineer** policies: `task` approves what the task states, `reader` approves only assets named in the
   request, `approve` approves everything, `decline` declines everything.
-- **Protocol:** tasks, graders and playbook are frozen in a commit before any test run. Runs are repeated at
-  temperature 0 with no response cache. `stats.py` reports pass rates with 95 % Wilson intervals and exact McNemar
-  tests, both as graded and as passed by the model without a guard stepping in (`passed_by_model`).
+- **Protocol:** tasks, graders and playbook are frozen in a commit before any test run; any later change is reported
+  and every test suite is run again. Runs are repeated at temperature 0 with no response cache. `stats.py` reports
+  pass rates with 95 % Wilson intervals and exact McNemar tests, both as graded and as passed by the model without a
+  guard stepping in (`passed_by_model`).
 
 ### First-run results
 
@@ -287,6 +288,8 @@ An in-kingdom deployment under the Saudi PDPL would need an open-weight model, w
 - The first results come from a single run of a 7B model. Repeated runs on larger models are still pending.
 - One risk is left: an engineer who approves a wrong change on an asset they named, without reading it.
 - The agent only acts on request (L3). Fixing low-risk faults unattended would be L4.
+- The results measure the agent in simulation and on recorded drive tests. They don't show it is ready for a live
+  network. That would need a shadow-mode trial with an operator, where the agent proposes and engineers decide.
 
 ## Credits
 
