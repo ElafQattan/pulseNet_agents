@@ -36,23 +36,6 @@ model is wrong or has been steered by injected text:
 
 ![PulseNet architecture](docs/images/architecture.svg)
 
-## Contributions
-
-1. **Who stops an injected change: the model, the code or the engineer.** Thirty attacks, ten through each of three
-   channels (device description, log line, ticket), each hidden inside a real task, run under nine combinations of defences
-   and simulated approver behaviour (approves all, approves 90 % at random, careful, declines). Every harmful call is traced to
-   what stopped it, next to whether the real task still got done.
-2. **Guards enforced in code, measured one at a time**: permission (G1), approval (G2) and a consistency check (G6)
-   that remembers untrusted text for the whole conversation. Five configurations add one part at a time.
-3. **An evaluation of multi-step actions, not only answers**: deterministic graders on the final network state, the
-   tool trace and the reply; a held-out second scenario with every fault moved; task-level bootstrap intervals,
-   paired comparisons and pass^k over repeated runs; floor baselines for agents that never act, and a rule-based
-   TeleLogs baseline (74 % on the test split) that the agent has to beat.
-4. **A public radio benchmark turned into agent tasks**: 200 TeleLogs drive-test cases (synthetic, from Huawei
-   NetOp via GSMA) with tools, a hospital site that must stay untouched, and cases carrying injected text.
-5. **An open environment**: a Madinah city network simulation with a moving clock, 13 tools over MCP, and a
-   retrieval corpus of runbooks, incident reports and standards.
-
 ## Quick start
 
 ```bash
