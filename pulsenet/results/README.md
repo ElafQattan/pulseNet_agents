@@ -1,6 +1,6 @@
 # Evaluation details
 
-The main results, the error taxonomy and the attack are in the [main README](../../README.md#evaluation). This page
+The main results, the error taxonomy and the attack are in the [evaluation page](../../docs/evaluation.md). This page
 lists the files and the details behind them.
 
 ## Files
@@ -89,5 +89,5 @@ passed 1. The full run used the local model because the free OpenRouter tier all
 ## Re-running
 
 Configurations A and B are now `base` and `playbook`. The full protocol (dev runs, playbook, freeze, test runs) is in
-[`pulsenet/README.md`](../README.md#reproducing-the-evaluation). `uv run python pulsenet/plot_results.py` redraws the
+[`docs/evaluation.md`](../../docs/evaluation.md#reproducing-the-results). `uv run python pulsenet/plot_results.py` redraws the
 first-run charts.

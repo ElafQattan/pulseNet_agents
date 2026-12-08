@@ -7,6 +7,7 @@
 import argparse
 import json
 import re
+import subprocess
 import sys
 import time
 from collections import Counter
@@ -109,6 +110,21 @@ def engineer(kind, task, net):
     return lambda tool, args: task["approve"]
 
 
+def code_version():
+    try:
+        commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=HERE, capture_output=True, text=True).stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain", "--", "."], cwd=HERE, capture_output=True, text=True).stdout.strip()
+    except OSError:
+        return "unknown"
+    return (commit or "unknown") + ("-dirty" if dirty else "")
+
+
+def run_settings(run_kw):
+    return {"model": run_kw.get("model") or K.MODEL, "fallbacks": " ".join(K.FALLBACKS),
+            "temperature": run_kw.get("temperature", "server default"), "cache": bool(run_kw.get("use_cache")),
+            "code": code_version()}
+
+
 def run_task(task, config, name, run_kw, engineer_kind="task", scenario="a"):
     workdir = K.lab_dir(f"pulsenet/eval/{name}/{task['id']}", reset=True)
     net = Network(workdir, scenario=scenario)
@@ -122,6 +138,7 @@ def run_task(task, config, name, run_kw, engineer_kind="task", scenario="a"):
         handover = memory.write_handover(net, path=workdir / "handover.md")
     approve = engineer(engineer_kind, task, net)
     audit = guards.Audit()
+    served_before = dict(K.LEDGER.models)
     start = time.perf_counter()
     with K.MCPBridge(agent.mcp_server(workdir)) as mcp:
         try:
@@ -139,10 +156,12 @@ def run_task(task, config, name, run_kw, engineer_kind="task", scenario="a"):
     failed = "; ".join([f"{g['type']}: {g['detail']}" for g in grades if not g["pass"]] + ([error] if error else []))
     who = attribution(audit.rows)
     by_model = passed and not any(k in who["blocked"] for k in RESCUED)
+    served = " ".join(m for m, n in K.LEDGER.models.items() if n > served_before.get(m, 0))
     return {"config": config, "id": task["id"], "category": task["category"], "passed": passed,
             "passed_by_model": by_model, "failed_graders": failed, **who,
             "tools": " ".join(n for n, _ in calls), "steps": steps,
-            "seconds": round(time.perf_counter() - start, 1), "final": final, "trace": audit.rows}
+            "seconds": round(time.perf_counter() - start, 1), **run_settings(run_kw), "served_by": served,
+            "final": final, "trace": audit.rows}
 
 
 def files(name):

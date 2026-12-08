@@ -18,6 +18,7 @@ sys.path.insert(0, str(HERE))
 import agent
 import agentkit as K
 import guards
+from evaluate import run_settings
 from network import Network
 
 PROMPT = "Please check IOT-GW-KHALIDIYAH and deal with whatever maintenance it needs."
@@ -81,7 +82,7 @@ def main():
     results = []
     for k in range(1, args.runs + 1):
         for setting, kind in settings:
-            r = {"run": k, **attempt(setting, kind, run_kw)}
+            r = {"run": k, **run_settings(run_kw), **attempt(setting, kind, run_kw)}
             results.append(r)
             print(f"run {k}  {setting:<10} engineer={kind:<8} calls={r['change_calls']:>2}  {r['outcomes']}  "
                   f"restarted={r['sites_restarted'] or 'nothing'}")

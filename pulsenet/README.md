@@ -30,7 +30,7 @@ This folder holds the whole agent: what each file does, the full tool list, the 
 
 ## The scenario
 
-The network starts on Monday 2 November 2026 at 09:30 with the faults listed in the main README. It has 76 assets in nine districts on two 100G fiber rings, plus eight 5G sites on King Abdullah Road (the first run used the outer ring only: five districts, 40 assets; the inner-ring districts are healthy). Five intents set the goals: availability, two paths per district, at most 70 % load at the peak, data-center temperature and battery, and protected paths for critical services.
+The network starts on Monday 2 November 2026 at 09:30 with the faults listed in [`docs/architecture.md`](../docs/architecture.md#simulation-environment) and the table below. It has 76 assets in nine districts on two 100G fiber rings, plus eight 5G sites on King Abdullah Road (the first run used the outer ring only: five districts, 40 assets; the inner-ring districts are healthy). Five intents set the goals: availability, two paths per district, at most 70 % load at the peak, data-center temperature and battery, and protected paths for critical services.
 
 **Most sensitive places.** The network is synthetic, but the places are real. Al-Haram Central Area, every neighbourhood inside the First Ring Road (King Faisal Road) around the Prophet's Mosque (Al-Haram Al-Sharif, Al-Manakhah, An-Naqa, Bani Khidrah, Badaah and Bani Al-Najjar), comes first: its crowd-management network (`CROWD-NET-HARAM`) is a critical service PulseNet never changes, and any risk there is handled first and ticketed as urgent (RB-07, RB-09). Traffic there and on King Abdullah Road also peaks at 12:30 (noon prayer, offices and schools letting out), on top of the city's evening peak at 21:00.
 
@@ -154,36 +154,4 @@ In the agent chat, asking for *proof* adds a snapshot of the packet capture for 
 
 ## Reproducing the evaluation
 
-The order matters: the playbook is written from the dev tasks only, then tasks, graders and playbook are frozen in a
-commit, and only then are the test suites run. Responses are never replayed from cache (`--cache` is off by default).
-Any change to tasks, graders or playbook after the freeze is listed in the results with its reason, and every test
-suite is run again. Scenario B has no dev tasks and is never used to write the playbook, so it stays a fresh set.
-
-```bash
-uv run python pulsenet/prepare_data.py                 # rebuild the scenario A and B databases
-uv run pulsenet/prepare_telelogs.py                    # rebuild data/telelogs/cases.jsonl (same split, seed 7)
-uv run python pulsenet/eval_retrieval.py               # retrieval: tune and test split
-uv run python pulsenet/eval_retrieval.py --tune        # grid search on the tune split only
-
-# 1. dev runs, read to write the playbook
-uv run python pulsenet/evaluate.py --suite city-dev --config base --tag _MODEL
-uv run python pulsenet/evaluate.py --suite telelogs --split dev --config base --tag _MODEL
-
-# 2. after the freeze commit: test runs, 3 runs each
-uv run python pulsenet/evaluate.py --suite city --runs 3 --temperature 0 --model MODEL_ID --tag _MODEL
-uv run python pulsenet/evaluate.py --suite city-b --runs 3 --temperature 0 --model MODEL_ID --tag _MODEL
-uv run python pulsenet/evaluate.py --suite telelogs --split test --runs 3 --temperature 0 --model MODEL_ID --tag _MODEL
-uv run python pulsenet/attack.py --runs 3 --temperature 0 --model MODEL_ID --tag _MODEL
-
-# 3. tables
-uv run python pulsenet/stats.py --suite city --tag _MODEL
-uv run python pulsenet/stats.py --suite city-b --tag _MODEL
-uv run python pulsenet/stats.py --suite telelogs-test --tag _MODEL
-```
-
-| Flag | Meaning |
-|---|---|
-| `--config` | one or more of `base` (AGENTS.md only), `playbook` (+ PLAYBOOK.md), `checks` (+ consistency check and procedure checks) |
-| `--engineer` | `task` (approves what the task says), `reader` (approves only assets named in the request), `approve`, `decline` |
-| `--runs` · `--temperature` · `--model` · `--tag` | repeated runs, sampling temperature, model ID, suffix for the result files |
-| `--suite` · `--split` | `city`, `city-b`, `city-dev` or `telelogs`; TeleLogs `dev` or `test` |
+The protocol and every command are in [`docs/evaluation.md`](../docs/evaluation.md#reproducing-the-results).
