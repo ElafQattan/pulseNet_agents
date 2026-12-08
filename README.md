@@ -113,11 +113,8 @@ The repository started from the course repository, which is why its first commit
 | [`pulsenet/README.md`](pulsenet/README.md) | file-by-file reference, scenarios A and B, all tools, memory, guards, API, dashboard |
 | [`pulsenet/results/README.md`](pulsenet/results/README.md) | what each result file holds |
 
-## Citation
-
-See [`CITATION.cff`](CITATION.cff), or use GitHub's "Cite this repository" button.
-
 ## License
 
-Not chosen yet; to be agreed with the supervisor. Until a licence file is added, the default copyright rules apply.
-`agentkit.py` belongs to the SDAIA Academy course and is not covered by any licence chosen for this project.
+MIT for the code written for this project ([`LICENSE`](LICENSE)). It does not cover `agentkit.py`, which
+belongs to the SDAIA Academy course, or the GSMA TeleLogs data in `pulsenet/data/telelogs/`, which keeps its own MIT
+licence from GSMA.
