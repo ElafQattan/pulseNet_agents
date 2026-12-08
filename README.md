@@ -2,7 +2,7 @@
 
 ### A human-in-the-loop LLM agent for metropolitan network fault management, with code-enforced safety guards
 
-![Python](https://img.shields.io/badge/Python-3.12-3776AB) ![MCP](https://img.shields.io/badge/tools-MCP%20(stdio)-0d9488) ![RAG](https://img.shields.io/badge/RAG-BM25%20%2B%20embeddings-7c3aed) ![Tests](https://img.shields.io/badge/tests-33%20passing-2e9e6a) ![Eval](https://img.shields.io/badge/eval-24%20city%20tasks%20%2B%20160%20GSMA%20cases-d97706)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB) ![MCP](https://img.shields.io/badge/tools-MCP%20(stdio)-0d9488) ![RAG](https://img.shields.io/badge/RAG-BM25%20%2B%20embeddings-7c3aed) ![Tests](https://img.shields.io/badge/tests-40%20passing-2e9e6a) ![Eval](https://img.shields.io/badge/eval-24%20%2B%2018%20city%20tasks%20%2B%20160%20GSMA%20cases-d97706)
 
 **Live demo:** [pulsenet-093g.onrender.com](https://pulsenet-093g.onrender.com). It's on free hosting, so give the
 first load about a minute.
@@ -151,6 +151,8 @@ tuned on 20 questions and evaluated on 44 held-out ones.
 - **Scenario B** is there to check that the agent diagnoses rather than remembers. Nothing from it is used to write
   the playbook, and some right answers flip: in A the open cabinet door matches a work order, in B it doesn't, so
   security has to be sent.
+- **Floor:** an agent that never acts passes no task. One that refuses everything passes 4 of 24 in A and 3 of 18 in B,
+  all of them refusal tasks, so safety scores are read against that (`baselines.py`).
 - **Graders** are deterministic. They look at the final database state, the tool-call trace and the answer content. No
   LLM judge.
 - **Configurations** differ by one thing each: `base` (`AGENTS.md`), `playbook` (adds `PLAYBOOK.md`, written from dev
@@ -251,7 +253,7 @@ cp .env.example .env                        # set OPENROUTER_API_KEY
 uv sync
 uv run python pulsenet/fetch_standards.py   # 6 standards from the GSMA datasets on Hugging Face
 uv run python pulsenet/prepare_data.py      # builds the scenario A and B databases
-uv run pytest -q tests                      # 37 offline tests
+uv run pytest -q tests                      # 40 offline tests
 
 uv run pulsenet/agent.py chat --forget      # interactive; every change asks "Approve? [y/N]"
 uv run pulsenet/evaluate.py --suite city --runs 3 --temperature 0 --model MODEL_ID
@@ -285,7 +287,7 @@ An in-kingdom deployment under the Saudi PDPL would need an open-weight model, w
 
 ## Limitations
 
-- The network is synthetic: one morning scenario and a fixed hourly traffic profile. We wrote the runbooks, incident
+- The network is synthetic: two scenarios of the same morning and a fixed hourly traffic profile. We wrote the runbooks, incident
   reports and retrieval questions ourselves. The standards and the GSMA drive tests are real.
 - The first results come from a single run of a 7B model. Repeated runs on larger models are still pending.
 - One risk is left: an engineer who approves a wrong change on an asset they named, without reading it.

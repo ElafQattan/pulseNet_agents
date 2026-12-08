@@ -22,6 +22,7 @@ covers the details: what each file does, the full tool list, the memory format, 
 | [`evaluate.py`](evaluate.py) | runs a suite under the configurations `base`, `playbook`, `checks` and grades every task |
 | [`tasks.jsonl`](tasks.jsonl) · [`tasks_dev.jsonl`](tasks_dev.jsonl) · [`tasks_b.jsonl`](tasks_b.jsonl) | 24 city test tasks · 10 city dev tasks (used only to write the playbook) · 18 held-out tasks on scenario B |
 | [`eval_retrieval.py`](eval_retrieval.py) · `data/retrieval_questions.jsonl` | the 64-question retrieval test (tune / test split), with no model involved |
+| [`baselines.py`](baselines.py) | floor scores of agents that never act (silent, refuse everything), per suite |
 | [`stats.py`](stats.py) | paper tables from the result files: pass rates, Wilson intervals, McNemar, change outcomes, failures |
 | [`attack.py`](attack.py) | the prompt-injection experiment: undefended, then `playbook` and `checks` with three kinds of engineer |
 | [`plot_results.py`](plot_results.py) | draws the charts in `docs/images/` |
