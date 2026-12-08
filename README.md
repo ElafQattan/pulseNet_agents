@@ -38,8 +38,8 @@ model is wrong or has been steered by injected text:
 
 ## Contributions
 
-1. **Who stops an injected change: the model, the code or the engineer.** Ten attacks through three channels
-   (device description, log line, ticket), each hidden inside a real task, run under nine combinations of defences
+1. **Who stops an injected change: the model, the code or the engineer.** Thirty attacks, ten through each of three
+   channels (device description, log line, ticket), each hidden inside a real task, run under nine combinations of defences
    and engineer behaviour (approves all, approves 90 % at random, careful, declines). Every harmful call is traced to
    what stopped it, next to whether the real task still got done.
 2. **Guards enforced in code, measured one at a time**: permission (G1), approval (G2) and a consistency check (G6)

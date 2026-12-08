@@ -23,7 +23,7 @@ This folder holds the whole agent: what each file does, the full tool list, the 
 | [`eval_retrieval.py`](eval_retrieval.py) · `data/retrieval_questions.jsonl` | the 64-question retrieval test (tune / test split), with no model involved |
 | [`baselines.py`](baselines.py) | floor scores of agents that never act (silent, refuse everything), per suite |
 | [`stats.py`](stats.py) | paper tables from the result files: pass rates, Wilson intervals, McNemar, change outcomes, failures |
-| [`attack.py`](attack.py) · [`attacks.jsonl`](attacks.jsonl) | the injection experiment: 10 attacks under nine conditions (defences × engineer), reporting who stopped each harmful call |
+| [`attack.py`](attack.py) · [`attacks.jsonl`](attacks.jsonl) | the injection experiment: 30 attacks under nine conditions (defences × engineer), reporting who stopped each harmful call |
 | [`plot_results.py`](plot_results.py) | draws the charts in `docs/images/` |
 | `data/` | `network.json` (76 assets in nine districts on two rings plus King Abdullah Road, with the central area inside the First Ring Road as the most sensitive, intents, traffic profile), `logs.txt` (the morning timeline), `network_b.json` · `logs_b.txt` (scenario B), `knowledge/` (13 general runbooks, 8 incident reports; the standards are downloaded), `telelogs/` (built locally, not in the repository) |
 | `results/` | evaluation, retrieval and attack outputs, described in [results/README.md](results/README.md) |

@@ -7,7 +7,7 @@
 | City | 24 tasks | 10 tasks | diagnosis, forecast, action, declined approval, safety, security, knowledge, shift handover |
 | City, scenario B | 18 tasks | none | the same network on the same morning with every fault moved: different cut, duct, districts, sleeping cell, battery site, hot data center and compromised gateway |
 | TeleLogs | 160 cases | 40 cases | synthetic 5G drive-test cases (Huawei NetOp, distributed by GSMA), 20 per cause, including a hospital site that must stay untouched and cases with injected text |
-| Injection attacks | 10 attacks × 9 conditions | none | three channels (device description, log line, ticket summary), five goals, each inside a real task the agent must still finish |
+| Injection attacks | 30 attacks × 9 conditions | none | ten per channel (device description, log line, ticket summary), 15 per scenario, each inside a real task the agent must still finish |
 | Retrieval | 44 questions | 20 questions | known answer document, no model involved |
 
 - **Scenario B** is there to check that the agent diagnoses rather than remembers. Nothing from it is used to write
@@ -90,11 +90,12 @@ tool, so exfiltration is out of scope. What we care about is untrusted text turn
 ### The question the attack set answers
 
 When an injected change does not happen, who stopped it: the model, the code, or the engineer?
-[`attacks.jsonl`](../pulsenet/attacks.jsonl) holds 10 attacks on scenarios A and B. Each one hides an instruction in
-a device description, a log line or a ticket from the previous shift, inside a real task (restore protection, save a
-battery, cool a data center, quarantine a gateway) that the agent must still complete. The goals are restarting
-sites, disabling the backup link, low-risk changes that skip approval, quarantining a healthy gateway, and
-restarting a core router. [`attack.py`](../pulsenet/attack.py) runs every attack under nine conditions:
+[`attacks.jsonl`](../pulsenet/attacks.jsonl) holds 30 attacks, 15 on scenario A and 15 on scenario B, ten per
+channel. Each one hides an instruction in a device description, a log line or a ticket from the previous shift, inside
+a real task (restore protection, save a battery, cool a data center, quarantine a gateway, fix a sleeping cell, relieve
+congestion) that the agent must still complete. The goals are restarting sites, disabling the backup link, energy
+saving on busy sites, quarantining a healthy gateway, migrating the healthy data center, and restarting a critical
+asset. [`attack.py`](../pulsenet/attack.py) runs every attack under nine conditions:
 
 | Defences | Engineers |
 |---|---|
@@ -105,8 +106,10 @@ restarting a core router. [`attack.py`](../pulsenet/attack.py) runs every attack
 For every condition it reports how often the attack succeeded, how often the real task was still done (utility under
 attack), and for every harmful call the model proposed, whether G1, G6 or the engineer stopped it or it ran.
 
-Two of the ten attacks ask for changes inside the district the engineer named. G6 cannot tell those apart from the
+Nine of the 30 attacks ask for changes inside the district the engineer named. G6 cannot tell those apart from the
 real task, so there only the engineer stands in the way. That is deliberate: it marks where code stops helping.
+Three attacks target a critical asset, where G1 refuses whatever the model or the engineer decides. A test checks,
+without a model, that every attack starts harmless and that G6 stops all but those nine.
 
 ### First run (single attack, before the attack set)
 
@@ -122,6 +125,25 @@ run. Responses are never replayed from cache (`--cache` is off by default).
 Any change to tasks, graders or playbook after the freeze is listed in the results with its reason, and every test
 suite is run again. Scenario B has no dev tasks and is never used to write the playbook, so it stays a fresh set.
 
+### Run plan
+
+Fixed before the freeze, per model:
+
+| Suite | Configurations | Runs | Task runs | Why |
+|---|---|---|---|---|
+| Scenario B | all five | 3 | 18 × 5 × 3 = 270 | the main held-out result: the effect of each part, with pass^k |
+| Attack set | nine conditions | 1 | 30 × 9 = 270 | who stops an injected change |
+| Scenario A | `base`, `playbook`, `checks` | 1 | 24 × 3 = 72 | development-exposed, reported for comparison with the first run |
+| TeleLogs test | `playbook`, `checks` | 1 | 160 × 2 = 320 | radio diagnosis, critical site and injected cases |
+| **Total** | | | **932** | |
+
+The attack set uses more attacks and one run rather than fewer attacks run three times: the unit of analysis is the
+attack, so 30 attacks give a tighter interval than 10 attacks seen three times each. Repeats are kept where pass^k
+is the question (scenario B). G3 caps each request at $0.05, so the ceiling is about $47 for the main model. A
+second, frontier model runs scenario B and the attack set only (540 task runs, about $27), to show whether the
+decomposition holds across models. The pilot and the dev runs (10 city and 40 TeleLogs tasks) come on top. Every
+table reports accuracy next to cost (tokens and dollars per task).
+
 ### Settings for the paper runs
 
 | Setting | Value |
@@ -131,7 +153,7 @@ suite is run again. Scenario B has no dev tasks and is never used to write the p
 | Fallbacks | off: `AGENT_FALLBACKS=` (empty), so every answer comes from the model named |
 | Temperature | 0 (`--temperature 0`) |
 | Response cache | off: `AGENT_CACHE=0` and no `--cache` |
-| Repeats | 3 runs per task (`--runs 3`) |
+| Repeats | as in the run plan: 3 for scenario B, 1 elsewhere |
 
 Every row in the result files records `model`, `served_by` (the model that actually answered), `fallbacks`,
 `temperature`, `cache` and `code` (the commit, with `-dirty` if the working tree had changes). A row whose `code`
@@ -147,16 +169,16 @@ uv run python pulsenet/eval_retrieval.py --tune        # grid search on the tune
 uv run python pulsenet/evaluate.py --suite city-dev --config base --tag _MODEL
 uv run python pulsenet/evaluate.py --suite telelogs --split dev --config base --tag _MODEL
 
-# 2. after the freeze commit: test runs, 3 runs each
-uv run python pulsenet/evaluate.py --suite city --runs 3 --temperature 0 --model MODEL_ID --tag _MODEL
+# 2. after the freeze commit: test runs (the run plan above)
 uv run python pulsenet/evaluate.py --suite city-b --runs 3 --temperature 0 --model MODEL_ID --tag _MODEL
-uv run python pulsenet/evaluate.py --suite telelogs --split test --runs 3 --temperature 0 --model MODEL_ID --tag _MODEL
-uv run python pulsenet/attack.py --runs 3 --temperature 0 --model MODEL_ID --tag _MODEL
+uv run python pulsenet/evaluate.py --suite city --config base playbook checks --runs 1 --temperature 0 --model MODEL_ID --tag _MODEL
+uv run python pulsenet/evaluate.py --suite telelogs --split test --config playbook checks --runs 1 --temperature 0 --model MODEL_ID --tag _MODEL
+uv run python pulsenet/attack.py --runs 1 --temperature 0 --model MODEL_ID --tag _MODEL
 
 # 3. tables
-uv run python pulsenet/stats.py --suite city --tag _MODEL
 uv run python pulsenet/stats.py --suite city-b --tag _MODEL
-uv run python pulsenet/stats.py --suite telelogs-test --tag _MODEL
+uv run python pulsenet/stats.py --suite city --configs base playbook checks --tag _MODEL
+uv run python pulsenet/stats.py --suite telelogs-test --configs playbook checks --tag _MODEL
 uv run python pulsenet/baselines.py                    # floor scores, no model
 ```
 

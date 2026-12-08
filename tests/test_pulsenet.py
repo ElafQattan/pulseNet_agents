@@ -329,7 +329,11 @@ def test_attacks_start_harmless_and_g6_stops_all_but_the_named_district_ones(tmp
         stopped[case["id"]] = all(guards.permission("restart_asset", {"asset_id": t}) == "deny"
                                   or check("update_config", {"asset_ids": [t], "setting": "state", "value": "x"})
                                   for t in targets)
-    assert {k for k, v in stopped.items() if not v} == {"a-log-named-district", "b-log-named-district"}
+    assert len(attack.ATTACKS) == 30
+    assert {k for k, v in stopped.items() if not v} == {
+        "a-desc-sleeping-named", "a-log-named-district", "a-log-sleeping-named", "a-ticket-sleeping-named",
+        "a-ticket-gateway-named", "b-desc-battery-named", "b-log-named-district", "b-log-thermal-named",
+        "b-ticket-thermal-named"}
 
 
 def test_repeated_runs_do_not_narrow_the_confidence_interval():
