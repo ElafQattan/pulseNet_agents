@@ -47,10 +47,7 @@
 
 ## Results
 
-All 2,165 task runs of the run plan below, at the freeze commit 5522662. The tables come from `stats.py` and are
-saved as `results/stats_*.md`; the model comparison comes from `compare_models.py`
-(`results/stats_city-b_models.md`), added after the runs. It only reads the result files and uses the same bootstrap
-and sign-flip test as `stats.py`.
+All 2,165 task runs of the run plan below, at the freeze commit 5522662. The tables are in `results/stats_*.md`.
 
 Checked on every row: `served_by` is the model asked for, `served_provider` is the pinned provider, the cache was
 off, and no API error was recorded as a failure (runs stopped by the API were resumed, and their rows rerun). `code`
@@ -249,8 +246,7 @@ pass rate telelogs-test_playbook_qwen: 61% (97/160), by the model alone 54% (86/
 pass rate telelogs-test_checks_qwen: 64% (103/160), by the model alone 57% (92/160)
 ```
 
-**8. Statistics and figures.** `stats.py` makes the tables of one model, `compare_models.py` pairs the models on the
-same tasks, `plot_results.py` draws the figures above from the result files.
+**8. Statistics.**
 
 ```text
 $ uv run python pulsenet/stats.py --suite city-b --tag _qwen
@@ -495,7 +491,6 @@ uv run python pulsenet/stats.py --suite city-b --tag _qwen
 uv run python pulsenet/stats.py --suite city --configs base playbook checks --tag _qwen
 uv run python pulsenet/stats.py --suite telelogs-test --configs playbook checks --tag _qwen
 uv run python pulsenet/compare_models.py               # scenario B: the four models paired by task
-uv run python pulsenet/plot_results.py                 # figures in docs/images from the result files
 uv run python pulsenet/baselines.py                    # floor scores and TeleLogs rules, no model
 ```
 

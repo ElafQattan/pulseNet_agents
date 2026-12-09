@@ -89,5 +89,4 @@ passed 1. The full run used the local model because the free OpenRouter tier all
 ## Re-running
 
 Configurations A and B are now `base` and `playbook`. The full protocol (dev runs, playbook, freeze, test runs) is in
-[`docs/evaluation.md`](../../docs/evaluation.md#run-protocol-and-commands). `uv run python pulsenet/plot_results.py` redraws the
-result figures in `docs/images/`.
+[`docs/evaluation.md`](../../docs/evaluation.md#run-protocol-and-commands).
