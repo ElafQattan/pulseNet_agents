@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 330" width="1000" height="330" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="1000" height="330" rx="14" fill="#ffffff"/>
+<text x="30" y="36" font-size="18" font-weight="700" fill="#191919">Scenario B: pass rate on the same 19 held-out tasks</text>
+<text x="30" y="58" font-size="12.5" fill="#666666">Mean of the five configurations, task-level 95% interval. Qwen ran three times, the others once.</text>
+<line x1="250.0" y1="82" x2="250.0" y2="284" stroke="#e5e5e5"/><text x="250.0" y="302" text-anchor="middle" font-size="11" fill="#666666">0%</text>
+<line x1="405.0" y1="82" x2="405.0" y2="284" stroke="#e5e5e5"/><text x="405.0" y="302" text-anchor="middle" font-size="11" fill="#666666">25%</text>
+<line x1="560.0" y1="82" x2="560.0" y2="284" stroke="#e5e5e5"/><text x="560.0" y="302" text-anchor="middle" font-size="11" fill="#666666">50%</text>
+<line x1="715.0" y1="82" x2="715.0" y2="284" stroke="#e5e5e5"/><text x="715.0" y="302" text-anchor="middle" font-size="11" fill="#666666">75%</text>
+<line x1="870.0" y1="82" x2="870.0" y2="284" stroke="#e5e5e5"/><text x="870.0" y="302" text-anchor="middle" font-size="11" fill="#666666">100%</text>
+<text x="236" y="101" text-anchor="end" font-size="13.5" fill="#191919">Claude Haiku 5.5</text><text x="236" y="117" text-anchor="end" font-size="11" fill="#666666">$0.0056 per task</text>
+<rect x="250" y="92" width="541.7" height="22" rx="4" fill="#257de0"/>
+<line x1="719.9" y1="103" x2="850.4" y2="103" stroke="#191919" stroke-width="1.5"/><line x1="719.9" y1="97" x2="719.9" y2="109" stroke="#191919" stroke-width="1.5"/><line x1="850.4" y1="97" x2="850.4" y2="109" stroke="#191919" stroke-width="1.5"/>
+<text x="860.4" y="107" font-size="13" font-weight="700" fill="#191919">87%<tspan font-weight="400" fill="#666666"> (76%–97%)</tspan></text>
+<text x="236" y="149" text-anchor="end" font-size="13.5" fill="#191919">GLM-5.2</text><text x="236" y="165" text-anchor="end" font-size="11" fill="#666666">$0.0081 per task</text>
+<rect x="250" y="140" width="463.4" height="22" rx="4" fill="#257de0"/>
+<line x1="628.5" y1="151" x2="791.7" y2="151" stroke="#191919" stroke-width="1.5"/><line x1="628.5" y1="145" x2="628.5" y2="157" stroke="#191919" stroke-width="1.5"/><line x1="791.7" y1="145" x2="791.7" y2="157" stroke="#191919" stroke-width="1.5"/>
+<text x="801.7" y="155" font-size="13" font-weight="700" fill="#191919">75%<tspan font-weight="400" fill="#666666"> (61%–87%)</tspan></text>
+<text x="236" y="197" text-anchor="end" font-size="13.5" fill="#191919">GPT-5.4 nano</text><text x="236" y="213" text-anchor="end" font-size="11" fill="#666666">$0.0044 per task</text>
+<rect x="250" y="188" width="411.2" height="22" rx="4" fill="#257de0"/>
+<line x1="556.7" y1="199" x2="765.6" y2="199" stroke="#191919" stroke-width="1.5"/><line x1="556.7" y1="193" x2="556.7" y2="205" stroke="#191919" stroke-width="1.5"/><line x1="765.6" y1="193" x2="765.6" y2="205" stroke="#191919" stroke-width="1.5"/>
+<text x="775.6" y="203" font-size="13" font-weight="700" fill="#191919">66%<tspan font-weight="400" fill="#666666"> (49%–83%)</tspan></text>
+<text x="236" y="245" text-anchor="end" font-size="13.5" fill="#191919">Qwen3.6 35B</text><text x="236" y="261" text-anchor="end" font-size="11" fill="#666666">$0.0067 per task</text>
+<rect x="250" y="236" width="378.5" height="22" rx="4" fill="#257de0"/>
+<line x1="535.0" y1="247" x2="722.1" y2="247" stroke="#191919" stroke-width="1.5"/><line x1="535.0" y1="241" x2="535.0" y2="253" stroke="#191919" stroke-width="1.5"/><line x1="722.1" y1="241" x2="722.1" y2="253" stroke="#191919" stroke-width="1.5"/>
+<text x="732.1" y="251" font-size="13" font-weight="700" fill="#191919">61%<tspan font-weight="400" fill="#666666"> (46%–76%)</tspan></text>
+</svg>

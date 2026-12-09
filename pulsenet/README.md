@@ -152,6 +152,6 @@ from `/ui`.
 
 In the agent chat, asking for *proof* adds a snapshot of the packet capture for the assets in the answer, and asking for a *report* adds a technical report of every problem (readings, settings, what it leads to, the fix, the packets) that can be printed. The chat uses a dashboard-only style (short answers in the engineer's language); the evaluation prompt is unchanged.
 
-## Reproducing the evaluation
+## Running the evaluation
 
-The protocol and every command are in [`docs/evaluation.md`](../docs/evaluation.md#reproducing-the-results).
+The protocol and every command are in [`docs/evaluation.md`](../docs/evaluation.md#run-protocol-and-commands).
