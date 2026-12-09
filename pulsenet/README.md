@@ -120,8 +120,9 @@ Every request needs an `X-API-Key` header (keys from `PULSENET_API_KEYS`).
 | Endpoint | Purpose |
 |---|---|
 | `GET /health` | liveness check |
-| `POST /v1/chat` | send a message; returns a job ID |
-| `GET /v1/jobs/{id}` | steps so far, a pending approval if any, and the answer |
+| `GET /v1/models` | the models the chat can use, the default, and the tokens and cost so far |
+| `POST /v1/chat` | send a message, with an optional `model` and `thinking` (`quick` or `deep`); returns a job ID |
+| `GET /v1/jobs/{id}` | steps so far, a pending approval if any, the answer, and its model, tokens, cost and time |
 | `POST /v1/jobs/{id}/approval` | approve or reject the pending change (times out after 300 s); `all: true` approves the rest of the request, except changes proposed after device text |
 | `GET /v1/jobs` | the latest requests, so any client can see a change waiting for approval |
 | `GET /v1/alarms` · `/v1/intents` · `/v1/audit` | network state and the audit log |
@@ -146,7 +147,7 @@ from `/ui`.
 |---|---|
 | Live | a terrain map of Madinah with the real district outlines (OpenStreetMap), the core, the district routers and every device, districts coloured by health and traffic moving on the ring; next to it, a network-health score (the share of seven areas that pass) and one short line for each failing area; a problem the agent already handled (backup link on, ticket open) counts as handled |
 | Traffic | live ring load over the last three minutes and the forecast for the next 24 hours, both against the 70 % limit, with the midday and evening peaks marked; every district and its devices; a live packet capture (Wireshark style, simulated from the network state) that follows the selected district or device |
-| Agent | the chat with PulseNet, its steps and the approval card, with *Approve all fixes* for software changes; ask for *proof* and it adds a snapshot of the packet capture for the assets in the answer; ask for a *report* and it adds a technical report of every problem (readings, settings, what it leads to, the fix, the packets), ready to print |
+| Agent | the chat with PulseNet, with a model and thinking choice next to it and the model, tokens and cost under every answer; its steps and the approval card, with *Approve all fixes* for software changes; ask for *proof* and it adds a snapshot of the packet capture for the assets in the answer; ask for a *report* and it adds a technical report of every problem (readings, settings, what it leads to, the fix, the packets), ready to print |
 | Radio Lab | GSMA drive-test practice cases: the route, the speed, the cells, and PulseNet's answer against GSMA's |
 | Safety | the closed loop, the guards and how often each acted, and every change and ticket from the audit log |
 

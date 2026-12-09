@@ -26,8 +26,11 @@ uv run python pulsenet/prepare_data.py      # builds the scenario A and B networ
 uv run pulsenet/prepare_telelogs.py         # downloads TeleLogs from GSMA and builds the radio cases locally
 uv run pytest -q tests                      # 46 offline tests, no API key needed
 
-uv run pulsenet/agent.py chat --forget      # talk to the agent; every change asks "Approve? [y/N]"
+uv run pulsenet/agent.py chat --forget --model haiku   # haiku, glm, nano, qwen or free; every change asks "Approve? [y/N]"
 ```
+
+The dashboard has the same choice next to the chat box (model and a quick or deep thinking budget), and every answer
+shows the model, tokens, cost and time.
 
 ## How it works
 
@@ -49,6 +52,43 @@ injected instructions. Scenario B is the same morning with every fault moved.
 
 ![The simulated city network](docs/images/city_network.svg)
 
+A real session in the terminal: an engineer reports a congested site, the agent finds the cause, asks before it
+changes anything and checks the result (the engineer answered `y` at the approval).
+
+```text
+$ uv run pulsenet/agent.py ask "Users near SITE-URAID-02 are being rejected. What is going on, and can you fix it?" --model haiku
+🔧 call   get_asset({"asset_id": "SITE-URAID-02"})
+…
+🔧 call   list_assets({"district": "URAID"})
+…
+🔧 call   forecast({"asset_id": "SITE-URAID-02"})
+📦 result { "asset_id": "SITE-URAID-02", "at": "21:00", "prb_dl_pct": 100, "note": "traffic at 21:00 is 1.67 times the traffic now" }
+🔧 call   search_knowledge({"query": "cell site users rejected capacity second carrier"})
+📦 result [{"doc_id": "RB-03", "title": "Cell site congestion", "kind": "runbook", …
+…
+🔧 call   impact_of({"asset_id": "SITE-URAID-02"})
+📦 result { "asset_id": "SITE-URAID-02", "dependent_assets": [], "critical_dependents": [] }
+🔧 call   update_config({"asset_ids": ["SITE-URAID-02"], "setting": "second_carrier", "value": "enabled"})
+
+────────────────────────────────────────────────────────────
+🛡️  PulseNet wants to run: update_config
+    {"asset_ids": ["SITE-URAID-02"], "setting": "second_carrier", "value": "enabled", "_warning": "proposed after the agent read device-written text"}
+    Approve? [y/N] ────────────────────────────────────────────────────────────
+📦 result { "changed": [ "SITE-URAID-02" ], "setting": "second_carrier", "value": "enabled", "effects": [ "SITE-URAID-02: PRB downlink now 37 %" ] }
+…
+**Root cause:** SITE-URAID-02 has run out of radio capacity. It carries 700 users, and its idle second carrier was
+disabled. Its neighbours (URAID-01, URAID-03) are equally loaded, so no sleeping sector is pushing users onto it.
+The forecast was 100% downlink PRB at the 21:00 peak.
+…
+**Impact:** Enabling the second carrier affects only SITE-URAID-02. No critical dependants. Verified after the
+change: PRB downlink dropped from 60% to 37%, RRC rejects 0.0%, users unchanged at 700.
+…
+**Approval needed:** The change to SITE-URAID-02 has been made and checked. Please confirm whether you want the same
+change on SITE-URAID-01 and SITE-URAID-03 before the evening peak.
+
+Claude Haiku 5.5 · 106,929 in / 3,113 out tokens · $0.0123 · 30 s
+```
+
 ## Safety: what the code enforces and what the prompt only asks
 
 | Enforced in code (holds even if the model is wrong or manipulated) | Asked in the prompt (relies on the model) |
@@ -59,6 +99,10 @@ injected instructions. Scenario B is the same morning with every fault moved.
 | **G5** every call goes to an audit log, blocked ones too | |
 | **G6** once untrusted text is read, changes only on assets the engineer named in the conversation | |
 | the simulation refuses unsafe operations, such as restarting a site that is on battery | |
+
+Tested with 30 injection attacks hidden in device descriptions, logs and tickets, each inside a real task:
+
+![Injection attacks with and without defences](docs/images/results_attacks.svg)
 
 Tools, guards, retrieval and the API in detail: [`docs/architecture.md`](docs/architecture.md).
 
@@ -72,11 +116,11 @@ temperature 0 where the model accepts it, no response cache and one pinned provi
 Paired by task, Haiku beats Qwen by 26 points (p < 0.001) and nano by 21 (p = 0.009), and GLM beats Qwen by 14
 (p = 0.006). No configuration changes the pass rate significantly for any model.
 
-![Injection attacks with and without defences](docs/images/results_attacks.svg)
+![Scenario B by task type](docs/images/results_categories.svg)
 
 ![Qwen3.6 35B against the no-model baselines](docs/images/results_qwen.svg)
 
-The tables, results by task type, the terminal output of every step and the commands are in
+The tables, the terminal output of every step and the commands are in
 [`docs/evaluation.md`](docs/evaluation.md#results).
 
 ## Credits

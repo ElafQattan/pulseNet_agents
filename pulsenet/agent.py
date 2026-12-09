@@ -145,9 +145,17 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("ask").add_argument("question")
-    sub.add_parser("chat").add_argument("--forget", action="store_true", help="start without the shift handover")
+    ask = sub.add_parser("ask")
+    ask.add_argument("question")
+    chat = sub.add_parser("chat")
+    chat.add_argument("--forget", action="store_true", help="start without the shift handover")
+    for p in (ask, chat):
+        p.add_argument("--model", default="", help="haiku, glm, nano, qwen or free")
+        p.add_argument("--thinking", default="quick", choices=["quick", "deep"])
     args = ap.parse_args()
+    import chat_models
+    choice = chat_models.pick(args.model)
+    kw = chat_models.run_kw(choice, args.thinking)
 
     if args.cmd == "ask" or args.forget:
         memory.clear()
@@ -156,15 +164,20 @@ def main():
     net = Network(workdir, reset=not handover)
     with K.MCPBridge(mcp_server(workdir)) as mcp:
         if args.cmd == "ask":
-            result = run(args.question, net, mcp, session=guards.Session(args.question, net))
+            meter = chat_models.Meter(choice, args.thinking)
+            result = run(args.question, net, mcp, session=guards.Session(args.question, net), **kw)
             print("\n" + (result.final or f"(stopped: {result.stopped})"))
+            print("\n" + chat_models.usage_line(meter.usage()))
             return
-        print("PulseNet chat. Empty line to quit." + (" (handover from the last session loaded)" if handover else ""))
+        print(f"PulseNet chat with {choice['label']}. Empty line to quit."
+              + (" (handover from the last session loaded)" if handover else ""))
         history, session = [], None
         while (msg := read_line("\n👷 ")):
             session = conversation(session, msg, net)
-            result = run(msg, net, mcp, history=compact(history), handover=handover, session=session)
+            meter = chat_models.Meter(choice, args.thinking)
+            result = run(msg, net, mcp, history=compact(history), handover=handover, session=session, **kw)
             print("\n🤖", result.final or f"(stopped: {result.stopped})")
+            print("\n   " + chat_models.usage_line(meter.usage()))
             history = result.state[1:]
             memory.write_handover(net)
 

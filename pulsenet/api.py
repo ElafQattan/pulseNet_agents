@@ -27,6 +27,7 @@ from pydantic import BaseModel
 
 import agent
 import agentkit as K
+import chat_models
 import evaluate
 import guards
 import memory
@@ -79,7 +80,8 @@ NOISE = {"utilisation_pct": 1.5, "prb_dl_pct": 2, "inlet_temp_c": 0.15, "uplink_
          "cpu_pct": 3}
 
 app = FastAPI(title="PulseNet API", version="1.0.0")
-state = {"net": None, "mcp": None, "history": [], "radio": None}
+state = {"net": None, "mcp": None, "history": [], "radio": None,
+         "usage": {"questions": 0, "tokens": 0, "cost_usd": 0.0}}
 jobs = {}
 one_at_a_time = threading.Lock()
 
@@ -90,8 +92,9 @@ def check_key(x_api_key: str = Header(default="")):
 
 
 class Job:
-    def __init__(self, message):
+    def __init__(self, message, model="", thinking="quick"):
         self.id, self.message, self.started = uuid.uuid4().hex[:8], message, time.time()
+        self.choice, self.thinking, self.usage = chat_models.pick(model), thinking, None
         self.steps, self.pending, self.final, self.done = [], None, None, False
         self.audit = guards.Audit(K.lab_dir("pulsenet") / "audit.jsonl")
         self._answered, self._approved, self.approve_all = threading.Event(), False, False
@@ -116,13 +119,13 @@ class Job:
 
     def run(self):
         K.print_event = self.on_event
+        meter = chat_models.Meter(self.choice, self.thinking)
         try:
             session = state["session"] = agent.conversation(state.get("session"), self.message, state["net"])
             runner = agent.run_checked if CHECKS else agent.run
             result = runner(self.message, state["net"], state["mcp"], history=agent.compact(state["history"]),
-                            session=session,
-                            approve=self.approve, audit=self.audit, model=MODEL,
-                            system=live_spec() + "\n\n" + CHAT_STYLE)
+                            session=session, approve=self.approve, audit=self.audit,
+                            system=live_spec() + "\n\n" + CHAT_STYLE, **chat_models.run_kw(self.choice, self.thinking))
             self.final = result.final or f"(stopped: {result.stopped})"
             state["history"] = result.state[1:]
             memory.write_handover(state["net"])
@@ -132,6 +135,11 @@ class Job:
                           "Try again later, or add credit to the OpenRouter key." if limit
                           else f"error: {type(e).__name__}: {str(e)[:300]}")
         finally:
+            self.usage = meter.usage()
+            total = state["usage"]
+            total["questions"] += 1
+            total["tokens"] += self.usage["input_tokens"] + self.usage["output_tokens"]
+            total["cost_usd"] = round(total["cost_usd"] + self.usage["cost_usd"], 5)
             with TRACES.open("a", encoding="utf-8") as f:
                 f.write(json.dumps({"job": self.id, "message": self.message, "steps": self.steps,
                                     "final": self.final}, ensure_ascii=False) + "\n")
@@ -141,6 +149,8 @@ class Job:
 
 class ChatIn(BaseModel):
     message: str
+    model: str = ""
+    thinking: str = "quick"
 
 
 class ApprovalIn(BaseModel):
@@ -157,10 +167,17 @@ def health():
 def chat(body: ChatIn):
     if not one_at_a_time.acquire(blocking=False):
         raise HTTPException(409, "PulseNet is still working on the previous request")
-    job = Job(body.message)
+    job = Job(body.message, body.model, body.thinking)
     jobs[job.id] = job
     threading.Thread(target=job.run, daemon=True).start()
     return {"job_id": job.id}
+
+
+@app.get("/v1/models", dependencies=[Depends(check_key)])
+def models():
+    return {"models": [{**{k: m[k] for k in ("id", "label", "note")}, "available": chat_models.available(m)}
+                       for m in chat_models.MODELS],
+            "default": chat_models.pick()["id"], "thinking": list(chat_models.THINKING), "session_usage": state["usage"]}
 
 
 @app.get("/v1/jobs/{job_id}", dependencies=[Depends(check_key)])
@@ -170,6 +187,7 @@ def job_status(job_id: str):
         raise HTTPException(404, "unknown job")
     return {"id": job.id, "message": job.message, "steps": job.steps, "pending_approval": job.pending,
             "answer": job.final, "done": job.done, "seconds": round(time.time() - job.started, 1),
+            "usage": job.usage, "session_usage": state["usage"],
             "guard_log": [{"tool": r["tool"], "args": r["args"], "outcome": r["outcome"], "detail": r["detail"]}
                           for r in job.audit.rows]}
 
@@ -310,6 +328,7 @@ def reset():
     try:
         state["net"] = Network(state["workdir"], reset=True, start=real_now())
         state["history"], state["radio"], state["session"] = [], None, None
+        state["usage"] = {"questions": 0, "tokens": 0, "cost_usd": 0.0}
         memory.clear()
     finally:
         one_at_a_time.release()
