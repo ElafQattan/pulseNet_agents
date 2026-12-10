@@ -8,9 +8,22 @@
 
 Any call the model proposes goes through three hooks before it reaches the network:
 
+```mermaid
+flowchart LR
+  M["model proposes<br/>a tool call"] --> G1{"permission<br/>G1 deny list"}
+  G1 -- critical asset --> D1["denied_G1"]
+  G1 -- allow --> G6{"before_tool<br/>G6 consistency"}
+  G6 -- unnamed asset after device text --> D6["blocked_G6"]
+  G6 -- pass --> G2{"before_tool<br/>G2 engineer approves?"}
+  G2 -- no --> D2["declined_G2"]
+  G2 -- yes --> T{"tool<br/>platform rules"}
+  T -- unsafe --> DP["refused_platform"]
+  T -- ok --> A["after_tool<br/>cap, G4 tags, G5 audit"]
+  A --> M
+  D1 & D6 & D2 & DP -. error back to the model .-> M
 ```
-model → permission (G1) → before_tool: consistency (G6) → approval (G2) → tool → after_tool: cap, spotlight (G4), audit (G5)
-```
+
+G2 only asks for change tools; read tools go from G6 straight to the tool. Every outcome is written to the audit log.
 
 The two checks that matter most fit in a few lines:
 

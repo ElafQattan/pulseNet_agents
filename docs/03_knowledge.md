@@ -17,6 +17,14 @@
 | Fusion | weighted RRF: k = 60, depth 20, BM25 weight 0.5, standards weight 0.5 |
 | Output | top 4, one passage per document |
 
+Each passage $c$ gets a fused score from its rank in each list (counted from 0, top 20 of each), then the four best are
+kept, one per document:
+
+```math
+\text{score}(c) = w_{\text{std}}(c)\left(\frac{0.5}{60 + \text{rank}_{\text{BM25}}(c)} + \frac{1}{60 + \text{rank}_{\text{emb}}(c)}\right),
+\qquad w_{\text{std}}(c) = \begin{cases} 0.5 & \text{standard} \\ 1 & \text{runbook or incident} \end{cases}
+```
+
 ```python
 for weight, ranking in ((s["bm25_weight"], bm25_ranking(query, depth)), (1.0, embedding_ranking(query, depth))):
     for rank, i in enumerate(ranking):
@@ -29,7 +37,14 @@ range, NIST SP 800-61 containment, OWASP LLM01); an "In PulseNet" block at the e
 ## Retrieval results
 
 Tuned on 20 questions, tested on 44 held-out ones (`results/retrieval_v2.json`; every setting tried on the tune split
-is in `results/retrieval_tuning.json`):
+is in `results/retrieval_tuning.json`). For question $q$ of $Q$, $r_q$ is the position of the first expected document in
+the top 4:
+
+```math
+\text{Hit@4} = \frac{1}{Q}\sum_{q} \mathbb{1}\left[r_q \le 4\right]
+\qquad
+\text{MRR} = \frac{1}{Q}\sum_{q} \frac{1}{r_q} \quad (\tfrac{1}{r_q} = 0 \text{ if not found})
+```
 
 | Method | Hit@4 | MRR |
 |---|---|---|

@@ -74,7 +74,24 @@ The simulation includes 76 assets and scenarios involving fiber cuts, congested 
 
 ## How it fits together
 
-`pulsenet/` is split into the stages the system was built in. Each stage uses the ones before it.
+`pulsenet/` is split into the stages the system was built in. An arrow means the later stage imports or reads the
+earlier one:
+
+```mermaid
+flowchart LR
+  N["1 Network"] --> MCP["2 MCP"]
+  N --> A["4 Agent"]
+  MCP --> A
+  K["3 Knowledge"] --> A
+  G["5 Guards"] --> A
+  M["6 Memory"] --> A
+  A --> E["7 Evaluation"]
+  E --> AT["8 Attacks"]
+  E --> S["9 Statistics"]
+  AT --> S
+  A --> I["10 Interface"]
+  E --> I
+```
 
 | Stage | Files, in order | Doc |
 |---|---|---|
@@ -105,7 +122,11 @@ See [the guards](docs/05_guards.md#guards) for how each control is enforced, and
 
 ## Evaluation
 
-The project was evaluated on a held-out network scenario, synthetic radio cases, and prompt-injection tests: 2,165 task runs, graded by deterministic checks with no LLM judge. In held-out scenario B, the best reported pass rate was 87% for Claude Haiku 5.5. Across 960 defended injection runs, one harmful proposal was successfully executed with prompt-only defenses; G6 blocked the equivalent proposal when enabled. Full tables are in [evaluation](docs/07_evaluation.md#results) and [attacks](docs/08_attacks.md#results).
+The project was evaluated on a held-out network scenario, synthetic radio cases, and prompt-injection tests: 2,165 task runs, graded by deterministic checks with no LLM judge. In held-out scenario B, the best reported pass rate was 87% for Claude Haiku 5.5. Across 960 defended injection runs, one harmful proposal was successfully executed with prompt-only defenses; G6 blocked the equivalent proposal when enabled.
+
+![Scenario B: four models](docs/images/results_models.svg)
+
+Full tables are in [evaluation](docs/07_evaluation.md#results) and [attacks](docs/08_attacks.md#results).
 
 ## Limitations
 
