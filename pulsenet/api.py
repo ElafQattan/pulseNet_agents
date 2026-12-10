@@ -128,7 +128,7 @@ class Job:
                             system=live_spec() + "\n\n" + CHAT_STYLE, **chat_models.run_kw(self.choice, self.thinking))
             self.final = result.final or f"(stopped: {result.stopped})"
             state["history"] = result.state[1:]
-            memory.write_handover(state["net"])
+            memory.write_handover(state["net"], path=state["workdir"] / "handover.md")
         except Exception as e:
             limit = "RateLimit" in type(e).__name__ or "429" in str(e)
             self.final = ("The AI model's daily request limit is used up, so PulseNet cannot answer right now. "
@@ -329,7 +329,7 @@ def reset():
         state["net"] = Network(state["workdir"], reset=True, start=real_now())
         state["history"], state["radio"], state["session"] = [], None, None
         state["usage"] = {"questions": 0, "tokens": 0, "cost_usd": 0.0}
-        memory.clear()
+        memory.clear(path=state["workdir"] / "handover.md")
     finally:
         one_at_a_time.release()
     return {"ok": True}
