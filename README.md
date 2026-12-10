@@ -7,11 +7,6 @@ traffic peak and fix it: a fiber cut, a congested 5G site, a site on battery, an
 change waits for the engineer's approval and passes safety checks written in code. It runs on a simulated metro
 network of Madinah and on synthetic 5G drive tests, not on a live operator network.
 
-| | |
-|---|---|
-| **Program** | [Advanced Agentic AI Systems Engineering](https://github.com/sdaiaacademy/agentic-ai/), SDAIA Academy (Track 2, own harness) |
-| **Models evaluated** | Claude Haiku 5.5, GLM-5.2, GPT-5.4 nano, Qwen3.6 35B (OpenRouter) |
-| **Stack** | Python 3.12, MCP, SQLite, hybrid retrieval (BM25 and embeddings), FastAPI |
 | **Live demo** | [pulsenet-093g.onrender.com](https://pulsenet-093g.onrender.com) |
 
 ![PulseNet dashboard on Render](docs/images/demo_live.png)
@@ -268,20 +263,5 @@ agentkit.py          agent kit from the course
 ## 10. Credits
 
 Capstone for [Advanced Agentic AI Systems Engineering, SDAIA Academy](https://github.com/sdaiaacademy/agentic-ai/),
-built on the course's agent kit (`agentkit.py`). The repository started from the course repository, which is why its
-first commits are the course's. The network, knowledge base, tools, evaluation and dashboard were built for this
+built on the course's agent kit (`agentkit.py`). The network, knowledge base, tools, evaluation and dashboard were built for this
 project. Standards and drive tests come from the GSMA Open-Telco datasets.
-
-| Part | Origin |
-|---|---|
-| [`agentkit.py`](agentkit.py) | **Course kit.** Agent loop, tool schemas from Python functions, chat call with cost ledger, MCP client bridge. Changed here: response cache off by default; the MCP bridge keeps each argument's description (it used to drop them); tool errors no longer depend on the course case study; the ledger records which model and provider answered; the request timeout is 300 s |
-| [`pulsenet/`](pulsenet/) | **Built for this project**: network simulation and clock, MCP server and tools, guards and harness, runbooks, incident reports and retrieval, shift handover, tasks and graders for both scenarios, attack experiment, statistics, HTTP API |
-| [`tests/`](tests/), Docker and Render files | built for this project |
-| Dashboard | built for this project; kept in a private repository and pulled at start-up |
-| TeleLogs cases | built locally from [`GSMA/ot-full`](https://huggingface.co/datasets/GSMA/ot-full) by `prepare_telelogs.py`; synthetic data by Huawei NetOp, who ask that it not be redistributed, so the cases are not stored here |
-| Standards | ITU-T Y.3172, Y.3173, Y.3177 and ETSI ZSM 002, 009-1, 009-2, downloaded from the GSMA datasets at setup, not stored here |
-
-## License
-
-MIT for the code written for this project ([`LICENSE`](LICENSE)). It does not cover `agentkit.py`, which
-belongs to the SDAIA Academy course. TeleLogs is not in the repository; it keeps its own terms.
