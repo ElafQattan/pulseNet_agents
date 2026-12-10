@@ -1,6 +1,6 @@
 # PulseNet
 
-**An approval-gated LLM agent for operating a simulated metropolitan network.**
+**An LLM Agent for Metropolitan Network Operations Management.**
 
 PulseNet helps an engineer investigate network alarms, assess operational risk, and propose changes in a simulated Madinah metro network. It combines an LLM agent with network tools, operational documents, and code-enforced safety checks. The engineer approves proposed changes before they are applied.
 
