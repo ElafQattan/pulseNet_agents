@@ -4,8 +4,6 @@
 
 PulseNet helps an engineer investigate network alarms, assess operational risk, and propose changes in a simulated Madinah metro network. It combines an LLM agent with network tools, operational documents, and code-enforced safety checks. The engineer approves proposed changes before they are applied.
 
-> **Scope:** PulseNet runs only against a simulation and synthetic 5G data. It is not connected to a live operator network.
-
 [Live demo](https://pulsenet-093g.onrender.com) · [Design](project/design.md) · [Results](project/results.md)
 
 ![PulseNet dashboard on Render](project/images/demo_live.png)
