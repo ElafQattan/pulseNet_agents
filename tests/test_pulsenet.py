@@ -414,3 +414,18 @@ def test_playbook_names_no_asset_of_either_scenario(tmp_path):
     for scenario in ("a", "b"):
         ids = {a["asset_id"] for a in Network(tmp_path / scenario, scenario=scenario)._all()}
         assert not [i for i in ids if i in playbook]
+
+
+@pytest.mark.parametrize("scenario", ["a", "b"])
+def test_scenario_data_is_consistent(scenario):
+    import prepare_data
+    source, logs, _ = prepare_data.SCENARIOS[scenario]
+    data = json.loads(source.read_text(encoding="utf-8"))
+    ids = [a["asset_id"] for a in data["assets"]]
+    assert len(ids) == len(set(ids))
+    assert all(a["uplink"] is None or a["uplink"] in ids for a in data["assets"])
+    assert {a["district"] for a in data["assets"]} <= set(data["districts"])
+    rows = prepare_data.read_logs(logs)
+    assert rows and all(asset in ids or asset == "CITY-NOTICE" for _, asset, _, _ in rows)
+    assert all(level in ("INFO", "WARN", "ERROR") for _, _, level, _ in rows)
+    assert max(ts for ts, _, _, _ in rows) <= data["now"] + ":00"

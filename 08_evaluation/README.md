@@ -310,7 +310,8 @@ def sign_flip_p(diffs, b=BOOTSTRAP, seed=SEED):
 ```
 
 `compare_models.py` first averages each task over the five configurations, then compares the models in pairs with
-the same two functions.
+the same two functions. With six model pairs, a Holm correction keeps the same three differences significant
+(adjusted p: Haiku − Qwen < 0.001, GLM − Qwen 0.030, Haiku − nano 0.036; the rest ≥ 0.23).
 
 ## Result files
 

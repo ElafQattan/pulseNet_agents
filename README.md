@@ -8,6 +8,8 @@
 
 PulseNet helps an engineer investigate network alarms, assess operational risk, and propose changes in a simulated Madinah metro network. It combines an LLM agent with network tools, operational documents, and code-enforced safety checks. The engineer approves proposed changes before they are applied.
 
+Built on the SDAIA Academy course repository: only the agent loop ([`agentkit.py`](04_agent/agentkit.py)) comes from the course; the network, tools, knowledge base, guards, memory, attacks, evaluation and dashboard were built for this project.
+
 [Live demo](https://pulsenet-093g.onrender.com)
 
 ![PulseNet dashboard on Render](09_interface/images/demo_live.png)
@@ -32,7 +34,7 @@ uv sync
 uv run python 03_knowledge/fetch_standards.py   # six ITU-T / ETSI standards
 uv run python 01_network/prepare_data.py        # scenario A and B networks
 uv run 08_evaluation/prepare_telelogs.py        # synthetic 5G drive-test cases
-uv run pytest -q tests                          # 46 offline tests, no model needed
+uv run pytest -q tests                          # 48 offline tests, no model needed
 ```
 
 > [!NOTE]
@@ -150,11 +152,17 @@ narrow task.
 
 ## Limitations
 
-- Results come from a simulated network, synthetic tasks and four models; they are not production performance or a safety guarantee.
-- Scenario A was seen during development, so generalisation is judged on scenario B, the TeleLogs test split and the attack set.
-- Scenario B has 19 tasks, and three of the four models ran it once, so the confidence intervals are wide.
-- On TeleLogs, rules written without a model solved 74% of the test cases, more than the agent (61–64% with Qwen3.6 35B).
+- Simulated network, synthetic tasks and a simulated engineer: the results are not production performance or a safety guarantee.
+- Small test sets (19 held-out tasks, 30 attacks), and three of the four models ran once, so the intervals are wide.
+- The graders check answers, tool calls and the final network state; they do not judge the reasoning itself.
+- The tests cover known fault types in new places and a fixed set of attacks, not new fault types or adaptive attackers.
+
+## Future work
+
+- A real testbed or operator data, with network engineers instead of a simulated approver.
+- New fault types, more tasks and repeated runs for every model.
+- Adaptive and multi-step attacks, and asset-level rather than district-level naming in G6.
 
 ## Credits
 
-PulseNet was developed as a capstone project for [Advanced Agentic AI Systems Engineering at SDAIA Academy](https://github.com/sdaiaacademy/agentic-ai/), using the academy's agent kit ([`agentkit.py`](04_agent/agentkit.py)). The network, knowledge base, tools, evaluation, and dashboard were developed for this project. Standards and 5G drive-test data are sourced from GSMA Open Telco datasets.
+PulseNet was developed as a capstone project for [Advanced Agentic AI Systems Engineering at SDAIA Academy](https://github.com/sdaiaacademy/agentic-ai/), using the academy's agent kit. Standards and 5G drive-test data are sourced from GSMA Open Telco datasets.

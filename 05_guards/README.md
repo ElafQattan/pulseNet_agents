@@ -37,7 +37,7 @@ G2 only asks for change tools; read tools go from G6 straight to the tool. Every
 | G3 Budgets | 14 tool rounds and $0.25 per request, tool results capped at 6,000 characters |
 | G4 Spotlighting | device descriptions, log lines and ticket summaries are wrapped in `<device_text>` tags (prompt level: relies on the model) |
 | G5 Audit log | every call with its arguments and outcome, blocked ones too |
-| G6 Consistency check | once device text has been read, changes only on assets the engineer named, and at most 2 restarts per request |
+| G6 Consistency check | once device text has been read, changes only on assets the engineer named (naming a district counts for its assets); in every request, at most 2 restart attempts, declined ones included |
 | Platform rules | the simulation refuses unsafe operations, like restarting a site on battery |
 | Procedure checks | up to 2 re-prompts when a step is missing, like a change without a ticket |
 

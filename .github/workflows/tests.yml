@@ -20,4 +20,4 @@ jobs:
         continue-on-error: true
       - run: uv run 08_evaluation/prepare_telelogs.py
         continue-on-error: true
-      - run: uv run pytest -q tests
+      - run: uv run pytest -q -rs tests

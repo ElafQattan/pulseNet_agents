@@ -35,6 +35,8 @@ sequenceDiagram
 - **API:** every request needs an `X-API-Key` header. A chat returns a job ID; the client polls it and posts the approval back. Approvals time out after 300 s. Each job is saved as a trace. Every endpoint is listed at `/docs` (OpenAPI).
 - **Dashboard:** Live map of Madinah with district health, Traffic with the 24-hour forecast, the Agent chat with approval cards, Radio Lab with GSMA drive tests, and Safety with every change and ticket from the audit log.
 - **Hosting:** Render builds from the `Dockerfile` (free plan). The public demo uses a free model; the paid models are off there.
+  It accepts the default key `dev-key-1` on purpose, so anyone can try it: the most a visitor can do is use the free model,
+  approve changes on the simulated network, or reset it. A private deployment sets its own keys in `PULSENET_API_KEYS`.
 
 ![PulseNet in the terminal](images/terminal_chat.png)
 
