@@ -11,7 +11,7 @@ How an engineer uses PulseNet: the terminal, an HTTP API and a web dashboard, ho
 | [`api.py`](api.py) | HTTP API (FastAPI): chat jobs, approvals, network data; serves the dashboard from `ui/` |
 | [`start.sh`](start.sh) | on the server: downloads the dashboard from a private Hugging Face repository, then starts the API |
 | [`../Dockerfile`](../Dockerfile) · [`../render.yaml`](../render.yaml) | the image and the Render service of the [demo](https://pulsenet-093g.onrender.com) |
-| [`../.env.example`](../.env.example) | every environment variable, with its purpose |
+| [`.env.example`](.env.example) | every environment variable, with its purpose |
 
 ```mermaid
 sequenceDiagram

@@ -127,7 +127,7 @@ def engineer(kind, task, net):
 def code_version():
     try:
         commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-        dirty = subprocess.run(["git", "status", "--porcelain", "--", "agentkit.py", *[p.name for p in ROOT.glob("[0-9][0-9]_*")], ":(exclude)08_evaluation/results", ":(exclude,glob)**/README.md", ":(exclude,glob)**/*.svg", ":(exclude,glob)**/*.png"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain", "--", *[p.name for p in ROOT.glob("[0-9][0-9]_*")], ":(exclude)08_evaluation/results", ":(exclude,glob)**/README.md", ":(exclude,glob)**/*.svg", ":(exclude,glob)**/*.png"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     except OSError:
         return "unknown"
     return (commit or "unknown") + ("-dirty" if dirty else "")

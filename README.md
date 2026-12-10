@@ -27,12 +27,12 @@ Requires Python 3.12, [`uv`](https://docs.astral.sh/uv/) and an [OpenRouter API 
 ```bash
 git clone https://github.com/ElafQattan/pulseNet_agents.git
 cd pulseNet_agents
-cp .env.example .env                        # add OPENROUTER_API_KEY
+cp 09_interface/.env.example .env               # add OPENROUTER_API_KEY
 uv sync
 uv run python 03_knowledge/fetch_standards.py   # six ITU-T / ETSI standards
 uv run python 01_network/prepare_data.py        # scenario A and B networks
-uv run 08_evaluation/prepare_telelogs.py          # synthetic 5G drive-test cases
-uv run pytest -q tests                            # 46 offline tests, no model needed
+uv run 08_evaluation/prepare_telelogs.py        # synthetic 5G drive-test cases
+uv run pytest -q tests                          # 46 offline tests, no model needed
 ```
 
 > [!NOTE]
@@ -96,7 +96,7 @@ flowchart LR
 | [1. Network](01_network/) | `network.json`, `logs.txt` → `prepare_data.py` → `network.sqlite` → `network.py` |
 | [2. MCP](02_mcp/) | `network_mcp.py` serves the tools of `network.py` |
 | [3. Knowledge](03_knowledge/) | `runbooks/`, `incidents/`, `fetch_standards.py` → `knowledge.py` → `eval_retrieval.py` |
-| [4. Agent](04_agent/) | `AGENTS.md`, `PLAYBOOK.md` → `agent.py` (on the root `agentkit.py`) → `chat_models.py` |
+| [4. Agent](04_agent/) | `agentkit.py`, `AGENTS.md`, `PLAYBOOK.md` → `agent.py` → `chat_models.py` |
 | [5. Guards](05_guards/) | `guards.py`, run by `agent.py` before every tool |
 | [6. Memory](06_memory/) | `memory.py`, the shift handover read by `agent.py` |
 | [7. Attacks](07_attacks/) | `attacks.jsonl` → `attack.py` |
@@ -157,4 +157,4 @@ narrow task.
 
 ## Credits
 
-PulseNet was developed as a capstone project for [Advanced Agentic AI Systems Engineering at SDAIA Academy](https://github.com/sdaiaacademy/agentic-ai/), using the academy's agent kit (`agentkit.py`). The network, knowledge base, tools, evaluation, and dashboard were developed for this project. Standards and 5G drive-test data are sourced from GSMA Open Telco datasets.
+PulseNet was developed as a capstone project for [Advanced Agentic AI Systems Engineering at SDAIA Academy](https://github.com/sdaiaacademy/agentic-ai/), using the academy's agent kit ([`agentkit.py`](04_agent/agentkit.py)). The network, knowledge base, tools, evaluation, and dashboard were developed for this project. Standards and 5G drive-test data are sourced from GSMA Open Telco datasets.

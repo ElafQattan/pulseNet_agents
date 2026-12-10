@@ -20,7 +20,7 @@ for _stream in (sys.stdout, sys.stderr):
     except (AttributeError, ValueError):
         pass
 
-LABS = Path(__file__).resolve().parent
+LABS = Path(__file__).resolve().parents[1]
 DATA = LABS / "data"
 ARTIFACTS = LABS / "artifacts"
 CACHE = LABS / "cache"

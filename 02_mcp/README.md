@@ -3,7 +3,7 @@
 Serves the network tools over MCP (Model Context Protocol), so the agent reaches the network through a standard
 server instead of calling it directly.
 
-**Uses:** [1. Network](../01_network/) for the tools · **Used by:** [4. Agent](../04_agent/), through `MCPBridge` in [`agentkit.py`](../agentkit.py).
+**Uses:** [1. Network](../01_network/) for the tools · **Used by:** [4. Agent](../04_agent/), through `MCPBridge` in [`agentkit.py`](../04_agent/agentkit.py).
 
 ## Files
 

@@ -2,13 +2,14 @@
 
 The agent itself: a model in a tool-calling loop, with the prompt, the tools, the guards and the memory around it.
 
-**Uses:** [1. Network](../01_network/) · [2. MCP](../02_mcp/) · [3. Knowledge](../03_knowledge/) · [5. Guards](../05_guards/) · [6. Memory](../06_memory/) · the loop in [`agentkit.py`](../agentkit.py).
+**Uses:** [1. Network](../01_network/) · [2. MCP](../02_mcp/) · [3. Knowledge](../03_knowledge/) · [5. Guards](../05_guards/) · [6. Memory](../06_memory/).
 **Used by:** [7. Attacks](../07_attacks/) · [8. Evaluation](../08_evaluation/) · [9. Interface](../09_interface/).
 
 ## Files, in order
 
 | File | Role |
 |---|---|
+| [`agentkit.py`](agentkit.py) | the course agent kit: the tool-calling loop with its hooks, tool schemas, the MCP client, the model call with a cost ledger |
 | [`AGENTS.md`](AGENTS.md) | the prompt: role, network map, closed-loop method, answer shape, priority order, rules |
 | [`PLAYBOOK.md`](PLAYBOOK.md) | fault-to-action procedures, written from the dev runs only |
 | [`agent.py`](agent.py) | the harness: puts prompt, tools, guards, budgets and memory together; terminal `ask` and `chat` |
