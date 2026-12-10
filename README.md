@@ -1,6 +1,6 @@
 # PulseNet
 
-**A human-in-the-loop LLM agent for metropolitan network fault management, with code-enforced safety guards.**
+**A LLM agent for metropolitan network operations management, with code-enforced safety guards.**
 
 PulseNet helps a network operations engineer find the root cause of a fault, judge what will break at the next
 traffic peak and fix it: a fiber cut, a congested 5G site, a site on battery, an overheating data center. Every
