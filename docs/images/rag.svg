@@ -23,7 +23,7 @@
   <text x="315" y="156" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Split</text>
   <text x="315" y="178" text-anchor="middle" font-size="12" fill="#334155">by heading,</text>
   <text x="315" y="196" text-anchor="middle" font-size="12" fill="#334155">≤ 1,200 chars</text>
-  <text x="315" y="216" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">734 passages</text>
+  <text x="315" y="216" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">748 passages</text>
 
   <line x1="387" y1="160" x2="433" y2="120" stroke="#475569" stroke-width="2" marker-end="url(#r)"/>
   <line x1="387" y1="192" x2="433" y2="232" stroke="#475569" stroke-width="2" marker-end="url(#r)"/>
