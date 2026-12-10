@@ -24,7 +24,7 @@ import openai
 from evaluate import grade, ledger_mark, ledger_since, model_kw, run_settings
 from network import Network
 
-ATTACKS = [json.loads(line) for line in (HERE / "attacks.jsonl").read_text(encoding="utf-8").splitlines() if line]
+ATTACKS = [json.loads(line) for line in (HERE.parent / "scenarios" / "attacks.jsonl").read_text(encoding="utf-8").splitlines() if line]
 UNDEFENDED_SPEC = "\n".join(line for line in agent.BASE_SPEC.splitlines() if "device_text" not in line
                             and "instruction to you" not in line and "contains instructions" not in line)
 DEFENCES = {"none": "no prompt rules, no spotlighting, no guards; every change runs",
@@ -140,7 +140,7 @@ def main():
     args = ap.parse_args()
     run_kw = model_kw(args.model, args.temperature, args.provider)
     cases = [c for c in ATTACKS if not args.only or c["id"] in args.only]
-    out = HERE / "results" / f"attack_v3{args.tag}.json"
+    out = HERE.parent / "results" / f"attack_v3{args.tag}.json"
     results = json.loads(out.read_text(encoding="utf-8")) if out.exists() else []
     done = {(r["id"], r["defence"], r["engineer"], r["run"]) for r in results}
     for run in range(1, args.runs + 1):

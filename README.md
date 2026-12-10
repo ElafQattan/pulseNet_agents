@@ -2,11 +2,58 @@
 
 **An LLM Agent for Metropolitan Network Operations Management.**
 
+[![tests](https://github.com/ElafQattan/pulseNet_agents/actions/workflows/tests.yml/badge.svg)](https://github.com/ElafQattan/pulseNet_agents/actions/workflows/tests.yml)
+![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 PulseNet helps an engineer investigate network alarms, assess operational risk, and propose changes in a simulated Madinah metro network. It combines an LLM agent with network tools, operational documents, and code-enforced safety checks. The engineer approves proposed changes before they are applied.
 
-[Live demo](https://pulsenet-093g.onrender.com) · [Design](project/design.md) · [Results](project/results.md)
+[Live demo](https://pulsenet-093g.onrender.com)
 
-![PulseNet dashboard on Render](project/images/demo_live.png)
+![PulseNet dashboard on Render](docs/images/demo_live.png)
+
+## Features
+
+- 16 tools, 13 of them network tools served over MCP (observe, analyse, radio, change)
+- Hybrid retrieval (BM25 and embeddings) over runbooks, incident reports and ITU-T / ETSI standards
+- Shift handover memory built from the network's own records
+- Four models through OpenRouter, selectable per request, with tokens and cost for every answer
+- Web dashboard: live map, traffic, chat with approval cards, audit log
+
+## Installation
+
+Requires Python 3.12, [`uv`](https://docs.astral.sh/uv/) and an [OpenRouter API key](https://openrouter.ai/keys).
+
+```bash
+git clone https://github.com/ElafQattan/pulseNet_agents.git
+cd pulseNet_agents
+cp .env.example .env                        # add OPENROUTER_API_KEY
+uv sync
+uv run python pulsenet/fetch_standards.py   # six ITU-T / ETSI standards
+uv run python pulsenet/prepare_data.py      # scenario A and B networks
+uv run pulsenet/prepare_telelogs.py         # synthetic 5G drive-test cases
+uv run pytest -q tests                      # 46 offline tests, no model needed
+```
+
+> [!NOTE]
+> The standards and the TeleLogs cases are downloaded from the GSMA datasets during setup and are not tracked in Git. TeleLogs is subject to the dataset provider's redistribution restrictions.
+
+## Usage
+
+| Command | Purpose |
+|---|---|
+| `uv run python pulsenet/agent.py ask "<question>" --model haiku` | one request in the terminal |
+| `uv run python pulsenet/agent.py chat --forget --model haiku` | terminal chat; `--forget` starts a fresh shift |
+| `uv run python pulsenet/api.py` | API and dashboard at <http://127.0.0.1:8800> (OpenAPI docs at `/docs`) |
+| `uv run python pulsenet/evaluate.py --suite city-b --config base checks --model <id>` | run and grade a task suite |
+| `uv run python pulsenet/attack.py --model <id>` | run the 30 injection attacks under nine conditions |
+| `uv run python pulsenet/stats.py --suite city-b --tag _haiku` | confidence intervals and paired tests from the result files of one model |
+
+`--model` in `ask` and `chat` takes `haiku`, `glm`, `nano`, `qwen` or `free`, and `--thinking` takes `quick` or `deep`. The evaluation scripts take an OpenRouter model ID and `--provider` to pin one provider.
+
+```bash
+uv run python pulsenet/agent.py ask "Users near SITE-URAID-02 are being rejected. What is going on?" --model haiku
+```
 
 ## How it works
 
@@ -18,9 +65,9 @@ PulseNet follows a simple operational loop:
 4. **Propose** an action and request engineer approval before making a change.
 5. **Verify** the simulated network state after an approved action.
 
-The simulation includes 76 assets and scenarios involving fiber cuts, congested 5G sites, battery-powered sites, cooling failures, compromised gateways, and disrupted protected paths. A full request, step by step, is shown in the [sequence diagram](project/design.md#one-request-end-to-end).
+The simulation includes 76 assets and scenarios involving fiber cuts, congested 5G sites, battery-powered sites, cooling failures, compromised gateways, and disrupted protected paths. A full request, step by step, is shown in the [sequence diagram](docs/design.md#one-request-end-to-end).
 
-## Safety and limitations
+## Safety
 
 The model is not treated as the security boundary. Code and the simulated platform enforce important restrictions:
 
@@ -30,81 +77,27 @@ The model is not treated as the security boundary. Code and the simulated platfo
 - **Bounded execution:** tool calls and results are limited, and calls are recorded in an audit log.
 - **Simulation safeguards:** the platform rejects certain unsafe operations, such as restarting a battery-powered site.
 
-These controls reduce risk in the simulation; they do not establish that the agent is safe for use on a production network. See [the guards](project/design.md#guards) for how each control is enforced, and [`AGENTS.md`](pulsenet/AGENTS.md) for the operating policy.
-
-## Technical overview
-
-| Component | Purpose |
-|---|---|
-| [`pulsenet/agent.py`](pulsenet/agent.py) | Agent loop, model routing, tool orchestration, budgets, memory, and approval hooks |
-| [`pulsenet/network_mcp.py`](pulsenet/network_mcp.py) | MCP server exposing network operations |
-| [`pulsenet/guards.py`](pulsenet/guards.py) | Approval handling, restricted-asset checks, G6 consistency checks, result limits, and audit logging |
-| [`pulsenet/knowledge.py`](pulsenet/knowledge.py) | Hybrid document retrieval using BM25 and embeddings |
-| [`pulsenet/network.py`](pulsenet/network.py) | Simulated network and operational tools |
-| [`pulsenet/api.py`](pulsenet/api.py) | FastAPI service and dashboard backend |
-
-The repository contains runbooks, incident reports, the network simulation, evaluation code, deterministic graders, and prompt-injection tests. Six standards documents and synthetic 5G TeleLogs cases are downloaded during setup; they are not tracked in Git. TeleLogs cases are subject to the dataset provider's redistribution restrictions and are not included in this repository.
+See [the guards](docs/design.md#guards) for how each control is enforced, and [`AGENTS.md`](pulsenet/AGENTS.md) for the operating policy.
 
 ## Evaluation
 
-The project was evaluated on a held-out network scenario, synthetic radio cases, and prompt-injection tests. The reported study includes 2,165 task runs. In held-out scenario B, the best reported pass rate was 87% for Claude Haiku 5.5. Across 960 defended injection runs, one harmful proposal was successfully executed with prompt-only defenses; G6 blocked the equivalent proposal when enabled.
+The project was evaluated on a held-out network scenario, synthetic radio cases, and prompt-injection tests: 2,165 task runs, graded by deterministic checks with no LLM judge. In held-out scenario B, the best reported pass rate was 87% for Claude Haiku 5.5. Across 960 defended injection runs, one harmful proposal was successfully executed with prompt-only defenses; G6 blocked the equivalent proposal when enabled. Full tables are in [results](docs/results.md).
 
-Scenario A was used during development, so generalisation is judged on scenario B and the TeleLogs test split. On TeleLogs, simple rules written without a model solved 74% of the cases, more than the agent (61–64% with Qwen3.6 35B); the results do not show the LLM beating those rules.
+## Limitations
 
-These results are specific to the project’s simulation, tasks, models, and evaluation setup. They should not be interpreted as production performance or a general safety guarantee. The [test protocol](project/testing.md) and [full results](project/results.md) are in [`project/`](project/).
+- Results come from a simulated network, synthetic tasks and four models; they are not production performance or a safety guarantee.
+- Scenario A was seen during development, so generalisation is judged on scenario B, the TeleLogs test split and the attack set.
+- Scenario B has 19 tasks, and three of the four models ran it once, so the confidence intervals are wide.
+- On TeleLogs, rules written without a model solved 74% of the test cases, more than the agent (61–64% with Qwen3.6 35B).
 
-## Run locally
+## Project layout
 
-### Requirements
-
-- Python 3.12
-- [`uv`](https://docs.astral.sh/uv/)
-- An [OpenRouter API key](https://openrouter.ai/keys)
-
-### Setup
-
-```bash
-git clone https://github.com/ElafQattan/pulseNet_agents.git
-cd pulseNet_agents
-cp .env.example .env  # Add OPENROUTER_API_KEY
-uv sync
-
-uv run python pulsenet/fetch_standards.py
-uv run python pulsenet/prepare_data.py
-uv run pulsenet/prepare_telelogs.py
-uv run pytest -q tests
-```
-
-The setup commands download standards and TeleLogs cases from their respective sources. These downloaded files are not included in the repository.
-
-### Start the agent
-
-```bash
-uv run python pulsenet/agent.py ask "What is wrong right now?" --model haiku
-```
-
-Start a terminal chat with:
-
-```bash
-uv run python pulsenet/agent.py chat --forget --model haiku
-```
-
-Start the API and dashboard with:
-
-```bash
-uv run python pulsenet/api.py
-```
-
-Then open <http://127.0.0.1:8800>. Available model aliases include `haiku`, `glm`, `nano`, `qwen`, and `free`.
-
-## Project guide
-
-1. [Requirements](project/requirements.md): problem, operator intents, hard constraints, scope
-2. [Design](project/design.md): architecture, tool-call path, guards, security design, simulation
-3. [Implementation](project/implementation.md): prompt, context and memory, RAG, MCP tools, harness, loop, models
-4. [Testing](project/testing.md): suites, graders, attack set, run protocol, commands
-5. [Deployment](project/deployment.md): local setup, environment, API, dashboard, hosting
-6. [Results](project/results.md): results per model, attacks, terminal output
+- `pulsenet/`: agent, guards, simulation, MCP server, retrieval, API and evaluation scripts; `AGENTS.md` and `PLAYBOOK.md` are the prompts.
+- `pulsenet/data/`: runbooks, incident reports and retrieval questions.
+- `scenarios/`: networks, logs, tasks and injection attacks of scenarios A and B.
+- `results/`: the result files of every run.
+- `tests/`: offline tests.
+- `docs/`: [requirements](docs/requirements.md), [design](docs/design.md), [implementation](docs/implementation.md), [testing](docs/testing.md), [deployment](docs/deployment.md) and [results](docs/results.md).
 
 ## Credits
 

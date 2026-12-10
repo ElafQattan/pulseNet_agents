@@ -1,7 +1,7 @@
 [project]
 name = "pulsenet"
 version = "1.0.0"
-description = "PulseNet: a human-in-the-loop LLM agent for metropolitan network fault management, with code-enforced safety guards"
+description = "PulseNet: an LLM agent for metropolitan network operations management"
 license = "MIT"
 requires-python = ">=3.11,<3.14"
 dependencies = [

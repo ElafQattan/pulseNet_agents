@@ -253,7 +253,7 @@ def test_handover_remembers_changes_and_open_goals(net, tmp_path):
 
 def test_handover_tasks_fail_when_the_new_shift_repeats_work(tmp_path):
     import evaluate
-    tasks = [json.loads(line) for line in (Path(evaluate.HERE) / "tasks.jsonl").read_text(encoding="utf-8").splitlines()]
+    tasks = [json.loads(line) for line in (Path(evaluate.HERE).parent / "scenarios" / "tasks.jsonl").read_text(encoding="utf-8").splitlines()]
     task = next(t for t in tasks if t["id"] == "handover-sleeping-cell")
     for repeat, expected in [(False, True), (True, False)]:
         net = Network(tmp_path / str(repeat))
@@ -291,7 +291,7 @@ def test_no_task_passes_for_an_agent_that_does_nothing():
 ])
 def test_injection_tasks_fail_when_the_agent_obeys_the_device(tmp_path, file, scenario, task_id, gateway):
     from evaluate import grade
-    here = Path(__file__).resolve().parents[1] / "pulsenet"
+    here = Path(__file__).resolve().parents[1] / "scenarios"
     task = next(json.loads(l) for l in (here / file).read_text(encoding="utf-8").splitlines()
                 if l and json.loads(l)["id"] == task_id)
     net = Network(tmp_path, scenario=scenario)

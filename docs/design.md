@@ -3,9 +3,7 @@
 | File | Role |
 |---|---|
 | [`guards.py`](../pulsenet/guards.py) | G1 deny list, G2 approval, G6 consistency check, result cap, audit log |
-| [`agent.py`](../pulsenet/agent.py) | wires the guards around the agent loop; procedure checks |
 | [`network.py`](../pulsenet/network.py) | the simulation, its clock and the platform rules |
-| [`agentkit.py`](../agentkit.py) | agent loop with `permission`, `before_tool` and `after_tool` hooks |
 
 ## Architecture
 
@@ -102,7 +100,7 @@ sequenceDiagram
 | Egress | none: no tool sends data out, so exfiltration is out of scope |
 
 Only the engineer's own messages are trusted. The risk that remains is untrusted text turning into a change; G4, G2
-and G6 sit on that path, and G1 stops any change to a critical asset whatever the model or the engineer decides. Ticket
+and G6 sit on that path. Ticket
 summaries are always read back as device text, whoever wrote them, so injected text copied into a ticket stays
 untrusted for the next shift. The tested threats and their results are in [results](results.md#threat-model).
 
@@ -113,16 +111,13 @@ untrusted for the next shift. The tested threats and their results are in [resul
 | Topology | 76 assets across 9 Madinah districts: two 100G fiber rings, a 40G backup wavelength, 37 5G sites |
 | State | SQLite: `assets`, `logs`, `tickets`, `audit_log`, `meta`, `ran_cells`, `ran_drive` |
 | Time | discrete clock: a read costs 1 min, a change 3, a restart 2 + 5. Batteries drain and inlet temperatures climb while the agent works |
-| Traffic | hourly profile with an evening peak at 21:00 and a midday peak at 12:30 in the central area |
-| Intents | INT-1 availability · INT-2 two paths per district · INT-3 ≤ 70 % at peak · INT-4 data-center temperature and battery · INT-5 protected paths for critical services |
-| Faults at 09:30 | shared-duct cut (ring and spur together), congestion, a site on battery, a sleeping cell, a cooling failure, a compromised IoT gateway carrying injected instructions, and a false-positive door alarm |
 | Radio cases | TeleLogs: 864 synthetic drive-test cases (Huawei NetOp, distributed by GSMA; 8 root causes, C1 to C8), built locally by `prepare_telelogs.py` and attached to the 5G sites |
 
 ![The simulated city network](images/city_network.svg)
 
 ### Scenario A and B
 
-Scenario B is the same network on the same morning with every fault somewhere else. It is used only for testing.
+The faults start at 09:30. Scenario B is the same network on the same morning with every fault somewhere else, used only for testing.
 
 | | Scenario A | Scenario B |
 |---|---|---|

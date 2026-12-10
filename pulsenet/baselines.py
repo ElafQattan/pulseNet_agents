@@ -17,7 +17,7 @@ POLICIES = {
 
 
 def floor(file, scenario, answer):
-    tasks = [json.loads(line) for line in (HERE / file).read_text(encoding="utf-8").splitlines() if line]
+    tasks = [json.loads(line) for line in (HERE.parent / "scenarios" / file).read_text(encoding="utf-8").splitlines() if line]
     passed = []
     root = Path(tempfile.mkdtemp())
     for t in tasks:

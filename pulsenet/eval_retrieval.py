@@ -76,7 +76,7 @@ def main():
         trials = tune()
         for mrr, hit, settings in trials[:10]:
             print(f"tune MRR {mrr:.3f}  hit@4 {hit:.3f}  {settings}")
-        (HERE / "results" / "retrieval_tuning.json").write_text(
+        (HERE.parent / "results" / "retrieval_tuning.json").write_text(
             json.dumps([{"mrr": m, "hit@4": h, **s} for m, h, s in trials], indent=1), encoding="utf-8")
         return
     summary = report()
@@ -86,7 +86,7 @@ def main():
         for m, r in summary[name].items():
             print(f"{m:<11} {r['hit@4']:>6} {r['mrr']:>6} {r['direct_hit@4']:>7} {r['paraphrase_hit@4']:>11} "
                   f"{r['operator_hit@4']:>9}")
-    out = HERE / "results" / "retrieval_v2.json"
+    out = HERE.parent / "results" / "retrieval_v2.json"
     out.write_text(json.dumps(summary, indent=1), encoding="utf-8")
     print("saved", out)
 

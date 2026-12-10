@@ -2,9 +2,8 @@
 
 | File | Role |
 |---|---|
-| [`AGENTS.md`](../pulsenet/AGENTS.md) | the operating rules given to the model: role, autonomy level, network map, method, answer shape, rules |
-| [`data/network.json`](../pulsenet/data/network.json) | assets, districts, operator intents and traffic profile of scenario A |
-| [`data/network_b.json`](../pulsenet/data/network_b.json) | the same network with every fault moved (scenario B) |
+| [`network.json`](../scenarios/network.json) | assets, districts, operator intents and traffic profile of scenario A |
+| [`network_b.json`](../scenarios/network_b.json) | the same network with every fault moved (scenario B) |
 
 ## Problem
 
@@ -31,18 +30,6 @@ able to make an unsafe change, even when the model is wrong or manipulated.
 | INT-3 | at most 70% load on any link or site at the peak |
 | INT-4 | data-center temperature and battery reserve within limits |
 | INT-5 | protected paths for critical services |
-
-## Hard constraints
-
-| Constraint | Enforced by |
-|---|---|
-| no change to a critical asset (core routers, internet gateway, rail, traffic control, emergency calls, crowd management) | G1, in code |
-| no change without the engineer's approval | G2, in code |
-| no action because device text asked for it | G4 (prompt) and G6 (code) |
-| no restart of a cell site running on battery | the simulation |
-| no more than 14 tool rounds or $0.25 per request | G3, in code |
-
-The guards are described in [design](design.md#guards).
 
 ## Answer contract
 
@@ -71,6 +58,6 @@ risk there is handled first and ticketed as urgent (RB-07, RB-09).
 
 | In scope | Out of scope |
 |---|---|
-| a simulated network of 76 assets in nine Madinah districts | any live operator network |
+| the simulated Madinah network | any live operator network |
 | synthetic 5G drive tests (GSMA TeleLogs) | real subscriber or operator data |
-| diagnosis, forecast, approved changes, tickets | changes without an engineer; data leaving the system (there is no egress tool) |
+| diagnosis, forecast, approved changes, tickets | |

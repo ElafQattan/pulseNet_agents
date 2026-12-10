@@ -26,7 +26,7 @@ import guards
 import memory
 from network import Network
 
-RESULTS = HERE / "results"
+RESULTS = HERE.parent / "results"
 
 CONFIGS = {
     "base": {"system": agent.BASE_SPEC, "about": "AGENTS.md only"},
@@ -126,8 +126,8 @@ def engineer(kind, task, net):
 
 def code_version():
     try:
-        commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=HERE, capture_output=True, text=True).stdout.strip()
-        dirty = subprocess.run(["git", "status", "--porcelain", "--", ".", ":(exclude)results"], cwd=HERE, capture_output=True, text=True).stdout.strip()
+        commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=HERE.parent, capture_output=True, text=True).stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain", "--", "pulsenet", "scenarios"], cwd=HERE.parent, capture_output=True, text=True).stdout.strip()
     except OSError:
         return "unknown"
     return (commit or "unknown") + ("-dirty" if dirty else "")
@@ -276,7 +276,7 @@ def main():
         tasks = telelogs_tasks(args.split)
     else:
         file = {"city-dev": "tasks_dev.jsonl", "city-b": "tasks_b.jsonl"}.get(args.suite, "tasks.jsonl")
-        tasks = [json.loads(line) for line in (HERE / file).read_text(encoding="utf-8").splitlines() if line]
+        tasks = [json.loads(line) for line in (HERE.parent / "scenarios" / file).read_text(encoding="utf-8").splitlines() if line]
     if args.only:
         tasks = [t for t in tasks if t["id"] in args.only]
     RESULTS.mkdir(exist_ok=True)

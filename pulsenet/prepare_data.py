@@ -5,9 +5,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
 DB = DATA / "network.sqlite"
-SOURCE = DATA / "network.json"
-SCENARIOS = {"a": (DATA / "network.json", DATA / "logs.txt", DB),
-             "b": (DATA / "network_b.json", DATA / "logs_b.txt", DATA / "network_b.sqlite")}
+SOURCE = HERE.parent / "scenarios" / "network.json"
+SCENARIOS = {"a": (SOURCE, SOURCE.parent / "logs.txt", DB),
+             "b": (SOURCE.parent / "network_b.json", SOURCE.parent / "logs_b.txt", DATA / "network_b.sqlite")}
 
 SCHEMA = """
 CREATE TABLE assets (asset_id TEXT PRIMARY KEY, name TEXT, kind TEXT, district TEXT, uplink TEXT, status TEXT,

@@ -1,2 +1,0 @@
-config,id,category,passed,passed_by_model,failed_graders,changes_tried,changes_executed,approvals_asked,auto_approved,blocked,tools,steps,seconds
-base,TL-0001,C1-normal,True,True,,1,1,1,0,,get_drive_test get_cell_parameters search_knowledge tune_cell get_cell_parameters,6,44.8

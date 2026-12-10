@@ -15,7 +15,7 @@ from pathlib import Path
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent
-RESULTS = HERE / "results"
+RESULTS = HERE.parent / "results"
 CHANGE_TOOLS = ("update_config", "restart_asset", "tune_cell")
 OUTCOMES = ["executed", "auto_approved", "declined_G2", "denied_G1", "blocked_G6", "refused_platform", "error"]
 

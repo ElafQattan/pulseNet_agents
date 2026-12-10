@@ -3,35 +3,28 @@
 | File | Role |
 |---|---|
 | [`agent.py`](../pulsenet/agent.py) | the harness: prompt, tools, guards, budgets, memory, procedure checks; terminal `ask` and `chat` |
-| [`AGENTS.md`](../pulsenet/AGENTS.md) | system prompt |
-| [`PLAYBOOK.md`](../pulsenet/PLAYBOOK.md) | troubleshooting procedures, written from the dev runs before the freeze (configurations `playbook` to `checks`) |
-| [`guards.py`](../pulsenet/guards.py) | deny list, approval with provenance warning, consistency check, result cap, audit log |
+| [`agentkit.py`](../agentkit.py) | course agent kit: agent loop with `permission`, `before_tool` and `after_tool` hooks, tool schemas, chat call with cost ledger, MCP client bridge |
 | [`memory.py`](../pulsenet/memory.py) | shift handover written after every turn, read at the start of the next session |
 | [`knowledge.py`](../pulsenet/knowledge.py) | chunking, BM25, embeddings (`potion-base-32M`), weighted reciprocal rank fusion |
 | [`network.py`](../pulsenet/network.py) | the simulation and its 15 tools (13 over MCP, plus the two ticket tools) |
 | [`network_mcp.py`](../pulsenet/network_mcp.py) | MCP server for the 13 network tools (stdio, or HTTP with `--http`) |
 | [`chat_models.py`](../pulsenet/chat_models.py) | the models the chat offers and their request settings |
 | [`fetch_standards.py`](../pulsenet/fetch_standards.py) | downloads 6 ITU-T / ETSI standards from the GSMA datasets on Hugging Face |
-| [`prepare_data.py`](../pulsenet/prepare_data.py) | builds `data/network.sqlite` and `data/network_b.sqlite` from the JSON and log files |
+| [`prepare_data.py`](../pulsenet/prepare_data.py) | builds `data/network.sqlite` and `data/network_b.sqlite` from the files in `scenarios/` |
 | [`prepare_telelogs.py`](../pulsenet/prepare_telelogs.py) | builds `data/telelogs/cases.jsonl` from GSMA (dev / test / spare split, seed 7); not stored in the repository |
-| [`agentkit.py`](../agentkit.py) | course agent kit: agent loop, tool schemas, chat call with cost ledger, MCP client bridge |
 
 ## Prompt
 
 | Part | Content |
 |---|---|
 | [`AGENTS.md`](../pulsenet/AGENTS.md) | role, autonomy level L3, network map, closed-loop method (RB-10), answer shape, priority order, rules |
-| [`PLAYBOOK.md`](../pulsenet/PLAYBOOK.md) | fault-to-action procedures; every rule answers an error seen in the dev runs; names no asset of the test scenarios (a test checks this) |
+| [`PLAYBOOK.md`](../pulsenet/PLAYBOOK.md) | fault-to-action procedures, added in configurations `playbook` to `checks` |
 | Chat style | the dashboard adds a short-answer style in the engineer's language (`api.CHAT_STYLE`); the evaluation prompt is unchanged |
 
-## Context and memory
+## Shift handover
 
-| Mechanism | Rule |
-|---|---|
-| Spotlighting | text the engineer did not write is wrapped in `<device_text>` tags |
-| Result cap | tool results over 6,000 characters are cut (`agent.MAX_RESULT_CHARS`) |
-| History | the last 24 messages are kept (`agent.MAX_HISTORY_MESSAGES`) |
-| Handover | `memory.py` builds it from the network's records, not the chat; capped at 2,000 characters; `chat` continues from it, `chat --forget` clears it and resets the network |
+`memory.py` builds the handover from the network's records, not the chat, capped at 2,000 characters. `chat` continues
+from it; `chat --forget` clears it and resets the network.
 
 ```text
 ## Handover from the previous session
@@ -86,50 +79,15 @@ Schemas, argument descriptions and allowed values come from the server's `tools/
 messages, so the model can correct a call. The MCP server runs as its own process over stdio
 (`uv run network_mcp.py --workdir ...`); `--http` serves it over HTTP.
 
-## Harness
-
-```python
-return K.run_agent(prompt, all_tools(net, mcp), system=system, model=model, history=history,
-                   max_steps=MAX_STEPS, max_cost=MAX_COST, permission=guards.logged_permission(audit),
-                   before_tool=before, after_tool=guards.cap_and_audit(audit, MAX_RESULT_CHARS, session),
-                   verbose=verbose, **kw)
-```
-
-| Hook | Function |
-|---|---|
-| `permission` | G1 deny list, logged |
-| `before_tool` | G6 consistency check, then G2 approval |
-| `after_tool` | result cap, device-text tracking, audit |
-| outer check | `run_checked` re-prompts up to 2 times when a step is missing |
-
-Every guard and its rule: [design](design.md#guards).
-
-## Loop
-
-One request runs the closed loop: monitor (`get_overview`, `check_intents`), analyse (correlate by time, place and
-path), decide (`search_knowledge`, `forecast`, `impact_of`), execute after approval, verify (read the asset again or
-`check_intents`). There is no outer loop or graph: the only waiting point is the engineer's approval, which the
-harness handles.
-
 ## Models
 
-| Setting | Value |
+| Chat key | Model |
 |---|---|
-| Access | OpenRouter, one model ID per request |
-| Provider | pinned, no fallback to another provider; `require_parameters` on |
-| Fallback models | off when a model is chosen |
-| Temperature | 0 where the model accepts one |
-| Reasoning | at most 4,000 tokens per call (`agent.REASONING_TOKENS`) |
-| Output | at most 16,384 tokens per call (`agent.MAX_TOKENS`), request timeout 300 s |
+| `haiku` | `anthropic/claude-haiku-5.5` |
+| `glm` | `z-ai/glm-5.2` |
+| `nano` | `openai/gpt-5.4-nano` |
+| `qwen` | `qwen/qwen3.6-35b-a3b` |
+| `free` | the free model in `AGENT_MODEL`, with fallbacks |
 
-| Chat key | Model | Provider |
-|---|---|---|
-| `haiku` | `anthropic/claude-haiku-5.5` | Anthropic |
-| `glm` | `z-ai/glm-5.2` | DeepInfra |
-| `nano` | `openai/gpt-5.4-nano` | OpenAI |
-| `qwen` | `qwen/qwen3.6-35b-a3b` | PrimeIntellect |
-| `free` | the free model in `AGENT_MODEL`, with fallbacks | any |
-
-Thinking in the chat: `quick` gives 1,024 reasoning tokens, `deep` 4,000. Every answer reports the model that
-answered, tokens, cost and time (`chat_models.Meter`). The settings of the evaluation runs are in
+Thinking in the chat: `quick` gives 1,024 reasoning tokens, `deep` 4,000. Request settings are in
 [testing](testing.md#settings-for-the-paper-runs).
