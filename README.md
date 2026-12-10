@@ -11,12 +11,6 @@ network of Madinah and on synthetic 5G drive tests, not on a live operator netwo
 
 ![PulseNet dashboard on Render](docs/images/demo_live.png)
 
-**Contents:** [Problem](#1-problem) · [Simulated network](#2-simulated-network) · [Architecture](#3-architecture) ·
-[Prompt](#4-prompt) · [Context and memory](#5-context-and-memory) · [RAG](#6-knowledge-retrieval-rag) ·
-[Tools over MCP](#7-tools-over-mcp) · [Harness](#8-harness-and-safety-guards) · [Agent loop](#9-agent-loop) ·
-[Models](#10-models) · [Evaluation and results](#11-evaluation-and-results) · [Running it](#12-running-it) ·
-[How the work was done](#13-how-the-work-was-done) · [Credits](#14-credits)
-
 ## 1. Problem
 
 In a metro network one physical fault raises a storm of alarms in many places: a fiber cut in a shared duct takes
