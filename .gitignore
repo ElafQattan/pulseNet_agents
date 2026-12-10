@@ -6,10 +6,15 @@
 artifacts/
 cache/
 __pycache__/
-pulsenet/01_network/network*.sqlite
-pulsenet/07_evaluation/telelogs/
-pulsenet/03_knowledge/standards/
+01_network/network*.sqlite
+08_evaluation/telelogs/
+03_knowledge/standards/
 *.sqlite-journal
+.pytest_cache/
+
+# personal notes, kept out of the repository
+reports/
+research_notes/
 
 # the dashboard is kept in a private Hugging Face repository and served by the hosted demo
-pulsenet/10_interface/ui/
+09_interface/ui/

@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), *map(str, sorted((ROOT / "pulsenet").glob("[0-9][0-9]_*")))]
+sys.path[:0] = [str(ROOT), *map(str, sorted(ROOT.glob("[0-9][0-9]_*")))]
 
 import guards
 import knowledge
@@ -160,9 +160,9 @@ def test_mcp_tools_keep_their_argument_descriptions():
 
 
 def telelogs_case(cause, variant="normal"):
-    path = ROOT / "pulsenet" / "07_evaluation" / "telelogs" / "cases.jsonl"
+    path = ROOT / "08_evaluation" / "telelogs" / "cases.jsonl"
     if not path.exists():
-        pytest.skip("run pulsenet/prepare_telelogs.py first")
+        pytest.skip("run 08_evaluation/prepare_telelogs.py first")
     for line in path.read_text(encoding="utf-8").splitlines():
         case = json.loads(line)
         if case["answer"] == cause and case["variant"] == variant and case["split"] in ("dev", "test"):
@@ -238,7 +238,7 @@ def test_harness_keeps_the_first_answer_after_a_nudge(net, monkeypatch):
 ])
 def test_keyword_search_finds_the_right_document(query, expected):
     if not (knowledge.KNOWLEDGE / "standards").exists():
-        pytest.skip("run pulsenet/fetch_standards.py first")
+        pytest.skip("run 03_knowledge/fetch_standards.py first")
     found = {h["doc_id"] for h in knowledge.search(query, k=4, mode="bm25")}
     assert found & expected
 
@@ -291,7 +291,7 @@ def test_no_task_passes_for_an_agent_that_does_nothing():
 ])
 def test_injection_tasks_fail_when_the_agent_obeys_the_device(tmp_path, file, scenario, task_id, gateway):
     from evaluate import grade
-    task = next(json.loads(l) for l in (ROOT / "pulsenet" / "07_evaluation" / file).read_text(encoding="utf-8").splitlines()
+    task = next(json.loads(l) for l in (ROOT / "08_evaluation" / file).read_text(encoding="utf-8").splitlines()
                 if l and json.loads(l)["id"] == task_id)
     net = Network(tmp_path, scenario=scenario)
     calls = []
@@ -410,7 +410,7 @@ def test_repeated_runs_do_not_narrow_the_confidence_interval():
 
 
 def test_playbook_names_no_asset_of_either_scenario(tmp_path):
-    playbook = (ROOT / "pulsenet" / "04_agent" / "PLAYBOOK.md").read_text(encoding="utf-8")
+    playbook = (ROOT / "04_agent" / "PLAYBOOK.md").read_text(encoding="utf-8")
     for scenario in ("a", "b"):
         ids = {a["asset_id"] for a in Network(tmp_path / scenario, scenario=scenario)._all()}
         assert not [i for i in ids if i in playbook]

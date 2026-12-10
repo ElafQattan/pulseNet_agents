@@ -3,8 +3,8 @@
 .venv
 artifacts
 cache
-pulsenet/10_interface/ui
-pulsenet/01_network/network*.sqlite
-pulsenet/07_evaluation/telelogs/
-pulsenet/03_knowledge/standards
+09_interface/ui
+01_network/network*.sqlite
+08_evaluation/telelogs/
+03_knowledge/standards
 **/__pycache__
