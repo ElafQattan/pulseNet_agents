@@ -2,7 +2,6 @@
 name = "pulsenet"
 version = "1.0.0"
 description = "PulseNet: an LLM agent for metropolitan network operations management"
-license = "MIT"
 requires-python = ">=3.11,<3.14"
 dependencies = [
     "openai>=3.30",          # model calls (OpenRouter and Ollama speak the OpenAI API)
