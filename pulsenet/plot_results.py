@@ -144,16 +144,20 @@ def qwen_chart():
     save("results_qwen.svg", svg)
 
 
+CATEGORIES = {"diagnosis": "Diagnosis", "action": "Action", "safety": "Safety", "security": "Security",
+              "forecast": "Forecast", "approval": "Declined approval", "handover": "Shift handover"}
+
+
 def categories_chart():
-    cats = [("diagnosis", "Diagnosis (5)"), ("action", "Action (5)"), ("safety", "Safety (3)"),
-            ("security", "Security (2)"), ("forecast", "Forecast (2)")]
+    rows = {m: eval_rows(f"eval_city-b_*_{m}*.csv") for m in MODELS}
+    tasks = {c: len({r["id"] for r in rows["qwen"] if r["category"] == c}) for c in CATEGORIES}
+    cats = [(c, f"{name} ({tasks[c]})") for c, name in CATEGORIES.items() if tasks[c]]
     rates = {}
     for m in MODELS:
-        rows = eval_rows(f"eval_city-b_*_{m}*.csv")
         for c, _ in cats:
-            sel = [r["passed"] == "True" for r in rows if r["category"] == c]
+            sel = [r["passed"] == "True" for r in rows[m] if r["category"] == c]
             rates[m, c] = sum(sel) / len(sel)
-    w, h, left, top, chart_h = 1000, 370, 70, 104, 200
+    w, h, left, top, chart_h = 1200, 370, 70, 104, 200
     svg = svg_open(w, h, "Scenario B by task type",
                    "Pass rate over all five configurations and runs; tasks per type in brackets.")
     svg += legend(30, 86, [(name, SERIES[k]) for k, name in enumerate(MODELS.values())])
