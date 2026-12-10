@@ -16,8 +16,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))
-sys.path.insert(0, str(HERE))
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT), *map(str, sorted((ROOT / "pulsenet").glob("[0-9][0-9]_*")))]
 
 import uvicorn
 from fastapi import Depends, FastAPI, Header, HTTPException

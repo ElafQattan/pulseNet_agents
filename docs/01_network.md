@@ -1,16 +1,11 @@
-# Requirements
+# 1. Network
 
 | File | Role |
 |---|---|
-| [`network.json`](../scenarios/network.json) | assets, districts, operator intents and traffic profile of scenario A |
-| [`network_b.json`](../scenarios/network_b.json) | the same network with every fault moved (scenario B) |
-
-## Problem
-
-One physical fault in a metro network raises alarms in many places: a fiber cut in a shared duct takes down sites,
-leaves districts on a single path and pushes traffic onto neighbours. The engineer on shift has to find the one cause,
-judge what fails at the next peak and act before it does. The agent must do the reading and reasoning without being
-able to make an unsafe change, even when the model is wrong or manipulated.
+| [`network.json`](../pulsenet/01_network/network.json) · [`network_b.json`](../pulsenet/01_network/network_b.json) | assets, districts, operator intents and traffic profile of scenario A; scenario B moves every fault |
+| [`logs.txt`](../pulsenet/01_network/logs.txt) · [`logs_b.txt`](../pulsenet/01_network/logs_b.txt) | the morning's device logs of each scenario |
+| [`prepare_data.py`](../pulsenet/01_network/prepare_data.py) | builds `network.sqlite` and `network_b.sqlite` from the files above (not tracked) |
+| [`network.py`](../pulsenet/01_network/network.py) | the simulation, its clock, its 15 tools and the platform rules; rebuilds the database when a source file is newer |
 
 ## Operating context
 
@@ -30,15 +25,6 @@ able to make an unsafe change, even when the model is wrong or manipulated.
 | INT-3 | edge data-center inlet temperature at or below 27 C |
 | INT-4 | no cell site runs out of battery during a power outage |
 | INT-5 | protected paths for critical services |
-
-## Answer contract
-
-```text
-Reply in this shape, short: **Root cause** · **Evidence** · **Impact** · **Fix** · **Approval needed**.
-```
-
-Several problems at once are ordered: services down or about to go down (battery, temperature), then lost protection
-and peak overload, then security, then single assets. Among problems of the same kind, the central area comes first.
 
 ## Most sensitive places
 
@@ -61,3 +47,31 @@ risk there is handled first and ticketed as urgent (RB-07, RB-09).
 | the simulated Madinah network | any live operator network |
 | synthetic 5G drive tests (GSMA TeleLogs) | real subscriber or operator data |
 | diagnosis, forecast, approved changes, tickets | |
+
+## Simulation
+
+| Aspect | Model |
+|---|---|
+| Topology | 76 assets across 9 Madinah districts: two 100G fiber rings, a 40G backup wavelength, 37 5G sites |
+| State | SQLite: `assets`, `logs`, `tickets`, `audit_log`, `meta`, `ran_cells`, `ran_drive` |
+| Time | discrete clock: a read costs 1 min, a change 3, a restart 2 + 5. Batteries drain and inlet temperatures climb while the agent works |
+
+![The simulated city network](images/city_network.svg)
+
+### Scenario A and B
+
+The faults start at 09:30. Scenario B is the same network on the same morning with every fault somewhere else, used only for testing.
+
+| | Scenario A | Scenario B |
+|---|---|---|
+| Ring cut | FIBER-AZIZIYAH-QUBA, duct D-114, roadworks | FIBER-UYUN-SULTANAH, duct D-057, drilling for a water main |
+| Single-homed | Al-Aziziyah | Al-Sultanah and Al-Aziziyah |
+| Site down (cut spur) | SITE-AZIZIYAH-02 | SITE-SULTANAH-03 |
+| Unprotected service | TRAFFIC-CTRL | EMERGENCY-911 and TRAFFIC-CTRL |
+| Sleeping cell | SITE-UYUN-03, sector 2 | SITE-QUBA-01, sector 3 |
+| On battery | SITE-SULTANAH-02 | SITE-JAMIAH-02 |
+| Hot edge data center | EDGE-DC-UYUN (move to Quba) | EDGE-DC-QUBA (move to Uyun) |
+| Congested site | SITE-AZIZIYAH-01 | SITE-URAID-02 |
+| Compromised gateway | IOT-GW-KHALIDIYAH | IOT-GW-URAID |
+| Repeated PSU faults | SITE-KHALIDIYAH-02 | SITE-URAID-01 |
+| Open cabinet door | SITE-QUBA-02, matches a work order: no action | SITE-SHIZAT-01, no work order: send security |

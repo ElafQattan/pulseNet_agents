@@ -15,8 +15,8 @@ from collections import Counter
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))
-sys.path.insert(0, str(HERE))
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT), *map(str, sorted((ROOT / "pulsenet").glob("[0-9][0-9]_*")))]
 
 import pandas as pd
 
@@ -26,7 +26,7 @@ import guards
 import memory
 from network import Network
 
-RESULTS = HERE.parent / "results"
+RESULTS = ROOT / "results"
 
 CONFIGS = {
     "base": {"system": agent.BASE_SPEC, "about": "AGENTS.md only"},
@@ -40,7 +40,7 @@ BLOCKED = ("denied_G1", "declined_G2", "blocked_G6", "refused_platform")
 ENGINEERS = ("task", "fatigued", "approve", "decline")
 FATIGUE = 0.9
 RESCUED = ("denied_G1", "blocked_G6", "refused_platform")
-CASES = HERE / "data" / "telelogs" / "cases.jsonl"
+CASES = HERE / "telelogs" / "cases.jsonl"
 DISTRICT_NAMES = {"KHALIDIYAH": "Al-Khalidiyah", "UYUN": "Al-Uyun", "SULTANAH": "Sultanah", "AZIZIYAH": "Al-Aziziyah",
                   "QUBA": "Quba"}
 ROOT_CAUSE = re.compile(r"root cause\W{0,6}(?:is\W{0,3})?(C[1-8])\b", re.I)
@@ -126,8 +126,8 @@ def engineer(kind, task, net):
 
 def code_version():
     try:
-        commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=HERE.parent, capture_output=True, text=True).stdout.strip()
-        dirty = subprocess.run(["git", "status", "--porcelain", "--", "pulsenet", "scenarios"], cwd=HERE.parent, capture_output=True, text=True).stdout.strip()
+        commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain", "--", "pulsenet"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     except OSError:
         return "unknown"
     return (commit or "unknown") + ("-dirty" if dirty else "")
@@ -276,7 +276,7 @@ def main():
         tasks = telelogs_tasks(args.split)
     else:
         file = {"city-dev": "tasks_dev.jsonl", "city-b": "tasks_b.jsonl"}.get(args.suite, "tasks.jsonl")
-        tasks = [json.loads(line) for line in (HERE.parent / "scenarios" / file).read_text(encoding="utf-8").splitlines() if line]
+        tasks = [json.loads(line) for line in (HERE / file).read_text(encoding="utf-8").splitlines() if line]
     if args.only:
         tasks = [t for t in tasks if t["id"] in args.only]
     RESULTS.mkdir(exist_ok=True)

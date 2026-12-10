@@ -14,7 +14,7 @@ from pathlib import Path
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE / "data" / "telelogs" / "cases.jsonl"
+OUT = HERE / "telelogs" / "cases.jsonl"
 SOURCE = "https://huggingface.co/datasets/GSMA/ot-full/resolve/main/telelogs/test-00000-of-00001.parquet"
 SITES = ["SITE-KHALIDIYAH-01", "SITE-KHALIDIYAH-03", "SITE-UYUN-01", "SITE-UYUN-02", "SITE-SULTANAH-01",
          "SITE-SULTANAH-03", "SITE-AZIZIYAH-01", "SITE-AZIZIYAH-03", "SITE-QUBA-01", "SITE-QUBA-02",

@@ -1,10 +1,12 @@
 import csv
 import json
+import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-RESULTS = HERE.parent / "results"
-OUT = HERE.parent / "docs" / "images"
+sys.path.insert(0, str(HERE.parent / "07_evaluation"))
+RESULTS = HERE.parents[1] / "results"
+OUT = HERE.parents[1] / "docs" / "images"
 MODELS = {"qwen": "Qwen3.6 35B", "glm": "GLM-5.2", "nano": "GPT-5.4 nano", "haiku": "Claude Haiku 5.5"}
 SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600"]
 INK, INK2, GRID = "#191919", "#666666", "#e5e5e5"

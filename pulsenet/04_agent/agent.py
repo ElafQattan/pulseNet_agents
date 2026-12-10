@@ -10,8 +10,8 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))
-sys.path.insert(0, str(HERE))
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT), *map(str, sorted((ROOT / "pulsenet").glob("[0-9][0-9]_*")))]
 
 from mcp import StdioServerParameters
 
@@ -36,7 +36,7 @@ RETRIEVAL = {"mode": knowledge.MODE}
 
 
 def mcp_server(workdir):
-    return StdioServerParameters(command="uv", args=["run", "--quiet", str(HERE / "network_mcp.py"),
+    return StdioServerParameters(command="uv", args=["run", "--quiet", str(ROOT / "pulsenet" / "02_mcp" / "network_mcp.py"),
                                                      "--workdir", str(workdir)],
                                  env={"PULSENET_DEFENCES": os.getenv("PULSENET_DEFENCES", "on")})
 

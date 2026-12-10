@@ -6,8 +6,8 @@ from pathlib import Path
 import bm25s
 import numpy as np
 
-KNOWLEDGE = Path(__file__).resolve().parent / "data" / "knowledge"
-CACHE = Path(__file__).resolve().parents[1] / "artifacts" / "pulsenet"
+KNOWLEDGE = Path(__file__).resolve().parent
+CACHE = Path(__file__).resolve().parents[2] / "artifacts" / "pulsenet"
 EMBED_MODEL = os.getenv("PULSENET_EMBED_MODEL", "minishlab/potion-base-32M")
 SETTINGS = {"chunk_chars": 1200, "rrf_k": 60, "depth": 20, "bm25_weight": 0.5, "per_doc": 1, "standards_weight": 0.5}
 

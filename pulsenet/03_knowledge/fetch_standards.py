@@ -3,7 +3,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parent / "data" / "knowledge" / "standards"
+OUT = Path(__file__).resolve().parent / "standards"
 BASE = "https://huggingface.co/datasets/GSMA/{}/resolve/main/{}"
 
 STANDARDS = [

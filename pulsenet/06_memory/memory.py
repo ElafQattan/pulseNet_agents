@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 
-MEMORY_FILE = Path(__file__).resolve().parents[1] / "artifacts" / "pulsenet" / "shift_memory.md"
+MEMORY_FILE = Path(__file__).resolve().parents[2] / "artifacts" / "pulsenet" / "shift_memory.md"
 MAX_CHARS = 2000
 
 

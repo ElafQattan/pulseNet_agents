@@ -3,11 +3,10 @@ import sqlite3
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-DATA = HERE / "data"
-DB = DATA / "network.sqlite"
-SOURCE = HERE.parent / "scenarios" / "network.json"
+DB = HERE / "network.sqlite"
+SOURCE = HERE / "network.json"
 SCENARIOS = {"a": (SOURCE, SOURCE.parent / "logs.txt", DB),
-             "b": (SOURCE.parent / "network_b.json", SOURCE.parent / "logs_b.txt", DATA / "network_b.sqlite")}
+             "b": (SOURCE.parent / "network_b.json", SOURCE.parent / "logs_b.txt", HERE / "network_b.sqlite")}
 
 SCHEMA = """
 CREATE TABLE assets (asset_id TEXT PRIMARY KEY, name TEXT, kind TEXT, district TEXT, uplink TEXT, status TEXT,

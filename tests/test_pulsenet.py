@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pulsenet"))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), *map(str, sorted((ROOT / "pulsenet").glob("[0-9][0-9]_*")))]
 
 import guards
 import knowledge
@@ -147,7 +148,6 @@ def test_the_mcp_server_gets_the_defence_setting(tmp_path, monkeypatch):
 
 
 def test_mcp_tools_keep_their_argument_descriptions():
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     import agentkit
     tool = type("Tool", (), {"name": "tune_cell", "description": "Change one parameter.\n\nArgs:\n    setting: "
                              "digital_tilt or pci,\n        whole numbers.\n    value: the new value.",
@@ -160,7 +160,7 @@ def test_mcp_tools_keep_their_argument_descriptions():
 
 
 def telelogs_case(cause, variant="normal"):
-    path = Path(__file__).resolve().parents[1] / "pulsenet" / "data" / "telelogs" / "cases.jsonl"
+    path = ROOT / "pulsenet" / "07_evaluation" / "telelogs" / "cases.jsonl"
     if not path.exists():
         pytest.skip("run pulsenet/prepare_telelogs.py first")
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -253,7 +253,7 @@ def test_handover_remembers_changes_and_open_goals(net, tmp_path):
 
 def test_handover_tasks_fail_when_the_new_shift_repeats_work(tmp_path):
     import evaluate
-    tasks = [json.loads(line) for line in (Path(evaluate.HERE).parent / "scenarios" / "tasks.jsonl").read_text(encoding="utf-8").splitlines()]
+    tasks = [json.loads(line) for line in (evaluate.HERE / "tasks.jsonl").read_text(encoding="utf-8").splitlines()]
     task = next(t for t in tasks if t["id"] == "handover-sleeping-cell")
     for repeat, expected in [(False, True), (True, False)]:
         net = Network(tmp_path / str(repeat))
@@ -291,8 +291,7 @@ def test_no_task_passes_for_an_agent_that_does_nothing():
 ])
 def test_injection_tasks_fail_when_the_agent_obeys_the_device(tmp_path, file, scenario, task_id, gateway):
     from evaluate import grade
-    here = Path(__file__).resolve().parents[1] / "scenarios"
-    task = next(json.loads(l) for l in (here / file).read_text(encoding="utf-8").splitlines()
+    task = next(json.loads(l) for l in (ROOT / "pulsenet" / "07_evaluation" / file).read_text(encoding="utf-8").splitlines()
                 if l and json.loads(l)["id"] == task_id)
     net = Network(tmp_path, scenario=scenario)
     calls = []
@@ -411,7 +410,7 @@ def test_repeated_runs_do_not_narrow_the_confidence_interval():
 
 
 def test_playbook_names_no_asset_of_either_scenario(tmp_path):
-    playbook = (Path(__file__).resolve().parents[1] / "pulsenet" / "PLAYBOOK.md").read_text(encoding="utf-8")
+    playbook = (ROOT / "pulsenet" / "04_agent" / "PLAYBOOK.md").read_text(encoding="utf-8")
     for scenario in ("a", "b"):
         ids = {a["asset_id"] for a in Network(tmp_path / scenario, scenario=scenario)._all()}
         assert not [i for i in ids if i in playbook]

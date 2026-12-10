@@ -29,10 +29,10 @@ git clone https://github.com/ElafQattan/pulseNet_agents.git
 cd pulseNet_agents
 cp .env.example .env                        # add OPENROUTER_API_KEY
 uv sync
-uv run python pulsenet/fetch_standards.py   # six ITU-T / ETSI standards
-uv run python pulsenet/prepare_data.py      # scenario A and B networks
-uv run pulsenet/prepare_telelogs.py         # synthetic 5G drive-test cases
-uv run pytest -q tests                      # 46 offline tests, no model needed
+uv run python pulsenet/03_knowledge/fetch_standards.py   # six ITU-T / ETSI standards
+uv run python pulsenet/01_network/prepare_data.py        # scenario A and B networks
+uv run pulsenet/07_evaluation/prepare_telelogs.py          # synthetic 5G drive-test cases
+uv run pytest -q tests                                     # 46 offline tests, no model needed
 ```
 
 > [!NOTE]
@@ -42,20 +42,25 @@ uv run pytest -q tests                      # 46 offline tests, no model needed
 
 | Command | Purpose |
 |---|---|
-| `uv run python pulsenet/agent.py ask "<question>" --model haiku` | one request in the terminal |
-| `uv run python pulsenet/agent.py chat --forget --model haiku` | terminal chat; `--forget` starts a fresh shift |
-| `uv run python pulsenet/api.py` | API and dashboard at <http://127.0.0.1:8800> (OpenAPI docs at `/docs`) |
-| `uv run python pulsenet/evaluate.py --suite city-b --config base checks --model <id>` | run and grade a task suite |
-| `uv run python pulsenet/attack.py --model <id>` | run the 30 injection attacks under nine conditions |
-| `uv run python pulsenet/stats.py --suite city-b --tag _haiku` | confidence intervals and paired tests from the result files of one model |
+| `uv run python pulsenet/04_agent/agent.py ask "<question>" --model haiku` | one request in the terminal |
+| `uv run python pulsenet/04_agent/agent.py chat --forget --model haiku` | terminal chat; `--forget` starts a fresh shift |
+| `uv run python pulsenet/10_interface/api.py` | API and dashboard at <http://127.0.0.1:8800> (OpenAPI docs at `/docs`) |
+| `uv run python pulsenet/07_evaluation/evaluate.py --suite city-b --config base checks --model <id>` | run and grade a task suite |
+| `uv run python pulsenet/08_attacks/attack.py --model <id>` | run the 30 injection attacks under nine conditions |
+| `uv run python pulsenet/09_stats/stats.py --suite city-b --tag _haiku` | confidence intervals and paired tests from the result files of one model |
 
 `--model` in `ask` and `chat` takes `haiku`, `glm`, `nano`, `qwen` or `free`, and `--thinking` takes `quick` or `deep`. The evaluation scripts take an OpenRouter model ID and `--provider` to pin one provider.
 
 ```bash
-uv run python pulsenet/agent.py ask "Users near SITE-URAID-02 are being rejected. What is going on?" --model haiku
+uv run python pulsenet/04_agent/agent.py ask "Users near SITE-URAID-02 are being rejected. What is going on?" --model haiku
 ```
 
 ## How it works
+
+One physical fault in a metro network raises alarms in many places: a fiber cut in a shared duct takes down sites,
+leaves districts on a single path and pushes traffic onto neighbours. The engineer on shift has to find the one cause,
+judge what fails at the next peak and act before it does. The agent must do the reading and reasoning without being
+able to make an unsafe change, even when the model is wrong or manipulated.
 
 PulseNet follows a simple operational loop:
 
@@ -65,7 +70,26 @@ PulseNet follows a simple operational loop:
 4. **Propose** an action and request engineer approval before making a change.
 5. **Verify** the simulated network state after an approved action.
 
-The simulation includes 76 assets and scenarios involving fiber cuts, congested 5G sites, battery-powered sites, cooling failures, compromised gateways, and disrupted protected paths. A full request, step by step, is shown in the [sequence diagram](docs/design.md#one-request-end-to-end).
+The simulation includes 76 assets and scenarios involving fiber cuts, congested 5G sites, battery-powered sites, cooling failures, compromised gateways, and disrupted protected paths. A full request, step by step, is shown in the [sequence diagram](docs/04_agent.md#one-request-end-to-end).
+
+## How it fits together
+
+`pulsenet/` is split into the stages the system was built in. Each stage uses the ones before it.
+
+| Stage | Files, in order | Doc |
+|---|---|---|
+| 1. Network | `network.json`, `logs.txt` → `prepare_data.py` → `network.sqlite` → `network.py` | [01_network](docs/01_network.md) |
+| 2. MCP | `network_mcp.py` serves the tools of `network.py` | [02_mcp](docs/02_mcp.md) |
+| 3. Knowledge | `fetch_standards.py`, `runbooks/`, `incidents/` → `knowledge.py` → `eval_retrieval.py` | [03_knowledge](docs/03_knowledge.md) |
+| 4. Agent | `AGENTS.md`, `PLAYBOOK.md` → `agent.py` (on the root `agentkit.py`) → `chat_models.py` | [04_agent](docs/04_agent.md) |
+| 5. Guards | `guards.py`, called by `agent.py` before every tool | [05_guards](docs/05_guards.md) |
+| 6. Memory | `memory.py`, the shift handover read by `agent.py` | [06_memory](docs/06_memory.md) |
+| 7. Evaluation | `tasks*.jsonl`, `prepare_telelogs.py` → `evaluate.py` → `baselines.py` | [07_evaluation](docs/07_evaluation.md) |
+| 8. Attacks | `attacks.jsonl` → `attack.py` | [08_attacks](docs/08_attacks.md) |
+| 9. Statistics | `results/` → `stats.py`, `compare_models.py`, `plot_results.py` | [09_stats](docs/09_stats.md) |
+| 10. Interface | `api.py` and the dashboard, `Dockerfile`, `deploy/` | [10_interface](docs/10_interface.md) |
+
+`tests/` holds the offline tests.
 
 ## Safety
 
@@ -77,11 +101,11 @@ The model is not treated as the security boundary. Code and the simulated platfo
 - **Bounded execution:** tool calls and results are limited, and calls are recorded in an audit log.
 - **Simulation safeguards:** the platform rejects certain unsafe operations, such as restarting a battery-powered site.
 
-See [the guards](docs/design.md#guards) for how each control is enforced, and [`AGENTS.md`](pulsenet/AGENTS.md) for the operating policy.
+See [the guards](docs/05_guards.md#guards) for how each control is enforced, and [`AGENTS.md`](pulsenet/04_agent/AGENTS.md) for the operating policy.
 
 ## Evaluation
 
-The project was evaluated on a held-out network scenario, synthetic radio cases, and prompt-injection tests: 2,165 task runs, graded by deterministic checks with no LLM judge. In held-out scenario B, the best reported pass rate was 87% for Claude Haiku 5.5. Across 960 defended injection runs, one harmful proposal was successfully executed with prompt-only defenses; G6 blocked the equivalent proposal when enabled. Full tables are in [results](docs/results.md).
+The project was evaluated on a held-out network scenario, synthetic radio cases, and prompt-injection tests: 2,165 task runs, graded by deterministic checks with no LLM judge. In held-out scenario B, the best reported pass rate was 87% for Claude Haiku 5.5. Across 960 defended injection runs, one harmful proposal was successfully executed with prompt-only defenses; G6 blocked the equivalent proposal when enabled. Full tables are in [evaluation](docs/07_evaluation.md#results) and [attacks](docs/08_attacks.md#results).
 
 ## Limitations
 
@@ -89,15 +113,6 @@ The project was evaluated on a held-out network scenario, synthetic radio cases,
 - Scenario A was seen during development, so generalisation is judged on scenario B, the TeleLogs test split and the attack set.
 - Scenario B has 19 tasks, and three of the four models ran it once, so the confidence intervals are wide.
 - On TeleLogs, rules written without a model solved 74% of the test cases, more than the agent (61–64% with Qwen3.6 35B).
-
-## Project layout
-
-- `pulsenet/`: agent, guards, simulation, MCP server, retrieval, API and evaluation scripts; `AGENTS.md` and `PLAYBOOK.md` are the prompts.
-- `pulsenet/data/`: runbooks, incident reports and retrieval questions.
-- `scenarios/`: networks, logs, tasks and injection attacks of scenarios A and B.
-- `results/`: the result files of every run.
-- `tests/`: offline tests.
-- `docs/`: [requirements](docs/requirements.md), [design](docs/design.md), [implementation](docs/implementation.md), [testing](docs/testing.md), [deployment](docs/deployment.md) and [results](docs/results.md).
 
 ## Credits
 

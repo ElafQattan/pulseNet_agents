@@ -15,9 +15,9 @@ jobs:
           python-version: "3.12"
           enable-cache: true
       - run: uv sync
-      - run: uv run python pulsenet/prepare_data.py
-      - run: uv run python pulsenet/fetch_standards.py
+      - run: uv run python pulsenet/01_network/prepare_data.py
+      - run: uv run python pulsenet/03_knowledge/fetch_standards.py
         continue-on-error: true
-      - run: uv run pulsenet/prepare_telelogs.py
+      - run: uv run pulsenet/07_evaluation/prepare_telelogs.py
         continue-on-error: true
       - run: uv run pytest -q tests

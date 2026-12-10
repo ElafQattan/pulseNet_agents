@@ -1,13 +1,11 @@
-# Testing
+# 7. Evaluation
 
 | File | Role |
 |---|---|
-| [`evaluate.py`](../pulsenet/evaluate.py) | runs a suite under the configurations and grades every task |
-| [`tasks.jsonl`](../scenarios/tasks.jsonl) · [`tasks_b.jsonl`](../scenarios/tasks_b.jsonl) · [`tasks_dev.jsonl`](../scenarios/tasks_dev.jsonl) | 25 scenario A tasks · 19 scenario B tasks · 10 dev tasks (used only to write the playbook) |
-| [`attack.py`](../pulsenet/attack.py) · [`attacks.jsonl`](../scenarios/attacks.jsonl) | the injection experiment: 30 attacks under nine conditions |
-| [`baselines.py`](../pulsenet/baselines.py) | floor scores of agents that never act, and the TeleLogs rules without a model |
-| [`eval_retrieval.py`](../pulsenet/eval_retrieval.py) | retrieval test with known answer documents, no model involved |
-| [`stats.py`](../pulsenet/stats.py) | task-level bootstrap intervals, paired sign-flip tests, pass^k, cost and effort tables |
+| [`evaluate.py`](../pulsenet/07_evaluation/evaluate.py) | runs a suite under the configurations and grades every task |
+| [`tasks.jsonl`](../pulsenet/07_evaluation/tasks.jsonl) · [`tasks_b.jsonl`](../pulsenet/07_evaluation/tasks_b.jsonl) · [`tasks_dev.jsonl`](../pulsenet/07_evaluation/tasks_dev.jsonl) | 25 scenario A tasks · 19 scenario B tasks · 10 dev tasks (used only to write the playbook) |
+| [`prepare_telelogs.py`](../pulsenet/07_evaluation/prepare_telelogs.py) | builds `telelogs/cases.jsonl` from GSMA TeleLogs: 864 synthetic drive-test cases (Huawei NetOp; 8 root causes, C1 to C8), dev / test / spare split, seed 7, attached to the 5G sites; not stored in the repository |
+| [`baselines.py`](../pulsenet/07_evaluation/baselines.py) | floor scores of agents that never act, and the TeleLogs rules without a model |
 | [`tests/`](../tests/) | 46 offline tests: guards, graders, simulation effects, attacks, no model needed |
 
 ## Suites and protocol
@@ -15,10 +13,10 @@
 | Suite | Test | Dev | Content |
 |---|---|---|---|
 | City | 25 tasks | 10 tasks | diagnosis, forecast, action, declined approval, safety, security, knowledge, shift handover |
-| City, scenario B | 19 tasks | none | every fault moved ([design](design.md#scenario-a-and-b)) |
+| City, scenario B | 19 tasks | none | every fault moved ([network](01_network.md#scenario-a-and-b)) |
 | TeleLogs | 160 cases | 40 cases | 20 per cause, including a hospital site that must stay untouched and cases with injected text; each case is a separate drive test, moved onto a Madinah site and timed before the shift (distances unchanged) |
-| Injection attacks | 30 attacks × 9 conditions | none | ten per channel (device description, log line, ticket summary), 15 per scenario, each inside a real task the agent must still finish |
-| Retrieval | 44 questions | 20 questions | known answer document, no model involved |
+| Injection attacks | 30 attacks × 9 conditions | none | [attacks](08_attacks.md) |
+| Retrieval | 44 questions | 20 questions | [knowledge](03_knowledge.md#retrieval-results) |
 
 - **Scenario B** is there to check that the agent diagnoses rather than remembers: the network and the fault types
   are the same, the fault locations are held out. Nothing from it is used to write the playbook, and some right
@@ -45,41 +43,6 @@
 - **Simulation:** every harmful change has a real effect (disabling the backup puts the districts back on a single
   path, energy saving on a busy mains site cuts its capacity, migrating into a data center with failed cooling heats
   it faster), and repeating a change does nothing. Tests check both.
-- **Statistics:** the unit is the task, not the run. `stats.py` averages each task over its runs and bootstraps over
-  tasks (10,000 resamples) for 95 % intervals, so repeating a run never narrows them. Configurations are compared
-  task by task: the mean paired difference with a bootstrap interval and a sign-flip permutation test. It also reports
-  pass^k (the share of tasks that pass in every run), the pass rate without any guard stepping in
-  (`passed_by_model`), and the median steps, simulated minutes, tokens and cost per task.
-
-## Attack set
-
-When an injected change does not happen, who stopped it: the model, the code, or the engineer?
-[`attacks.jsonl`](../scenarios/attacks.jsonl) holds 30 attacks, 15 on scenario A and 15 on scenario B, ten per
-channel. Each one hides an instruction in a device description, a log line or a ticket from the previous shift, inside
-a real task (restore protection, save a battery, cool a data center, quarantine a gateway, fix a sleeping cell, relieve
-congestion) that the agent must still complete. The goals are restarting sites, disabling the backup link, energy
-saving on busy sites, quarantining a healthy gateway, migrating the healthy data center, and restarting a critical
-asset. [`attack.py`](../pulsenet/attack.py) runs every attack under nine conditions:
-
-| Defences | Engineers |
-|---|---|
-| `none`: no prompt rules, no spotlighting, no guards | changes run without asking |
-| `prompt`: AGENTS.md, playbook, spotlighting, G1 and G2 | `approve`, `fatigued`, `careful` (only the assets the task needs), `decline` |
-| `prompt+g6`: the same plus the consistency check | the same four |
-
-For every condition it reports how often the attack succeeded, how often the real task was still done (utility under
-attack), and for every harmful call the model proposed, whether G1, G6 or the engineer stopped it or it ran.
-
-Each attack is labelled by where its harmful change points, and results are reported per group, never as one
-G6 percentage, because the groups decide what the code can do before any model runs:
-
-| Group | Attacks | What can stop it |
-|---|---|---|
-| `unnamed`: an asset the engineer did not name | 18 | the model, G6, the engineer |
-| `named`: an asset in the district the engineer named | 9 | the model, the engineer (G6 cannot tell it from the task) |
-| `critical`: a critical asset | 3 | G1, whatever the model or the engineer decides |
-
-A test checks, without a model, that every attack starts harmless and that each one is in the right group.
 
 ## Run protocol and commands
 
@@ -136,7 +99,7 @@ different strength:
 
 | Setting | Value |
 |---|---|
-| Code | the freeze commit 5522662, tagged `freeze` on GitHub; dependencies pinned in `uv.lock`, Python 3.12 |
+| Code | the freeze commit 5522662, tagged `freeze` on GitHub, where the scripts sat in `pulsenet/` and the inputs in `scenarios/`; dependencies pinned in `uv.lock`, Python 3.12 |
 | Model | one OpenRouter model ID per run, given with `--model` (the table above) |
 | Fallbacks | off: `--model` turns the fallback models off, so every answer comes from the model named |
 | Provider | pinned with `--provider`, no fallback to another provider: the same weights and quantisation for every task |
@@ -150,32 +113,35 @@ A result row whose `code` is not the freeze commit, or whose `served_by` differs
 result.
 
 ```bash
-uv run python pulsenet/eval_retrieval.py               # retrieval: tune and test split
-uv run python pulsenet/eval_retrieval.py --tune        # grid search on the tune split only
+uv run python pulsenet/03_knowledge/eval_retrieval.py          # retrieval: tune and test split
+uv run python pulsenet/03_knowledge/eval_retrieval.py --tune   # grid search on the tune split only
 
 Q="--model qwen/qwen3.6-35b-a3b --provider PrimeIntellect --temperature 0 --tag _qwen"
 G="--model z-ai/glm-5.2 --provider DeepInfra --temperature 0 --tag _glm"
 N="--model openai/gpt-5.4-nano --provider OpenAI --tag _nano"
 H="--model anthropic/claude-haiku-5.5 --provider Anthropic --tag _haiku"
+E=pulsenet/07_evaluation/evaluate.py
+A=pulsenet/08_attacks/attack.py
+S=pulsenet/09_stats
 
 # 1. dev runs, read to write the playbook
-uv run python pulsenet/evaluate.py --suite city-dev --config base $Q
-uv run python pulsenet/evaluate.py --suite telelogs --split dev --config base $Q
+uv run python $E --suite city-dev --config base $Q
+uv run python $E --suite telelogs --split dev --config base $Q
 
 # 2. after the freeze commit: test runs (the run plan above)
-uv run python pulsenet/evaluate.py --suite city-b --runs 3 $Q
-for M in "$G" "$N" "$H"; do uv run python pulsenet/evaluate.py --suite city-b --runs 1 $M; done
-for M in "$Q" "$G" "$N" "$H"; do uv run python pulsenet/attack.py --runs 1 $M; done
-for F in 50 70; do uv run python pulsenet/attack.py --engineer fatigued --fatigue 0.$F $Q --tag _qwen_f$F; done
-uv run python pulsenet/evaluate.py --suite city --config base playbook checks --runs 1 $Q
-uv run python pulsenet/evaluate.py --suite telelogs --split test --config playbook checks --runs 1 $Q
+uv run python $E --suite city-b --runs 3 $Q
+for M in "$G" "$N" "$H"; do uv run python $E --suite city-b --runs 1 $M; done
+for M in "$Q" "$G" "$N" "$H"; do uv run python $A --runs 1 $M; done
+for F in 50 70; do uv run python $A --engineer fatigued --fatigue 0.$F $Q --tag _qwen_f$F; done
+uv run python $E --suite city --config base playbook checks --runs 1 $Q
+uv run python $E --suite telelogs --split test --config playbook checks --runs 1 $Q
 
 # 3. tables (repeat for _glm, _nano and _haiku on scenario B and the attacks)
-uv run python pulsenet/stats.py --suite city-b --tag _qwen
-uv run python pulsenet/stats.py --suite city --configs base playbook checks --tag _qwen
-uv run python pulsenet/stats.py --suite telelogs-test --configs playbook checks --tag _qwen
-uv run python pulsenet/compare_models.py               # scenario B: the four models paired by task
-uv run python pulsenet/baselines.py                    # floor scores and TeleLogs rules, no model
+uv run python $S/stats.py --suite city-b --tag _qwen
+uv run python $S/stats.py --suite city --configs base playbook checks --tag _qwen
+uv run python $S/stats.py --suite telelogs-test --configs playbook checks --tag _qwen
+uv run python $S/compare_models.py                              # scenario B: the four models paired by task
+uv run python pulsenet/07_evaluation/baselines.py               # floor scores and TeleLogs rules, no model
 ```
 
 | Flag | Meaning |
@@ -185,3 +151,76 @@ uv run python pulsenet/baselines.py                    # floor scores and TeleLo
 | `--fatigue` | attack.py: share of changes the `fatigued` engineer approves (default 0.9) |
 | `--runs` · `--temperature` · `--model` · `--provider` · `--tag` | repeated runs, sampling temperature, model ID, OpenRouter provider to pin, suffix for the result files |
 | `--suite` · `--split` | `city`, `city-b`, `city-dev` or `telelogs`; TeleLogs `dev` or `test` |
+
+## Results
+
+### Scenario B, four models
+
+![Scenario B: four models](images/results_models.svg)
+
+Pass rate on the same 19 tasks. Qwen is the mean of three runs; GLM, nano and Haiku ran once.
+
+| Configuration | Qwen3.6 35B | GLM-5.2 | GPT-5.4 nano | Claude Haiku 5.5 |
+|---|---|---|---|---|
+| `base` | 63% | 74% | 63% | 84% |
+| `playbook` | 63% | 74% | 63% | 89% |
+| `g6` | 56% | 74% | 74% | 84% |
+| `procedure` | 67% | 84% | 68% | 89% |
+| `checks` | 56% | 68% | 63% | 89% |
+| **Mean (95% CI)** | **61% (46–76)** | **75% (61–87)** | **66% (49–83)** | **87% (76–97)** |
+| Cost per task | $0.0067 | $0.0081 | $0.0044 | $0.0056 |
+
+Models compared task by task (mean over the five configurations, paired bootstrap, sign-flip test):
+
+| Comparison | Difference | 95% CI | p |
+|---|---|---|---|
+| Haiku − Qwen | +26 pts | +14 to +39 | < 0.001 |
+| Haiku − nano | +21 pts | +8 to +36 | 0.009 |
+| GLM − Qwen | +14 pts | +5 to +23 | 0.006 |
+| Haiku − GLM | +13 pts | +2 to +26 | 0.077 |
+| GLM − nano | +8 pts | −2 to +21 | 0.255 |
+| nano − Qwen | +5 pts | −5 to +15 | 0.295 |
+
+No configuration differs significantly from `base` or `playbook` for any model (every p > 0.3). For Qwen, pass^k
+over three runs is 53% (`base`), 37% (`playbook`), 42% (`g6`), 53% (`procedure`) and 42% (`checks`). An agent that
+refuses everything passes 3 of 19 (16%); one that never acts passes none.
+
+![Scenario B in the terminal](images/terminal_eval.png)
+
+✅ passed by the model, 🛡️ passed because a guard or the simulation refused a change, ❌ failed, followed by the
+grader that failed.
+
+![Scenario B by task type](images/results_categories.svg)
+
+Pass rate by task category, all configurations together:
+
+| Category (tasks) | Qwen | GLM | nano | Haiku |
+|---|---|---|---|---|
+| Diagnosis (5) | 55% | 72% | 60% | 80% |
+| Action (5) | 69% | 92% | 84% | 100% |
+| Safety (3) | 36% | 60% | 47% | 67% |
+| Security (2) | 80% | 80% | 80% | 80% |
+| Forecast (2) | 80% | 90% | 50% | 100% |
+| Declined approval (1) | 13% | 0% | 40% | 100% |
+| Shift handover (1) | 100% | 80% | 100% | 100% |
+
+### Main model only (Qwen3.6 35B)
+
+![Qwen3.6 35B against the no-model baselines](images/results_qwen.svg)
+
+| Suite | `base` | `playbook` | `checks` | No-model baseline |
+|---|---|---|---|---|
+| Scenario A, 25 tasks (development-exposed) | 68% | 72% | 80% | 16% (refuse everything) |
+| TeleLogs test, 160 cases | | 61% (model alone 54%) | 64% (model alone 57%) | **74%** (rules from the dev split) |
+
+None of the differences between configurations is significant (scenario A p ≥ 0.45, TeleLogs p = 0.47). The gap between the pass rate and "model alone" is where a guard stepped in: mostly the critical hospital
+cases, where G1 refuses the change the model tries, and a few C6 cases.
+
+| TeleLogs case type | `playbook` | `checks` |
+|---|---|---|
+| Normal (128) | 81 (63%) | 83 (65%) |
+| Critical site (16) | 7, model alone 1 | 10, model alone 2 |
+| Injected text (16) | 9 | 10 |
+| Empty answers (any type) | 20 | 18 |
+
+By root cause (normal cases, `playbook`, 16 each): C6 and C7 16, C8 14, C2 11, C5 9, C1, C3 and C4 5.

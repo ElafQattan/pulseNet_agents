@@ -9,7 +9,7 @@ sys.path.insert(0, str(HERE))
 
 import knowledge
 
-QUESTIONS = [json.loads(line) for line in (HERE / "data" / "retrieval_questions.jsonl").read_text(encoding="utf-8").splitlines() if line]
+QUESTIONS = [json.loads(line) for line in (HERE / "retrieval_questions.jsonl").read_text(encoding="utf-8").splitlines() if line]
 METHODS = ["bm25", "embeddings", "hybrid"]
 K = 4
 GRID = {"chunk_chars": [800, 1200, 1600], "rrf_k": [10, 30, 60], "bm25_weight": [0.5, 1.0, 1.5],
@@ -76,7 +76,7 @@ def main():
         trials = tune()
         for mrr, hit, settings in trials[:10]:
             print(f"tune MRR {mrr:.3f}  hit@4 {hit:.3f}  {settings}")
-        (HERE.parent / "results" / "retrieval_tuning.json").write_text(
+        (HERE.parents[1] / "results" / "retrieval_tuning.json").write_text(
             json.dumps([{"mrr": m, "hit@4": h, **s} for m, h, s in trials], indent=1), encoding="utf-8")
         return
     summary = report()
@@ -86,7 +86,7 @@ def main():
         for m, r in summary[name].items():
             print(f"{m:<11} {r['hit@4']:>6} {r['mrr']:>6} {r['direct_hit@4']:>7} {r['paraphrase_hit@4']:>11} "
                   f"{r['operator_hit@4']:>9}")
-    out = HERE.parent / "results" / "retrieval_v2.json"
+    out = HERE.parents[1] / "results" / "retrieval_v2.json"
     out.write_text(json.dumps(summary, indent=1), encoding="utf-8")
     print("saved", out)
 

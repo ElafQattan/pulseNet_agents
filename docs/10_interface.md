@@ -1,8 +1,8 @@
-# Deployment
+# 10. Interface
 
 | File | Role |
 |---|---|
-| [`api.py`](../pulsenet/api.py) | HTTP API (FastAPI): chat jobs, approvals, network data; serves the dashboard |
+| [`api.py`](../pulsenet/10_interface/api.py) | HTTP API (FastAPI): chat jobs, approvals, network data; serves the dashboard from `ui/` |
 | [`Dockerfile`](../Dockerfile) | image for the hosted demo: installs, downloads the standards and TeleLogs, builds the networks |
 | [`render.yaml`](../render.yaml) | Render service definition |
 | [`deploy/start.sh`](../deploy/start.sh) | pulls the dashboard from a private Hugging Face repository at start-up, then starts the API |
