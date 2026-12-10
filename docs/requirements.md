@@ -26,9 +26,9 @@ able to make an unsafe change, even when the model is wrong or manipulated.
 | ID | Goal |
 |---|---|
 | INT-1 | 5G availability of at least 99.5% in every district |
-| INT-2 | two paths for every district |
-| INT-3 | at most 70% load on any link or site at the peak |
-| INT-4 | data-center temperature and battery reserve within limits |
+| INT-2 | two independent paths for every district, and no backbone link above 70% at the evening peak |
+| INT-3 | edge data-center inlet temperature at or below 27 C |
+| INT-4 | no cell site runs out of battery during a power outage |
 | INT-5 | protected paths for critical services |
 
 ## Answer contract
