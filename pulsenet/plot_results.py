@@ -4,7 +4,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 RESULTS = HERE / "results"
-OUT = HERE.parent / "docs" / "images"
+OUT = HERE.parent / "project" / "images"
 CATEGORIES = ["diagnosis", "forecast", "action", "approval", "safety", "security", "knowledge"]
 COLORS = {"A": "#94a3b8", "B": "#0d9488"}
 
@@ -252,5 +252,5 @@ if __name__ == "__main__":
     attacks_chart()
     qwen_chart()
     categories_chart()
-    print("wrote", ", ".join(f"docs/images/{n}" for n in ("retrieval_results.svg", "eval_results.svg",
+    print("wrote", ", ".join(f"project/images/{n}" for n in ("retrieval_results.svg", "eval_results.svg",
           "results_models.svg", "results_attacks.svg", "results_qwen.svg", "results_categories.svg")))
