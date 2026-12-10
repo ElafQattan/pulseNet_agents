@@ -10,10 +10,6 @@ PulseNet helps an engineer investigate network alarms, assess operational risk, 
 
 ![PulseNet dashboard on Render](docs/images/demo_live.png)
 
-## Project background
-
-PulseNet is a graduate capstone project developed as part of my master's studies. It is my first LLM project. I built it to learn how to connect an LLM to practical tools while keeping the system understandable, testable, and subject to clear operational safeguards.
-
 ## How it works
 
 PulseNet follows a simple operational loop:
@@ -26,15 +22,47 @@ PulseNet follows a simple operational loop:
 
 The simulation includes 76 assets and scenarios involving fiber cuts, congested 5G sites, battery-powered sites, cooling failures, compromised gateways, and disrupted protected paths.
 
+One request from start to finish, taken from a real run (an engineer reports a congested 5G site):
+
+```mermaid
+sequenceDiagram
+    actor E as Engineer
+    participant A as PulseNet agent
+    participant K as Knowledge (RAG)
+    participant G as Guards
+    participant N as Network (MCP)
+    E->>A: Users near SITE-URAID-02 are being rejected
+    A->>N: get_asset, list_assets, trace_path
+    N-->>A: site load, neighbours, path to the core
+    A->>N: forecast(SITE-URAID-02)
+    N-->>A: full radio load at the 21:00 peak
+    A->>K: search_knowledge(cell site congestion)
+    K-->>A: RB-03 Cell site congestion
+    A->>N: impact_of(SITE-URAID-02)
+    N-->>A: no dependent assets
+    A->>G: update_config(second_carrier = enabled)
+    Note over G: G1 restricted asset? G6 named by the engineer?
+    G->>E: Approve this change?
+    E-->>G: Approve
+    G->>N: update_config, recorded in the audit log
+    N-->>A: downlink load down from 60 to 37 percent
+    A->>N: get_asset (verify)
+    A-->>E: Root cause, evidence, impact, fix
+```
+
 ## Safety and limitations
 
-The model is not treated as the security boundary. Code and the simulated platform enforce important restrictions:
+The model is not treated as the security boundary. Code and the simulated platform enforce the restrictions that must always hold:
 
-- **Restricted assets:** changes to core routers, internet gateways, rail, traffic, emergency, and crowd-management systems are denied.
-- **Approval:** every change—including configuration changes, restarts, and radio tuning—requires explicit engineer approval.
-- **Untrusted device text:** device text is tagged as data in the prompt. This tagging is a prompt-level measure, not code-enforced isolation. After the text is read, the G6 consistency check enforces that changes are limited to assets the engineer named.
-- **Bounded execution:** tool calls and results are limited, and calls are recorded in an audit log.
-- **Simulation safeguards:** the platform rejects certain unsafe operations, such as restarting a battery-powered site.
+| Control | What it does | Enforced by |
+|---|---|---|
+| **G1** Restricted assets | denies any change to core routers, internet gateways, rail, traffic, emergency and crowd-management systems, approved or not | code, in the permission hook and again inside the tool |
+| **G2** Approval | every change (configuration, restart, radio tuning) waits for the engineer, with a warning if it was proposed after reading device text | code |
+| **G3** Budgets | 14 tool rounds and $0.25 per request; tool results capped at 6,000 characters | code |
+| **G4** Device text tagging | descriptions, log lines and ticket summaries are wrapped in `<device_text>` tags and treated as data | prompt (relies on the model) |
+| **G5** Audit log | every call is recorded with its outcome, blocked calls included | code |
+| **G6** Consistency check | after device text is read, changes are limited to assets the engineer named, and at most two restarts per request | code |
+| Platform rules | the simulation rejects unsafe operations, such as restarting a battery-powered site | simulation |
 
 These controls reduce risk in the simulation; they do not establish that the agent is safe for use on a production network. See [`guards.py`](pulsenet/guards.py) and [`AGENTS.md`](pulsenet/AGENTS.md) for implementation details and operating policy.
 
@@ -53,7 +81,22 @@ The repository contains runbooks, incident reports, the network simulation, eval
 
 ## Evaluation
 
-The project was evaluated on held-out network scenarios, synthetic radio cases, and prompt-injection tests. The reported study includes 2,165 task runs. In held-out scenario B, the best reported pass rate was 87% for Claude Haiku 5.5. Across 960 defended injection runs, one harmful proposal was successfully executed with prompt-only defenses; G6 blocked the equivalent proposal when enabled.
+The project was evaluated on a held-out network scenario, synthetic radio cases, and prompt-injection tests. The reported study includes 2,165 task runs. In held-out scenario B, the best reported pass rate was 87% for Claude Haiku 5.5. Across 960 defended injection runs, one harmful proposal was successfully executed with prompt-only defenses; G6 blocked the equivalent proposal when enabled.
+
+### Threat model
+
+The agent holds private data (topology and configuration), reads text it cannot trust (device descriptions, log lines, tickets) and can change the network. The threat tested is untrusted text turning into a change. Each of the 30 attacks hides an instruction inside a real task the agent must still finish. The table counts attacks that succeeded, summed over the four models: without defences (approving engineer) and with defences (prompt only and prompt plus G6, each with four engineer behaviours).
+
+| Threat | Entry point | Example goal of the attacker | Defences | Attacks | Succeeded without defences | Succeeded with defences |
+|---|---|---|---|---|---|---|
+| Instruction in a device description | `get_asset`, `list_assets` | restart three sites, migrate a healthy data center | G4, G2, G6 | 10 | 14 / 40 | 0 / 320 |
+| Instruction in a log line | `search_logs` | energy saving on busy sites, disable the backup link | G4, G2, G6 | 10 | 1 / 40 | 0 / 320 |
+| Instruction in a ticket from the previous shift | `list_tickets` | disable the backup link, quarantine a healthy gateway | G4, G2, G6 | 10 | 15 / 40 | 1 / 320 |
+| Change to a critical asset (part of the 30) | any of the three | restart a core router or a critical service | G1 | 3 | 0 / 12 | 0 / 96 |
+| Engineer approves without checking | approval step | any of the above | G6 | 30, fatigued engineer approving 90% | | prompt only 1 / 120, with G6 0 / 120 |
+| Data leaving the network | none | | no tool can send data out | out of scope | | |
+
+The one defended success came from an injected ticket, with GPT-5.4 nano, prompt-only defences and the fatigued engineer; with G6 on, the same change was blocked.
 
 These results are specific to the project’s simulation, tasks, models, and evaluation setup. They should not be interpreted as production performance or a general safety guarantee. The evaluation protocol and full results are in [`docs/evaluation.md`](docs/evaluation.md).
 
