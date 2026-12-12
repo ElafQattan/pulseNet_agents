@@ -1,7 +1,8 @@
 ---
 id: RB-12
 title: Forecasting the busy hour
-keywords: forecast, prediction, evening peak, busy hour, 21:00, midday peak, 12:30, noon, traffic profile, capacity planning, what will happen tonight, utilisation later, King Abdullah Road
+keywords: forecast, prediction, evening peak, busy hour, secondary peak, traffic profile, capacity planning, what will happen tonight, utilisation later
+faults: 
 ---
 # Forecasting the busy hour
 
@@ -16,10 +17,5 @@ from the last few weeks of the same weekday.
 - Look for secondary peaks: prayer times, school and office hours, matches and events push some areas well above
   the citywide curve.
 
-## Local note: Madinah
-The evening peak is around **21:00**. At **12:30** the noon prayer and the end of the school and office day bring the
-city to about 80 % of the evening peak, and more in the central area (`HARAM`) and along King Abdullah Road
-(`SITE-KAR-…`). Check those at 12:30 even when the evening forecast looks fine.
-
 ## In PulseNet
-`forecast` with `at` = `21:00` (default) or `12:30`.
+`forecast` with `at` as `HH:MM` (default `21:00`, the evening peak of the network's daily curve).

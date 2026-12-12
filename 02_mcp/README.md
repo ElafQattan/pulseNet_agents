@@ -9,7 +9,7 @@ server instead of calling it directly.
 
 | File | Role |
 |---|---|
-| [`network_mcp.py`](network_mcp.py) | MCP server for the 13 network tools of `network.py` (stdio, or HTTP with `--http`) |
+| [`network_mcp.py`](network_mcp.py) | MCP server for the 14 network tools of `network.py` (stdio, or HTTP with `--http`) |
 
 ![MCP](mcp.svg)
 
@@ -25,9 +25,9 @@ model can correct a call.
 |---|---|---|
 | `get_overview` · `check_intents` | alarms by severity; which goals are violated and by which assets | read |
 | `list_assets` · `get_asset` | inventory, and the full status of one asset | read |
-| `trace_path` · `impact_of` | path from an asset to the core; everything that depends on it | read |
-| `search_logs` · `forecast` | today's logs; state later today | read |
-| `get_drive_test` · `get_cell_parameters` | drive-test rows and nearby cells (TeleLogs cases) | read |
-| `update_config` · `restart_asset` · `tune_cell` | change a setting, restart a site or gateway, tune one radio parameter | change, needs approval |
+| `trace_path` · `impact_of` | path from an asset to the internet, with ducts; what would be cut off or overloaded if it failed | read |
+| `search_logs` · `get_change_log` | alarms and device events; changes made by staff | read |
+| `forecast` | load, battery and temperature later | read |
+| `update_config` · `restart_asset` | change a setting, restart a site, gateway or DNS resolver | change, needs approval |
 
 Three more tools stay local in the agent: `search_knowledge` ([3. Knowledge](../03_knowledge/)), `open_ticket` and `list_tickets`.

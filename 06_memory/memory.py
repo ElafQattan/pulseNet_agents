@@ -36,6 +36,4 @@ def _describe(change):
     d = json.loads(change["detail"])
     if change["action"] == "update_config":
         return f"{', '.join(d['changed'])}: {d['setting']}={d['value']}"
-    if change["action"] == "tune_cell":
-        return f"{d['cell_id']}: {d['setting']} {d['old']} -> {d['new']}"
     return f"{change['action']} {d.get('asset_id', '')}".strip()

@@ -1,7 +1,7 @@
 # 3. Knowledge
 
-What the agent reads before it acts: runbooks, past incident reports and ITU-T / ETSI standards, searched with hybrid
-retrieval (RAG).
+What the agent reads before it acts: runbooks, summaries of real outages, and the standards and guidelines they cite,
+searched with retrieval (RAG).
 
 **Used by:** [4. Agent](../04_agent/) through the `search_knowledge` tool. Its test results are in [8. Evaluation](../08_evaluation/#retrieval).
 
@@ -9,32 +9,97 @@ retrieval (RAG).
 
 | File | Role |
 |---|---|
-| [`runbooks/`](runbooks/) · [`incidents/`](incidents/) | 13 runbooks and 8 incident reports written for this project |
-| [`fetch_standards.py`](fetch_standards.py) | downloads 6 standards from the GSMA datasets on Hugging Face into `standards/` (not tracked) |
+| [`runbooks/`](runbooks/) | 16 general procedures written for this project, one or more for every fault type |
+| [`incidents/incidents.md`](incidents/incidents.md) | 10 real outages, summarised from public reports, each with its source |
+| [`fetch_standards.py`](fetch_standards.py) | the list of standards and guidelines, each with its official source, version and licence; downloads them into `standards/` (not tracked) |
 | [`knowledge.py`](knowledge.py) | splits the documents into passages and searches them |
-| [`retrieval_questions.jsonl`](retrieval_questions.jsonl) · [`eval_retrieval.py`](eval_retrieval.py) | questions with a known answer document, and the test (no model involved) |
+| [`eval_retrieval.py`](eval_retrieval.py) | the retrieval test: queries from generated cases, no model involved |
 
 ![RAG](rag.svg)
 
+## Documents
+
+Every document has front matter: `id`, `title`, `keywords`, `source` and `faults`, the fault types it is about;
+standards also record their `version` and `licence`. The
+`faults` tag is used only by the test. No document names an asset of the PulseNet network or the answer to a case.
+
+| Incident | Fault type |
+|---|---|
+| Red Sea cables cut together, 2024 | shared duct cut, fiber cut |
+| Rogers, 2022 · Optus, 2023 | configuration change, route flood |
+| AT&T, 2024 · KDDI, 2022 | signalling storm |
+| Facebook, 2021 | DNS failure |
+| Cloudflare leap second, 2017 | time fault |
+| London data centres in the heatwave, 2022 | cooling failure |
+| Hurricane Helene, 2024 | mains power loss |
+| Mirai botnet, 2016 | compromised IoT devices |
+
+Every standard or guideline that a runbook, an incident or `AGENTS.md` cites by name is in the knowledge base when
+it is openly published. Updating one is a change to its entry in `fetch_standards.py` and a new run.
+
+| Document | Version | Topic | From |
+|---|---|---|---|
+| ITU-T X.733 · M.3703 | 1992 · 2010 | alarm reporting and probable causes | GSMA mirror of ITU-T |
+| ITU-T X.736 | 1992 | security alarm reporting | GSMA mirror of ITU-T |
+| ITU-T G.7715 | 2002 | routing and shared risk link groups | GSMA mirror of ITU-T |
+| ITU-T G.8032 | 2020 | Ethernet ring protection | GSMA mirror of ITU-T |
+| ITU-T L.1397 | 2025 | battery systems on telecom sites | GSMA mirror of ITU-T |
+| ITU-T Y.3172 · Y.3173 | 2019 · 2020 | machine learning and intelligence levels of networks | GSMA mirror of ITU-T |
+| 3GPP TS 24.301 | V18.5.0 | NAS signalling, periodic updates, congestion control | GSMA mirror of 3GPP |
+| GSMA TS.34 | 12.0 | IoT device connection efficiency | GSMA mirror |
+| IETF RFC 7454 · 2182 · 8633 | 2015 · 1997 · 2019 | BGP operations, secondary DNS, NTP practice | rfc-editor.org |
+| NIST SP 800-61 Rev. 3 | 2025 | incident response | nist.gov |
+| OWASP LLM01 | 2025 | prompt injection | OWASP on GitHub |
+
+Two cited sources are not openly published and are left out: the TM Forum intent and autonomy guides (members only)
+and the ASHRAE thermal guidelines (sold). 3GPP TS 24.301 is taken from Release 18 because the Release 19 copy in the
+mirror is incomplete.
+
+`fetch_standards.py` keeps each document from its Summary, Scope or Introduction to before its closing change history
+or references, and drops the cover, foreword, contents, images and page headers. RFC and PDF section numbers become
+headings.
+
 ## How it works
 
-- **Split:** by heading, at most 1,200 characters, 748 passages.
-- **Two searches:** BM25 finds exact identifiers (`D-114`), embeddings (`potion-base-32M`) find paraphrases ("server room too warm").
-- **Fusion:** the two rankings are merged with weighted reciprocal rank fusion. The top 4 are kept, one passage per document.
+- **Split:** by heading, keeping the heading path (`5 ASON routing > 5.2 Routing architecture`), at most 2,048
+  characters with 200 overlap: 2,679 passages (48 runbook, 30 incident, 2,601 standard, 1,546 of them from 3GPP
+  TS 24.301). A section too short to stand alone is joined to the passage before it.
+- **Two collections:** the operator's own documents (runbooks and incidents) and the external standards are indexed
+  apart, each with its own word statistics, so a long standard does not change how runbook words are weighed. With
+  one shared index, TS 24.301 lowered the weight of words such as registration, timer and congestion, and dev Hit@4
+  fell from 0.92 to 0.80.
+- **Words:** joined alarm names are split (`lossOfSignal` → loss Of Signal) and acronyms are expanded (`LOS` → loss of
+  signal, `SRLG` → shared risk link group) before indexing and search.
+- **Methods** (`PULSENET_RETRIEVAL`):
 
-Each passage $c$ gets a score from its rank in each list (counted from 0, top 20 of each):
+| Method | What it does |
+|---|---|
+| `bm25` | keyword ranking |
+| `dense` | embeddings, `BAAI/bge-small-en-v1.5` |
+| `hybrid` | both rankings merged with reciprocal rank fusion |
+| `rerank` (default) | hybrid, then `cross-encoder/ms-marco-MiniLM-L6-v2` rescores the top 20 runbooks and incidents; the standard is taken from the hybrid ranking |
+
+Reciprocal rank fusion, with ranks counted from 0 and $k = 60$:
 
 ```math
-\text{score}(c) = w_{\text{std}}(c)\left(\frac{0.5}{60 + \text{rank}_{\text{BM25}}(c)} + \frac{1}{60 + \text{rank}_{\text{emb}}(c)}\right),
-\qquad w_{\text{std}}(c) = \begin{cases} 0.5 & \text{standard} \\ 1 & \text{runbook or incident} \end{cases}
+\text{score}(c) = \frac{1}{k + 1 + \text{rank}_{\text{BM25}}(c)} + \frac{1}{k + 1 + \text{rank}_{\text{dense}}(c)}
 ```
 
-```python
-for weight, ranking in ((s["bm25_weight"], bm25_ranking(query, depth)), (1.0, embedding_ranking(query, depth))):
-    for rank, i in enumerate(ranking):
-        fused[i] = fused.get(i, 0.0) + weight / (s["rrf_k"] + rank)
+Search returns 4 passages, one per document: the best 3 from the operator's documents and the best standard in
+fourth place, each with its document ID, title, section and source. The order does not depend on how many results
+are asked for, so the first 4 of a longer list are what the agent sees. The `kind` argument limits it to runbooks,
+incidents or standards; with `kind="standard"` all four are standards. Rescoring the standards as well gave the same dev results
+and took 6.8 s per search instead of 1.5 s on a laptop CPU. Both models run with ONNX Runtime, and passage embeddings are cached in `artifacts/pulsenet/`.
+
+## Test
+
+```bash
+uv run python 03_knowledge/fetch_standards.py              # all, or name some: ... fetch_standards.py IETF-RFC-7454
+uv run python 03_knowledge/eval_retrieval.py --split dev
+uv run python 03_knowledge/eval_retrieval.py --split test
 ```
 
-The runbooks are general procedures that cite the practice behind them (ITU-T G.8032 ring protection, the ASHRAE
-inlet range, NIST SP 800-61 containment, OWASP LLM01). An "In PulseNet" block at the end of each one maps the steps to
-the tools.
+A query is what an operator has gathered on a generated case before searching: its alarms, the change log of the last
+2 hours (with the harmless changes), the path from the first alarmed device to the internet gateway, and the last 15
+log lines. Relevant documents are those tagged with the case's true fault type. The default method was chosen on dev
+(seeds 0–199); test (seeds 3000–3299) was run once. Results are in [8. Evaluation](../08_evaluation/#retrieval).

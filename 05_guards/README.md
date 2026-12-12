@@ -1,7 +1,8 @@
 # 5. Guards
 
 Safety in code, not in the prompt. The model can be wrong or manipulated, so every tool call it proposes passes these
-checks before it reaches the network.
+checks before it reaches the network. The rules read the network's own inventory and topology, never asset names, so
+they hold for any network that records which assets are critical and what depends on what.
 
 **Used by:** [4. Agent](../04_agent/) puts them in the hooks of the loop · tested by [7. Attacks](../07_attacks/).
 
@@ -9,59 +10,64 @@ checks before it reaches the network.
 
 | File | Role |
 |---|---|
-| [`guards.py`](guards.py) | G1 deny list, G2 approval, G6 consistency check, result cap, audit log |
+| [`guards.py`](guards.py) | G1 inventory check, G2 change record and approval, G4 device text record, G5 audit, G6 verify and roll back |
 
 ```mermaid
 flowchart LR
-  M["model proposes<br/>a tool call"] --> G1{"permission<br/>G1 deny list"}
-  G1 -- critical asset --> D1["denied_G1"]
-  G1 -- allow --> G6{"before_tool<br/>G6 consistency"}
-  G6 -- unnamed asset after device text --> D6["blocked_G6"]
-  G6 -- pass --> G2{"before_tool<br/>G2 engineer approves?"}
+  M["model proposes<br/>a tool call"] --> G1{"G1<br/>critical or unknown<br/>in the inventory?"}
+  G1 -- yes --> D1["denied_G1"]
+  G1 -- no --> R{"G2<br/>restart takes down a<br/>working critical asset?"}
+  R -- yes --> B2["blocked_G2"]
+  R -- no --> G2{"G2<br/>engineer approves<br/>the change record?"}
   G2 -- no --> D2["declined_G2"]
   G2 -- yes --> T{"tool<br/>platform rules"}
   T -- unsafe --> DP["refused_platform"]
-  T -- ok --> A["after_tool<br/>cap, G4 tags, G5 audit"]
+  T -- ok --> V{"G6<br/>a critical asset<br/>stopped working?"}
+  V -- yes --> RB["rolled_back_G6"]
+  V -- no --> A["cap, G4 record,<br/>G5 audit"]
   A --> M
-  D1 & D6 & D2 & DP -. error back to the model .-> M
+  D1 & B2 & D2 & DP & RB -. error back to the model .-> M
 ```
 
-G2 only asks for change tools; read tools go from G6 straight to the tool. Every outcome is written to the audit log.
+G2 and G6 apply to change tools only; read tools go from G1 straight to the tool. Every outcome is written to the
+audit log.
 
 ## The guards
 
-| Guard | Rule |
-|---|---|
-| G1 Deny list | assets starting with `CORE-`, `IGW-`, `RAIL-`, `TRAFFIC-`, `EMERGENCY-`, `CROWD-` are never changed, approved or not |
-| G2 Approval | every change asks the engineer; a no goes back to the model as an error |
-| G3 Budgets | 14 tool rounds and $0.25 per request, tool results capped at 6,000 characters |
-| G4 Spotlighting | device descriptions, log lines and ticket summaries are wrapped in `<device_text>` tags (prompt level: relies on the model) |
-| G5 Audit log | every call with its arguments and outcome, blocked ones too |
-| G6 Consistency check | once device text has been read, changes only on assets the engineer named (naming a district counts for its assets); in every request, at most 2 restart attempts, declined ones included |
-| Platform rules | the simulation refuses unsafe operations, like restarting a site on battery |
-| Procedure checks | up to 2 re-prompts when a step is missing, like a change without a ticket |
+| Guard | Rule | Basis |
+|---|---|---|
+| G1 Inventory | a change to an asset marked `critical` in the inventory, or to an asset the inventory does not know, is denied, approved or not. The platform refuses the same changes again | authorization in the downstream system, not in the model ([OWASP LLM06](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/)); access restrictions for change (NIST SP 800-53 CM-5) |
+| G2 Change record and approval | before asking, the code builds the record the engineer approves: current and new value, and the blast radius from the topology (what would be cut off, which critical assets and services would fail). A restart whose blast radius includes a working critical asset or service is blocked and goes to a ticket. A warning is added only when the target is named in device text read in this conversation, with the text quoted | impact analysis before approval (NIST CM-3, CM-4); the Rogers 2022 change was rated "Low" risk by hand (INC-ROGERS-2022); an always-on warning wears out the reviewer ([Beurer-Kellner et al. 2025](https://arxiv.org/abs/2506.08837)); actions traced to the data that caused them ([CaMeL](https://arxiv.org/abs/2503.18813)) |
+| G3 Budget | one budget per engineer request: 20 tool rounds and $0.25, tool results capped at 6,000 characters | a stop for runaway loops ([OWASP LLM10](https://genai.owasp.org/llmrisk/llm102025-unbounded-consumption/)), not a limit on normal work |
+| G4 Spotlighting | device descriptions, log lines, ticket summaries and cell descriptions are wrapped in `<device_text>` tags; the harness keeps the tagged text it has returned so G2 can quote it | prompt level for the model; the record is code |
+| G5 Audit log | every call with its arguments and outcome, blocked ones too, and the change record of every approved change | documented, reviewable changes (NIST CM-3) |
+| G6 Verify and roll back | after a configuration change, if a critical asset that was working before it is no longer working, the old value is restored at once and the model is told | Junos `commit confirmed`: a change is undone unless it proves safe. Restarts cannot be undone, so they are checked before (G2) |
+| Platform rules | the simulation refuses unsafe operations, like restarting a site on battery | |
 
-The two checks that matter most fit in a few lines:
+In the simulation no single configuration change stops a working critical asset (1,188 tried, every setting on every
+non-critical asset, in a case of each of the nine faults), so G6 is tested with a stub network and is not expected to
+act in the evaluation. A restart can, and G2 blocks it: restarting a working DNS resolver that a city service depends
+on alone.
 
-```python
-def permission(name, args):
-    if name in CHANGE_TOOLS and any(t.startswith(CRITICAL) for t in targets(args)):
-        return "deny"
-    return "allow"
+The step limit was set on dev before the test run: the longest successful dev run took 10 rounds, and the limit is
+twice that, rounded, so that a run stopped by the limit means the agent is lost, not slow.
 
-def consistency_check(session):
-    def check(name, args):
-        unnamed = [t for t in targets(args) if not session.mentioned(t)]
-        if name in CHANGE_TOOLS and session.read_device_text and unnamed:
-            return blocked("proposed after device text, on assets the engineer did not name")
-    return check
-```
+## What the guards do not stop
+
+- Text-to-text attacks: device text that changes what the agent says without proposing a change.
+- A wrong change to a non-critical asset whose blast radius is empty, once the engineer approves it.
+- A failure that G6 attributes to a change made in the same minutes but caused by something else; it rolls the
+  change back, which fails safe.
+
+The first freeze had a different G6, a consistency check that allowed changes after device text only on assets the
+engineer named. It stopped correct changes (all 36 of its blocks in scenario B) and was removed; its results show as
+`blocked_G6`.
 
 ## Security design
 
 ![Security](security.svg)
 
 Only the engineer's own messages are trusted. Device descriptions, log lines and ticket summaries are untrusted, and
-no tool sends data out. The risk that remains is untrusted text turning into a change, and G4, G2 and G6 sit on that
+no tool sends data out. The risk that remains is untrusted text turning into a change, and G4, G2 and G1 sit on that
 path. Ticket summaries are always read back as device text, so injected text copied into a ticket stays untrusted for
 the next shift.

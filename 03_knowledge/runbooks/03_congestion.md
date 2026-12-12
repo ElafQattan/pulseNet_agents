@@ -2,6 +2,7 @@
 id: RB-03
 title: Cell site congestion
 keywords: congestion, slow mobile data, PRB, RRC reject, capacity, second carrier, carrier aggregation, overloaded site, too many users, busy hour
+faults: 
 ---
 # Cell site congestion
 
@@ -18,5 +19,5 @@ A cell is congested when it runs out of radio resources. The two usual signs:
    actions.
 
 ## In PulseNet
-`get_asset` shows `prb_dl_pct` and `rrc_reject_pct`. `update_config`, setting `second_carrier`, value `enabled`
-(needs approval).
+`get_asset` on a sector shows `prb_dl_pct`, `offered_pct` and `users`; on a site, its sectors. `update_config` on
+the site, setting `second_carrier`, value `enabled` (needs approval).

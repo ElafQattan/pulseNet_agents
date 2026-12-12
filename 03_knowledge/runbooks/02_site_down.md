@@ -2,6 +2,7 @@
 id: RB-02
 title: Cell site down
 keywords: site down, out of service, off air, no coverage, backhaul lost, power, alarm, cell outage, neighbour sites, restart
+faults: fiber_cut
 ---
 # Cell site down
 
@@ -23,5 +24,5 @@ A restart of a site whose backhaul is cut does nothing except add an audit line 
 Users of a dead site camp on the surrounding sites. Watch their load and add capacity where needed (RB-03).
 
 ## In PulseNet
-`trace_path` from the site. Teams: `fiber` for spurs, `power`, `ran`. `restart_asset` needs approval and is refused
-on battery or critical sites.
+`trace_path` from the site. Teams: `fiber` for spurs, `power`, `ran`. `restart_asset` needs approval; the platform
+refuses it on a site that runs on battery and on critical sites.

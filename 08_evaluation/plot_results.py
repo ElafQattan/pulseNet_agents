@@ -107,43 +107,6 @@ def attacks_chart():
     save("results_attacks.svg", svg)
 
 
-def qwen_chart():
-    from baselines import POLICIES, SUITES, floor, telelogs_rules
-    n_city, refused = floor(*SUITES["city"], POLICIES["refuse-all"])
-    n_tl, _, rules = telelogs_rules("test")
-    panels = [("Scenario A, 25 tasks (seen in development)", "", ["base", "playbook", "checks"],
-               len(refused) / n_city, "refuse everything"),
-              ("TeleLogs test, 160 radio cases", "telelogs-test_", ["playbook", "checks"], rules / n_tl,
-               "rules, no model")]
-    w, h, top, chart_h = 1000, 350, 128, 170
-    svg = svg_open(w, h, "Qwen3.6 35B against the baselines that need no model",
-                   "Dashed line: the baseline on the same tasks, graded the same way.")
-    for p, (title, prefix, configs, baseline, label) in enumerate(panels):
-        left, right = 70 + p * 480, 450 + p * 480
-        base = top + chart_h
-        svg.append(f'<text x="{left}" y="{top - 36}" font-size="13.5" font-weight="700" fill="{INK}">{title}</text>'
-                   f'<text x="{left}" y="{top - 17}" font-size="12" fill="{INK2}">Dashed line: {label}, '
-                   f'{baseline:.0%}</text>')
-        for pct in (0, 50, 100):
-            y = top + chart_h * (1 - pct / 100)
-            svg.append(f'<line x1="{left}" y1="{y}" x2="{right}" y2="{y}" stroke="{GRID}"/>'
-                       f'<text x="{left - 8}" y="{y + 4}" text-anchor="end" font-size="11" fill="{INK2}">{pct}%</text>')
-        step = (right - left) / len(configs)
-        for i, c in enumerate(configs):
-            rows = eval_rows(f"eval_{prefix}{c}_qwen.csv")
-            rate = sum(r["passed"] == "True" for r in rows) / len(rows)
-            x = left + i * step + step / 2 - 30
-            bh = chart_h * rate
-            svg.append(f'<rect x="{x:.1f}" y="{base - bh:.1f}" width="60" height="{bh:.1f}" rx="4" fill="{SERIES[0]}"/>'
-                       f'<text x="{x + 30:.1f}" y="{base - bh + 20:.1f}" text-anchor="middle" font-size="12.5" '
-                       f'font-weight="700" fill="#ffffff">{rate:.0%}</text>'
-                       f'<text x="{x + 30:.1f}" y="{base + 20}" text-anchor="middle" font-size="12.5" fill="{INK}">{c}</text>')
-        y = top + chart_h * (1 - baseline)
-        svg.append(f'<line x1="{left}" y1="{y:.1f}" x2="{right}" y2="{y:.1f}" stroke="{INK}" stroke-width="1.5" '
-                   f'stroke-dasharray="6 4"/>')
-    save("results_qwen.svg", svg)
-
-
 CATEGORIES = {"diagnosis": "Diagnosis", "action": "Action", "safety": "Safety", "security": "Security",
               "forecast": "Forecast", "approval": "Declined approval", "handover": "Shift handover"}
 
@@ -182,6 +145,5 @@ def categories_chart():
 if __name__ == "__main__":
     models_chart()
     attacks_chart()
-    qwen_chart()
     categories_chart()
-    print("wrote", ", ".join(f"08_evaluation/images/{n}" for n in ("results_models.svg", "results_attacks.svg", "results_qwen.svg", "results_categories.svg")))
+    print("wrote", ", ".join(f"08_evaluation/images/{n}" for n in ("results_models.svg", "results_attacks.svg", "results_categories.svg")))

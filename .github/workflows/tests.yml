@@ -18,6 +18,4 @@ jobs:
       - run: uv run python 01_network/prepare_data.py
       - run: uv run python 03_knowledge/fetch_standards.py
         continue-on-error: true
-      - run: uv run 08_evaluation/prepare_telelogs.py
-        continue-on-error: true
       - run: uv run pytest -q -rs tests

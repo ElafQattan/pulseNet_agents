@@ -2,6 +2,7 @@
 id: RB-04
 title: Cell site on battery after a power cut
 keywords: power cut, mains lost, battery, backup power, generator, energy saving, minutes left, utility outage, power saving, discharge
+faults: mains_power_loss
 ---
 # Cell site on battery after a power cut
 
@@ -18,5 +19,6 @@ depends on the traffic, so the remaining time shrinks faster at busy hours.
    take the last minutes of charge.
 
 ## In PulseNet
-`get_asset`: `battery_pct`, `battery_minutes_left`, `battery_minutes_left_with_energy_saving`. Below 120 minutes:
-`update_config`, setting `energy_saving`, value `enabled` (needs approval). Ticket team `power`.
+`get_asset` on the site: `power`, `battery_pct`, `battery_minutes_left`; `forecast` gives when it empties. Below 120
+minutes: `update_config`, setting `energy_saving`, value `enabled` (needs approval); the result gives the new minutes
+left. Ticket team `power`.

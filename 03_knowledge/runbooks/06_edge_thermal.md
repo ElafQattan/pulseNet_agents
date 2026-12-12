@@ -2,6 +2,7 @@
 id: RB-06
 title: Edge data center overheating
 keywords: data center, temperature, overheating, cooling failure, CRAC, inlet temperature, thermal, migrate workloads, servers, ASHRAE
+faults: cooling_failure
 ---
 # Edge data center overheating
 

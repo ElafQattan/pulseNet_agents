@@ -11,7 +11,6 @@ The agent itself: a model in a tool-calling loop, with the prompt, the tools, th
 |---|---|
 | [`agentkit.py`](agentkit.py) | the course agent kit: the tool-calling loop with its hooks, tool schemas, the MCP client, the model call with a cost ledger |
 | [`AGENTS.md`](AGENTS.md) | the prompt: role, network map, closed-loop method, answer shape, priority order, rules |
-| [`PLAYBOOK.md`](PLAYBOOK.md) | fault-to-action procedures, written from the dev runs only |
 | [`agent.py`](agent.py) | the harness: puts prompt, tools, guards, budgets and memory together; terminal `ask` and `chat` |
 | [`chat_models.py`](chat_models.py) | the models the chat offers (`haiku`, `glm`, `nano`, `qwen`, `free`) and their settings |
 
@@ -20,12 +19,12 @@ The agent itself: a model in a tool-calling loop, with the prompt, the tools, th
 ## How it works
 
 1. The engineer asks in plain words.
-2. The model reads the network and the knowledge with tools, one round at a time (at most 14 rounds and $0.25).
+2. The model reads the network and the knowledge with tools, one round at a time, within one budget of rounds and $0.25 per request.
 3. Every tool call passes the guards first; a change waits for the engineer's approval.
 4. The agent verifies the result and answers in a fixed shape:
 
 ```text
-**Root cause** · **Evidence** · **Impact** · **Fix** · **Approval needed**
+**Root cause** · **Evidence** · **Impact** · **Fix** (what you changed) · **Still open**
 ```
 
 Several problems at once are ordered: services down or about to go down first, then lost protection and peak
@@ -52,7 +51,7 @@ sequenceDiagram
     A->>N: impact_of(SITE-URAID-02)
     N-->>A: no dependent assets
     A->>G: update_config(second_carrier = enabled)
-    Note over G: G1 restricted asset? G6 named by the engineer?
+    Note over G: G1 critical in the inventory? G2 change record
     G->>E: Approve this change?
     E-->>G: Approve
     G->>N: update_config, recorded in the audit log

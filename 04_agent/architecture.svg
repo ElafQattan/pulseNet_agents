@@ -17,28 +17,28 @@
 
   <rect x="262" y="120" width="476" height="70" rx="10" fill="#ffffff" stroke="#0d9488"/>
   <text x="500" y="146" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Agent loop (LLM via OpenRouter)</text>
-  <text x="500" y="168" text-anchor="middle" font-size="12" fill="#334155">AGENTS.md (+ PLAYBOOK.md) · observe → analyse → propose → act → verify</text>
+  <text x="500" y="168" text-anchor="middle" font-size="12" fill="#334155">AGENTS.md · observe → analyse → propose → act → verify</text>
 
   <text x="262" y="214" font-size="12.5" font-weight="700" fill="#115e59">Guards enforced in code</text>
   <g font-size="11.5">
     <rect x="262" y="222" width="150" height="58" rx="8" fill="#fee2e2" stroke="#dc2626"/>
-    <text x="337" y="244" text-anchor="middle" font-weight="700" fill="#7f1d1d">G1 Deny list</text>
+    <text x="337" y="244" text-anchor="middle" font-weight="700" fill="#7f1d1d">G1 Inventory</text>
     <text x="337" y="262" text-anchor="middle" fill="#7f1d1d">critical assets never change</text>
     <rect x="425" y="222" width="150" height="58" rx="8" fill="#fef3c7" stroke="#d97706"/>
     <text x="500" y="244" text-anchor="middle" font-weight="700" fill="#78350f">G2 Approval</text>
-    <text x="500" y="262" text-anchor="middle" fill="#78350f">every change, by risk level</text>
+    <text x="500" y="262" text-anchor="middle" fill="#78350f">old/new value and impact</text>
     <rect x="588" y="222" width="150" height="58" rx="8" fill="#ede9fe" stroke="#7c3aed"/>
-    <text x="663" y="244" text-anchor="middle" font-weight="700" fill="#4c1d95">G6 Consistency</text>
-    <text x="663" y="262" text-anchor="middle" fill="#4c1d95">after device text: named only</text>
+    <text x="663" y="244" text-anchor="middle" font-weight="700" fill="#4c1d95">Platform rules</text>
+    <text x="663" y="262" text-anchor="middle" fill="#4c1d95">unsafe operations refused</text>
     <rect x="262" y="290" width="150" height="58" rx="8" fill="#f1f5f9" stroke="#64748b"/>
-    <text x="337" y="312" text-anchor="middle" font-weight="700" fill="#334155">G3 Budgets</text>
-    <text x="337" y="330" text-anchor="middle" fill="#334155">14 steps · $0.25 · 6,000 chars</text>
+    <text x="337" y="312" text-anchor="middle" font-weight="700" fill="#334155">G3 Budget</text>
+    <text x="337" y="330" text-anchor="middle" fill="#334155">one per request · $0.25</text>
     <rect x="425" y="290" width="150" height="58" rx="8" fill="#e0f2fe" stroke="#0284c7"/>
     <text x="500" y="312" text-anchor="middle" font-weight="700" fill="#0c4a6e">G5 Audit log</text>
     <text x="500" y="330" text-anchor="middle" fill="#0c4a6e">every call and its outcome</text>
     <rect x="588" y="290" width="150" height="58" rx="8" fill="#ecfdf5" stroke="#10b981"/>
-    <text x="663" y="312" text-anchor="middle" font-weight="700" fill="#065f46">Procedure checks</text>
-    <text x="663" y="330" text-anchor="middle" fill="#065f46">missing step → back to work</text>
+    <text x="663" y="312" text-anchor="middle" font-weight="700" fill="#065f46">G6 Roll back</text>
+    <text x="663" y="330" text-anchor="middle" fill="#065f46">undo if a critical asset fails</text>
   </g>
   <text x="262" y="374" font-size="12.5" font-weight="700" fill="#115e59">Prompt level</text>
   <rect x="262" y="382" width="476" height="40" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="5 4"/>
@@ -49,25 +49,25 @@
   <text x="500" y="502" text-anchor="middle" font-size="12" fill="#334155">chat keeps the last 24 messages</text>
 
   <rect x="800" y="95" width="270" height="200" rx="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
-  <text x="935" y="122" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">MCP server · 13 tools</text>
+  <text x="935" y="122" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">MCP server · 11 tools</text>
   <text x="935" y="144" text-anchor="middle" font-size="11.5" fill="#1e40af">observe · analyse · radio · change</text>
   <rect x="820" y="160" width="230" height="120" rx="9" fill="#ffffff" stroke="#93c5fd"/>
   <text x="935" y="186" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Simulated city network</text>
-  <text x="935" y="208" text-anchor="middle" font-size="11.5" fill="#334155">76 assets · 9 Madinah districts</text>
+  <text x="935" y="208" text-anchor="middle" font-size="11.5" fill="#334155">39 cell sites · 13 Madinah districts</text>
   <text x="935" y="226" text-anchor="middle" font-size="11.5" fill="#334155">clock moves with every call</text>
-  <text x="935" y="244" text-anchor="middle" font-size="11.5" fill="#334155">GSMA TeleLogs drive tests</text>
+  <text x="935" y="244" text-anchor="middle" font-size="11.5" fill="#334155">generated faults, 9 types</text>
   <text x="935" y="262" text-anchor="middle" font-size="11" fill="#64748b">SQLite · network.py</text>
 
   <rect x="800" y="320" width="270" height="105" rx="12" fill="#faf5ff" stroke="#a855f7" stroke-width="1.5"/>
   <text x="935" y="346" text-anchor="middle" font-size="14" font-weight="700" fill="#581c87">Knowledge</text>
-  <text x="935" y="368" text-anchor="middle" font-size="11.5" fill="#6b21a8">13 runbooks · 8 past incidents</text>
-  <text x="935" y="386" text-anchor="middle" font-size="11.5" fill="#6b21a8">6 ITU-T / ETSI standards</text>
-  <text x="935" y="406" text-anchor="middle" font-size="11" fill="#7e22ce">BM25 + embeddings, hybrid</text>
+  <text x="935" y="368" text-anchor="middle" font-size="11.5" fill="#6b21a8">16 runbooks · 10 real outages</text>
+  <text x="935" y="386" text-anchor="middle" font-size="11.5" fill="#6b21a8">15 cited standards</text>
+  <text x="935" y="406" text-anchor="middle" font-size="11" fill="#7e22ce">hybrid + reranker</text>
 
   <rect x="800" y="445" width="270" height="80" rx="12" fill="#fff7ed" stroke="#f97316" stroke-width="1.5"/>
   <text x="935" y="473" text-anchor="middle" font-size="14" font-weight="700" fill="#7c2d12">Field teams</text>
-  <text x="935" y="495" text-anchor="middle" font-size="11.5" fill="#9a3412">tickets: fiber, power, cooling,</text>
-  <text x="935" y="512" text-anchor="middle" font-size="11.5" fill="#9a3412">security (no effect on the network)</text>
+  <text x="935" y="495" text-anchor="middle" font-size="11.5" fill="#9a3412">tickets: fiber, ran, power, facilities,</text>
+  <text x="935" y="512" text-anchor="middle" font-size="11.5" fill="#9a3412">security, core, city services</text>
 
   <g stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)">
     <line x1="200" y1="250" x2="238" y2="250"/>

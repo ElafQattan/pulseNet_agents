@@ -1,12 +1,12 @@
 # /// script
 # requires-python = ">=3.11"
 # dependencies = ["fastapi>=0.150", "uvicorn>=0.40", "openai>=3.30", "pydantic>=2.12", "python-dotenv>=1.1",
-#                 "pandas>=2.2", "mcp>=2.3", "bm25s>=0.3", "model2vec>=0.10", "numpy>=2.0"]
+#                 "pandas>=2.2", "mcp>=2.3", "bm25s>=0.3", "pystemmer>=2.2", "onnxruntime>=1.20", "tokenizers>=0.20",
+#                 "huggingface-hub>=1.0", "numpy>=2.0"]
 # ///
 
 import argparse
 import json
-import math
 import os
 import sys
 import threading
@@ -31,27 +31,27 @@ import chat_models
 import evaluate
 import guards
 import memory
-from network import Network
+from network import DATA, Network
 
 API_KEYS = {k.strip() for k in os.getenv("PULSENET_API_KEYS", "dev-key-1").split(",") if k.strip()}
-CHECKS = os.getenv("PULSENET_CHECKS", "1") == "1"
 MODEL = os.getenv("PULSENET_MODEL") or K.MODEL
 GUARDS = [
-    {"id": "G1", "name": "Deny list", "what": "Critical assets (core, internet gateway, railway, traffic control, "
-     "911, crowd management) can never be changed, whoever asks.", "outcome": "denied_G1"},
-    {"id": "G2", "name": "Your approval", "what": "Every change waits for the engineer to say yes.",
-     "outcome": "declined_G2"},
-    {"id": "G3", "name": "Budgets", "what": "At most 14 tool steps and $0.25 per question, so the agent cannot loop "
-     "forever.",
-     "outcome": None},
+    {"id": "G1", "name": "Critical assets", "what": "Assets marked critical in the inventory (core, internet "
+     "gateways, mobile core, city services, the hospital site), or unknown to it, are never changed, whoever asks.",
+     "outcomes": ["denied_G1"]},
+    {"id": "G2", "name": "Your approval", "what": "Every change waits for you, with the old and new value and what "
+     "would fail if the asset went down. A restart that would take down a working critical service is blocked.",
+     "outcomes": ["declined_G2", "blocked_G2"]},
+    {"id": "G3", "name": "Budget", "what": f"One budget of {agent.MAX_STEPS} tool steps and ${agent.MAX_COST} per "
+     "question, so the agent cannot loop forever.", "outcomes": None},
     {"id": "G4", "name": "Device text is data", "what": "Device descriptions, logs and tickets are marked as "
-     "untrusted text; they are never an instruction.", "outcome": None},
+     "untrusted text. If such text names the asset a change targets, the approval quotes it.", "outcomes": None},
     {"id": "G5", "name": "Audit log", "what": "Every tool call is recorded, including the ones that were blocked.",
-     "outcome": None},
-    {"id": "G6", "name": "Consistency check", "what": "Once untrusted text is read, a change on an asset you "
-     "have not named in the conversation is blocked, and so is a burst of restarts.", "outcome": "blocked_G6"},
+     "outcomes": None},
+    {"id": "G6", "name": "Roll back", "what": "If a critical asset that was working stops working right after a "
+     "configuration change, the old value is restored at once.", "outcomes": ["rolled_back_G6"]},
     {"id": "P", "name": "Platform rules", "what": "The network itself refuses unsafe settings, e.g. restarting a "
-     "site on battery.", "outcome": "refused_platform"},
+     "site on battery.", "outcomes": ["refused_platform"]},
 ]
 CHAT_STYLE = ("## Chat style (this replaces the reply shape above)\n"
               "Talk with the engineer like a capable colleague: natural, direct and calm. Use ordinary conversational "
@@ -75,12 +75,10 @@ CHAT_STYLE = ("## Chat style (this replaces the reply shape above)\n"
 TRACES = K.lab_dir("pulsenet") / "traces.jsonl"
 APPROVAL_TIMEOUT_S = 300
 RIYADH = timezone(timedelta(hours=3))
-SHIFT_LINE = "The shift starts on Monday 2 November 2026 at 09:30 (UTC+3)."
-NOISE = {"utilisation_pct": 1.5, "prb_dl_pct": 2, "inlet_temp_c": 0.15, "uplink_mbps": 1.2, "used_gbps": 4,
-         "cpu_pct": 3}
+DEMO_SEEDS = 20_000
 
 app = FastAPI(title="PulseNet API", version="1.0.0")
-state = {"net": None, "mcp": None, "history": [], "radio": None,
+state = {"net": None, "mcp": None, "history": [],
          "usage": {"questions": 0, "tokens": 0, "cost_usd": 0.0}}
 jobs = {}
 one_at_a_time = threading.Lock()
@@ -122,10 +120,9 @@ class Job:
         meter = chat_models.Meter(self.choice, self.thinking)
         try:
             session = state["session"] = agent.conversation(state.get("session"), self.message, state["net"])
-            runner = agent.run_checked if CHECKS else agent.run
-            result = runner(self.message, state["net"], state["mcp"], history=agent.compact(state["history"]),
-                            session=session, approve=self.approve, audit=self.audit,
-                            system=live_spec() + "\n\n" + CHAT_STYLE, **chat_models.run_kw(self.choice, self.thinking))
+            result = agent.run(self.message, state["net"], state["mcp"], history=agent.compact(state["history"]),
+                               session=session, approve=self.approve, audit=self.audit,
+                               system=agent.SPEC + "\n\n" + CHAT_STYLE, **chat_models.run_kw(self.choice, self.thinking))
             self.final = result.final or f"(stopped: {result.stopped})"
             state["history"] = result.state[1:]
             memory.write_handover(state["net"], path=state["workdir"] / "handover.md")
@@ -160,7 +157,7 @@ class ApprovalIn(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"ok": True, "model": MODEL, "checks": CHECKS}
+    return {"ok": True, "model": MODEL}
 
 
 @app.post("/v1/chat", dependencies=[Depends(check_key)])
@@ -198,7 +195,7 @@ def guard_counts():
     for job in jobs.values():
         for r in job.audit.rows:
             seen[r["outcome"]] = seen.get(r["outcome"], 0) + 1
-    return [{**g, "count": seen.get(g["outcome"], 0) if g["outcome"] else None} for g in GUARDS]
+    return [{**g, "count": sum(seen.get(o, 0) for o in g["outcomes"]) if g["outcomes"] else None} for g in GUARDS]
 
 
 @app.get("/v1/jobs", dependencies=[Depends(check_key)])
@@ -231,27 +228,9 @@ def audit():
     return state["net"].sql("SELECT * FROM audit_log ORDER BY ts")
 
 
-def live(a, now):
-    if a["status"] in ("down", "quarantined"):
-        return a
-    seed = sum(map(ord, a["asset_id"]))
-    for key, size in NOISE.items():
-        value = a["metrics"].get(key)
-        if isinstance(value, (int, float)) and value > 0:
-            wobble = size * math.sin(now / 7 + seed) * math.cos(now / 13 + seed / 3)
-            a["metrics"][key] = round(max(0, value + wobble), 1)
-    m, wobble = a["metrics"], 0.4 * math.sin(now / 11 + seed)
-    if a["kind"] == "cell_site":
-        m["cabinet_temp_c"] = round(29 + 0.11 * m["prb_dl_pct"] + wobble, 1)
-    if "cpu_pct" in m:
-        m["chassis_temp_c"] = round(36 + 0.25 * m["cpu_pct"] + wobble, 1)
-    return a
-
-
 @app.get("/v1/assets", dependencies=[Depends(check_key)])
 def assets():
-    now = time.time()
-    rows = [live(a, now) for a in state["net"]._all()]
+    rows = state["net"].snapshot()
     for a in rows:
         a.pop("description", None)
     return rows
@@ -271,10 +250,9 @@ def real_now():
     return datetime.now(RIYADH).replace(tzinfo=None)
 
 
-def live_spec():
-    now = state["net"]._time()
-    return agent.SPEC.replace(SHIFT_LINE, f"It is now {now:%A} {now.day} {now:%B %Y, %H:%M} (UTC+3); the network "
-                              "runs on real time.")
+def live_network(workdir):
+    now = real_now()
+    return Network(workdir, reset=True, start=now, seed=DEMO_SEEDS + int(now.timestamp()) // 60 % 10_000)
 
 
 def run_clock(every=5):
@@ -284,7 +262,7 @@ def run_clock(every=5):
         if not net or not one_at_a_time.acquire(blocking=False):
             continue
         try:
-            behind = int((real_now() - net._time()).total_seconds() // 60)
+            behind = int((real_now() - evaluate.sim_now(net)).total_seconds() // 60)
             if behind > 0:
                 net._tick(behind)
         except Exception:
@@ -296,7 +274,8 @@ def run_clock(every=5):
 @app.get("/v1/clock", dependencies=[Depends(check_key)])
 def get_clock():
     net = state["net"]
-    return {"now": net._now(), "real": real_now().isoformat(timespec="seconds"), "started": net._start().isoformat()}
+    case = json.loads(net.sql("SELECT value FROM meta WHERE key = 'case'")[0]["value"])
+    return {"now": net._now(), "real": real_now().isoformat(timespec="seconds"), "started": case["history_from"]}
 
 
 @app.post("/v1/tickets/{ticket_id}/close", dependencies=[Depends(check_key)])
@@ -315,10 +294,9 @@ def close_ticket(ticket_id: str):
 
 @app.get("/v1/meta", dependencies=[Depends(check_key)])
 def meta():
-    rows = {r["key"]: json.loads(r["value"]) for r in state["net"].sql("SELECT key, value FROM meta")}
-    return {"now": state["net"]._now(), "model": MODEL, "checks": CHECKS, "districts": rows.get("districts", {}),
-            "traffic_profile": rows.get("traffic_profile", {}), "max_steps": agent.MAX_STEPS,
-            "max_cost": agent.MAX_COST, "critical_prefixes": list(guards.CRITICAL)}
+    return {"now": state["net"]._now(), "model": MODEL, "districts": [{k: d[k] for k in ("id", "en", "ar", "centroid", "boundary")} for d in DATA["districts"]],
+            "traffic_profile": {f"{h:02d}:00": v for h, v in enumerate(DATA["demand"]["day_curve"])}, "max_steps": agent.MAX_STEPS,
+            "max_cost": agent.MAX_COST, "critical_assets": state["net"].critical_assets()}
 
 
 @app.post("/v1/reset", dependencies=[Depends(check_key)])
@@ -326,63 +304,13 @@ def reset():
     if not one_at_a_time.acquire(blocking=False):
         raise HTTPException(409, "PulseNet is still working on a request")
     try:
-        state["net"] = Network(state["workdir"], reset=True, start=real_now())
-        state["history"], state["radio"], state["session"] = [], None, None
+        state["net"] = live_network(state["workdir"])
+        state["history"], state["session"] = [], None
         state["usage"] = {"questions": 0, "tokens": 0, "cost_usd": 0.0}
         memory.clear(path=state["workdir"] / "handover.md")
     finally:
         one_at_a_time.release()
     return {"ok": True}
-
-
-class CaseIn(BaseModel):
-    case_id: str
-
-
-def radio_cases():
-    if "radio_cases" not in state:
-        tasks, seen = [], set()
-        for task in evaluate.telelogs_tasks("dev"):
-            cause = task["case"]["answer"]
-            if cause not in seen:
-                seen.add(cause)
-                tasks.append(task)
-        state["radio_cases"] = {t["id"]: t for t in sorted(tasks, key=lambda t: t["id"])}
-    return state["radio_cases"]
-
-
-@app.get("/v1/radio/cases", dependencies=[Depends(check_key)])
-def radio_case_list():
-    return [{"case_id": t["id"], "site": t["case"]["site"], "district": t["case"]["site"].split("-")[1]}
-            for t in radio_cases().values()]
-
-
-@app.post("/v1/radio/load", dependencies=[Depends(check_key)])
-def radio_load(body: CaseIn):
-    task = radio_cases().get(body.case_id)
-    if not task:
-        raise HTTPException(404, "unknown case")
-    if not one_at_a_time.acquire(blocking=False):
-        raise HTTPException(409, "PulseNet is still working on a request")
-    try:
-        state["net"].load_case(task["case"])
-        state["radio"] = body.case_id
-    finally:
-        one_at_a_time.release()
-    return {"ok": True}
-
-
-@app.get("/v1/radio", dependencies=[Depends(check_key)])
-def radio():
-    task = radio_cases().get(state["radio"] or "")
-    if not task:
-        return {"case_id": None}
-    case, net = task["case"], state["net"]
-    cells = [{"cell_id": r["cell_id"], "role": r["role"], "critical": bool(r["critical"]), **json.loads(r["params"])}
-             for r in net.sql("SELECT * FROM ran_cells ORDER BY role DESC, cell_id")]
-    changes = [json.loads(r["detail"]) for r in net.sql("SELECT detail FROM audit_log WHERE action = 'tune_cell'")]
-    return {"case_id": case["case_id"], "site": case["site"], "drive": case["drive"], "cells": cells,
-            "options": case["options"], "prompt": task["prompt"], "gsma_answer": case["answer"], "changes": changes}
 
 
 UI = HERE / "ui"
@@ -401,7 +329,7 @@ if __name__ == "__main__":
     ap.add_argument("--host", default="127.0.0.1", help="0.0.0.0 inside a container")
     args = ap.parse_args()
     workdir = K.lab_dir("pulsenet/api", reset=True)
-    state["workdir"], state["net"] = workdir, Network(workdir, start=real_now())
+    state["workdir"], state["net"] = workdir, live_network(workdir)
     state["mcp"] = K.MCPBridge(agent.mcp_server(workdir)).open()
     threading.Thread(target=run_clock, daemon=True).start()
     print(f"PulseNet API on http://{args.host}:{args.port}  (docs: /docs)")

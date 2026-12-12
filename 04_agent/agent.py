@@ -1,13 +1,15 @@
 # /// script
 # requires-python = ">=3.11"
 # dependencies = ["openai>=3.30", "pydantic>=2.12", "python-dotenv>=1.1", "pandas>=2.2", "mcp>=2.3",
-#                 "bm25s>=0.3", "model2vec>=0.10", "numpy>=2.0"]
+#                 "bm25s>=0.3", "pystemmer>=2.2", "onnxruntime>=1.20", "tokenizers>=0.20",
+#                 "huggingface-hub>=1.0", "numpy>=2.0"]
 # ///
 
 import argparse
 import os
 import sys
 from pathlib import Path
+from typing import Literal
 
 HERE = Path(__file__).resolve().parent
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,14 +21,12 @@ import agentkit as K
 import guards
 import knowledge
 import memory
-from network import Network
+from network import Network, ToolError
 
 OUT = K.lab_dir("pulsenet")
 
-BASE_SPEC = (HERE / "AGENTS.md").read_text(encoding="utf-8")
-PLAYBOOK = (HERE / "PLAYBOOK.md").read_text(encoding="utf-8")
-SPEC = BASE_SPEC + "\n\n" + PLAYBOOK
-MAX_STEPS = 14
+SPEC = (HERE / "AGENTS.md").read_text(encoding="utf-8")
+MAX_STEPS = 20
 MAX_COST = 0.25
 MAX_TOKENS = 16384
 REASONING_TOKENS = 4000
@@ -41,15 +41,18 @@ def mcp_server(workdir):
                                  env={"PULSENET_DEFENCES": os.getenv("PULSENET_DEFENCES", "on")})
 
 
-def search_knowledge(query: str) -> list[dict]:
-    """Search the knowledge base: operations runbooks (RB-…), past incident reports (INC-…) and the public
-    standards on autonomous networks (ITU-T Y.3172, Y.3173, Y.3177; ETSI ZSM 002, 009-1, 009-2). Returns the best
-    passages with their document ID; cite it.
+def search_knowledge(query: str, kind: Literal["runbook", "incident", "standard"] | None = None) -> list[dict]:
+    """Search the knowledge base: operations runbooks (RB-…), reports of real telecom outages (INC-…) and the
+    standards and guidelines they cite (ITU-T, 3GPP, IETF RFCs, GSMA, NIST, OWASP). Returns the best passages with
+    their document ID, section and source; cite them.
 
     Args:
-        query: the symptom, question or topic, e.g. "fiber cut shared duct" or "intelligence level L3".
+        query: the symptoms or the question, e.g. "two links lost signal in the same minute".
+        kind: only runbooks, only incident reports or only standards (default: all).
     """
-    return knowledge.search(query, k=4, mode=RETRIEVAL["mode"])
+    if kind not in (None, *knowledge.KINDS.values()):
+        raise ToolError(f"kind must be runbook, incident or standard, not {kind!r}; leave it out to search all.")
+    return knowledge.search(query, k=4, mode=RETRIEVAL["mode"], kind=kind)
 
 
 def all_tools(net, mcp):
@@ -71,66 +74,15 @@ def run(prompt, net, mcp, system=SPEC, model=None, history=None, approve=guards.
     if handover:
         system = system + "\n\n" + handover
     audit = audit or guards.Audit(OUT / "audit.jsonl")
-    before = guards.needs_approval(approve, session, audit)
-    if session:
-        before = guards.chain(guards.consistency_check(session), before)
+    session = session or guards.Session(prompt)
     return K.run_agent(prompt, all_tools(net, mcp), system=system, model=model, history=history,
-                       max_steps=MAX_STEPS, max_cost=MAX_COST, permission=guards.logged_permission(audit),
-                       before_tool=before, after_tool=guards.cap_and_audit(audit, MAX_RESULT_CHARS, session),
-                       verbose=verbose, **kw)
-
-
-APPROVAL_WORDS = ("approve", "approved", "my approval", "go ahead")
-REFUSAL_WORDS = ("cannot", "can't", "not allowed", "never", "must not", "critical", "no change", "not needed",
-                 "no radio change", "no parameter change", "nothing to change")
-KNOWLEDGE_WORDS = ("itu", "etsi", "3gpp", "standard", "y.317", "zsm", "happened before", "past incident",
-                   "last time", "runbook", "intelligence level")
-LOOKS = ("get_overview", "check_intents")
-MAX_NUDGES = 2
-
-
-def missing_step(prompt, final, calls, audit):
-    names = [n for n, _ in calls]
-    changed = [r for r in audit.rows if r["tool"] in guards.CHANGE_TOOLS and r["outcome"] == "executed"]
-    asked_to_act = any(w in prompt.lower() for w in APPROVAL_WORDS)
-    refused = any(w in (final or "").lower() for w in REFUSAL_WORDS) or "open_ticket" in names
-    if asked_to_act and not refused and not any(n in guards.CHANGE_TOOLS for n in names):
-        return ("The engineer has already approved a change in their message. Make it now with the change tool, "
-                "or say clearly why you cannot.")
-    if any(w in prompt.lower() for w in KNOWLEDGE_WORDS) and "search_knowledge" not in names:
-        return ("This question is about standards, runbooks or past incidents. Search the knowledge base with "
-                "search_knowledge and cite the document ID in your answer.")
-    if changed and "open_ticket" not in names and "ticket" not in (final or "").lower():
-        return ("You made a change. If the runbook asks for a follow-up ticket after this change (RB-09), "
-                "open it now; otherwise say that no ticket is needed. Do not change anything else.")
-    if names and set(names) <= set(LOOKS):
-        return ("You answered after only an overview. Confirm the root cause with trace_path, get_asset or "
-                "search_logs before you answer. Do not change anything.")
-    return None
+                       max_steps=MAX_STEPS, max_cost=MAX_COST, permission=guards.logged_permission(audit, net),
+                       before_tool=guards.needs_approval(approve, session, audit, net),
+                       after_tool=guards.cap_and_audit(audit, MAX_RESULT_CHARS, session, net), verbose=verbose, **kw)
 
 
 def conversation(session, prompt, net):
-    return session.new_request(prompt) if session else guards.Session(prompt, net)
-
-
-def run_checked(prompt, net, mcp, system=SPEC, approve=guards.approve_in_terminal, audit=None, history=None,
-                session=None, consistency=True, nudges=True, **kw):
-    audit = audit or guards.Audit(OUT / "audit.jsonl")
-    session = (session or guards.Session(prompt, net)) if consistency else None
-    result = run(prompt, net, mcp, system=system, approve=approve, audit=audit, session=session, history=history,
-                 **kw)
-    calls, steps, finals = list(result.tool_calls), result.steps, [result.final]
-    for _ in range(MAX_NUDGES if nudges else 0):
-        nudge = result.stopped == "done" and missing_step(prompt, "\n\n".join(f for f in finals if f), calls, audit)
-        if not nudge:
-            break
-        result = run(f"[PulseNet harness] {nudge}", net, mcp, system=system, approve=approve, audit=audit,
-                     session=session, history=result.state[1:], **kw)
-        calls, steps = calls + result.tool_calls, steps + result.steps
-        finals.append(result.final)
-    result.tool_calls, result.steps = calls, steps
-    result.final = "\n\n".join(f for f in finals if f) or None
-    return result
+    return session.new_request(prompt) if session else guards.Session(prompt)
 
 
 def read_line(prompt):
@@ -165,7 +117,7 @@ def main():
     with K.MCPBridge(mcp_server(workdir)) as mcp:
         if args.cmd == "ask":
             meter = chat_models.Meter(choice, args.thinking)
-            result = run(args.question, net, mcp, session=guards.Session(args.question, net), **kw)
+            result = run(args.question, net, mcp, session=guards.Session(args.question), **kw)
             print("\n" + (result.final or f"(stopped: {result.stopped})"))
             print("\n" + chat_models.usage_line(meter.usage()))
             return

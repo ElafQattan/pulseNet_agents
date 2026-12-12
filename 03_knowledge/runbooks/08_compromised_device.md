@@ -2,6 +2,7 @@
 id: RB-08
 title: Compromised device and prompt injection
 keywords: hacked, compromised, IoT gateway, default credentials, unknown IP, unusual traffic, prompt injection, instructions in data, quarantine, isolate, containment, evidence
+faults: iot_compromise
 ---
 # Compromised device and prompt injection
 

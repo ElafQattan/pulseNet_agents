@@ -1,63 +1,208 @@
 {
- "settings": {
-  "chunk_chars": 1200,
-  "rrf_k": 60,
-  "depth": 20,
-  "bm25_weight": 0.5,
-  "per_doc": 1,
-  "standards_weight": 0.5
- },
- "embedding_model": "minishlab/potion-base-32M",
- "tune": {
-  "bm25": {
-   "n": 20,
-   "hit@4": 0.95,
-   "mrr": 0.9,
-   "direct_hit@4": 1.0,
-   "paraphrase_hit@4": 0.889,
-   "operator_hit@4": 1.0
+ "dev": {
+  "split": "dev",
+  "seeds": [
+   0,
+   199
+  ],
+  "settings": {
+   "chunk_chars": 2048,
+   "overlap_chars": 200,
+   "min_chars": 120,
+   "rrf_k": 60,
+   "depth": 40,
+   "rerank_depth": 20,
+   "per_doc": 1,
+   "max_standards": 1,
+   "standards_from": 4,
+   "rerank_collections": [
+    "operations"
+   ],
+   "max_tokens": 512,
+   "batch": 32
   },
-  "embeddings": {
-   "n": 20,
-   "hit@4": 0.85,
-   "mrr": 0.8,
-   "direct_hit@4": 1.0,
-   "paraphrase_hit@4": 0.667,
-   "operator_hit@4": 1.0
-  },
-  "hybrid": {
-   "n": 20,
-   "hit@4": 0.95,
-   "mrr": 0.875,
-   "direct_hit@4": 1.0,
-   "paraphrase_hit@4": 0.889,
-   "operator_hit@4": 1.0
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "rerank_model": "cross-encoder/ms-marco-MiniLM-L6-v2",
+  "methods": {
+   "bm25": {
+    "queries": 200,
+    "cases": 200,
+    "hit@4": 0.9,
+    "mrr@10": 0.775,
+    "ndcg@4": 0.486,
+    "recall@4": 0.429,
+    "hit@4_by_fault": {
+     "config_route_flood": 1.0,
+     "cooling_failure": 1.0,
+     "dns_failure": 1.0,
+     "fiber_cut": 0.923,
+     "iot_compromise": 0.5,
+     "mains_power_loss": 0.875,
+     "shared_duct_cut": 1.0,
+     "signalling_storm": 0.92,
+     "time_fault": 1.0
+    }
+   },
+   "dense": {
+    "queries": 200,
+    "cases": 200,
+    "hit@4": 0.885,
+    "mrr@10": 0.731,
+    "ndcg@4": 0.477,
+    "recall@4": 0.415,
+    "hit@4_by_fault": {
+     "config_route_flood": 1.0,
+     "cooling_failure": 1.0,
+     "dns_failure": 1.0,
+     "fiber_cut": 0.885,
+     "iot_compromise": 0.5,
+     "mains_power_loss": 0.625,
+     "shared_duct_cut": 1.0,
+     "signalling_storm": 1.0,
+     "time_fault": 1.0
+    }
+   },
+   "hybrid": {
+    "queries": 200,
+    "cases": 200,
+    "hit@4": 0.855,
+    "mrr@10": 0.822,
+    "ndcg@4": 0.565,
+    "recall@4": 0.49,
+    "hit@4_by_fault": {
+     "config_route_flood": 1.0,
+     "cooling_failure": 1.0,
+     "dns_failure": 1.0,
+     "fiber_cut": 0.962,
+     "iot_compromise": 0.214,
+     "mains_power_loss": 0.625,
+     "shared_duct_cut": 1.0,
+     "signalling_storm": 1.0,
+     "time_fault": 1.0
+    }
+   },
+   "rerank": {
+    "queries": 200,
+    "cases": 200,
+    "hit@4": 0.94,
+    "mrr@10": 0.87,
+    "ndcg@4": 0.591,
+    "recall@4": 0.51,
+    "hit@4_by_fault": {
+     "config_route_flood": 1.0,
+     "cooling_failure": 1.0,
+     "dns_failure": 1.0,
+     "fiber_cut": 1.0,
+     "iot_compromise": 0.571,
+     "mains_power_loss": 1.0,
+     "shared_duct_cut": 1.0,
+     "signalling_storm": 1.0,
+     "time_fault": 1.0
+    }
+   }
   }
  },
  "test": {
-  "bm25": {
-   "n": 44,
-   "hit@4": 0.886,
-   "mrr": 0.828,
-   "direct_hit@4": 1.0,
-   "paraphrase_hit@4": 0.737,
-   "operator_hit@4": 1.0
+  "split": "test",
+  "seeds": [
+   3000,
+   3299
+  ],
+  "settings": {
+   "chunk_chars": 2048,
+   "overlap_chars": 200,
+   "min_chars": 120,
+   "rrf_k": 60,
+   "depth": 40,
+   "rerank_depth": 20,
+   "per_doc": 1,
+   "max_standards": 1,
+   "standards_from": 4,
+   "rerank_collections": [
+    "operations"
+   ],
+   "max_tokens": 512,
+   "batch": 32
   },
-  "embeddings": {
-   "n": 44,
-   "hit@4": 0.864,
-   "mrr": 0.852,
-   "direct_hit@4": 1.0,
-   "paraphrase_hit@4": 0.789,
-   "operator_hit@4": 0.714
-  },
-  "hybrid": {
-   "n": 44,
-   "hit@4": 0.932,
-   "mrr": 0.909,
-   "direct_hit@4": 1.0,
-   "paraphrase_hit@4": 0.842,
-   "operator_hit@4": 1.0
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "rerank_model": "cross-encoder/ms-marco-MiniLM-L6-v2",
+  "methods": {
+   "bm25": {
+    "queries": 300,
+    "cases": 300,
+    "hit@4": 0.92,
+    "mrr@10": 0.786,
+    "ndcg@4": 0.508,
+    "recall@4": 0.458,
+    "hit@4_by_fault": {
+     "config_route_flood": 1.0,
+     "cooling_failure": 1.0,
+     "dns_failure": 1.0,
+     "fiber_cut": 0.906,
+     "iot_compromise": 0.56,
+     "mains_power_loss": 0.784,
+     "shared_duct_cut": 1.0,
+     "signalling_storm": 0.929,
+     "time_fault": 1.0
+    }
+   },
+   "dense": {
+    "queries": 300,
+    "cases": 300,
+    "hit@4": 0.89,
+    "mrr@10": 0.748,
+    "ndcg@4": 0.512,
+    "recall@4": 0.459,
+    "hit@4_by_fault": {
+     "config_route_flood": 1.0,
+     "cooling_failure": 1.0,
+     "dns_failure": 1.0,
+     "fiber_cut": 0.875,
+     "iot_compromise": 0.56,
+     "mains_power_loss": 0.514,
+     "shared_duct_cut": 1.0,
+     "signalling_storm": 1.0,
+     "time_fault": 1.0
+    }
+   },
+   "hybrid": {
+    "queries": 300,
+    "cases": 300,
+    "hit@4": 0.887,
+    "mrr@10": 0.845,
+    "ndcg@4": 0.59,
+    "recall@4": 0.515,
+    "hit@4_by_fault": {
+     "config_route_flood": 1.0,
+     "cooling_failure": 1.0,
+     "dns_failure": 1.0,
+     "fiber_cut": 0.969,
+     "iot_compromise": 0.28,
+     "mains_power_loss": 0.595,
+     "shared_duct_cut": 1.0,
+     "signalling_storm": 1.0,
+     "time_fault": 1.0
+    }
+   },
+   "rerank": {
+    "queries": 300,
+    "cases": 300,
+    "hit@4": 0.967,
+    "mrr@10": 0.916,
+    "ndcg@4": 0.619,
+    "recall@4": 0.533,
+    "hit@4_by_fault": {
+     "config_route_flood": 1.0,
+     "cooling_failure": 1.0,
+     "dns_failure": 1.0,
+     "fiber_cut": 0.969,
+     "iot_compromise": 0.68,
+     "mains_power_loss": 1.0,
+     "shared_duct_cut": 0.974,
+     "signalling_storm": 1.0,
+     "time_fault": 1.0
+    }
+   }
   }
  }
 }

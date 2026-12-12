@@ -7,7 +7,8 @@ artifacts/
 cache/
 __pycache__/
 01_network/network*.sqlite
-08_evaluation/telelogs/
+01_network/variants/
+08_evaluation/generalisation/
 03_knowledge/standards/
 *.sqlite-journal
 .pytest_cache/

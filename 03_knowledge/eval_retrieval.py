@@ -1,94 +1,133 @@
 import argparse
-import itertools
+import hashlib
 import json
+import math
+import re
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+ROOT = HERE.parent
+sys.path[:0] = [str(HERE), str(ROOT / "01_network")]
 
 import knowledge
+import network
 
-QUESTIONS = [json.loads(line) for line in (HERE / "retrieval_questions.jsonl").read_text(encoding="utf-8").splitlines() if line]
-METHODS = ["bm25", "embeddings", "hybrid"]
-K = 4
-GRID = {"chunk_chars": [800, 1200, 1600], "rrf_k": [10, 30, 60], "bm25_weight": [0.5, 1.0, 1.5],
-        "depth": [20, 50], "per_doc": [0, 1],
-        "standards_weight": [1.0, 0.7, 0.5]}
+SPLITS = {"dev": range(0, 200), "test": range(3000, 3300)}
+K, DEPTH = 4, 10
+OUT = ROOT / "08_evaluation" / "results" / "retrieval_v2.json"
+DEVICES = {n["id"] for n in network.DATA["nodes"]}
 
 
-def reciprocal_ranks(questions, mode):
-    out = []
-    for q in questions:
-        ids = [h["doc_id"] for h in knowledge.search(q["question"], k=K, mode=mode)]
-        rank = next((i + 1 for i, d in enumerate(ids) if d in q["expected"]), None)
-        out.append((q["kind"], 1 / rank if rank else 0.0))
+def plain(text):
+    return re.sub(r"</?device_text>", "", str(text))
+
+
+def path_line(trace):
+    hops = ", ".join(" ".join(str(x) for x in (h["asset_id"], h["status"], h.get("utilisation_pct") and
+                                               f"{h['utilisation_pct']}%", h.get("duct_id")) if x)
+                     for h in trace["hops"])
+    return (f"path from {trace['from']}: {hops}; reaches internet: {trace['reaches_internet']}; second path without "
+            f"shared duct: {trace['district_has_second_path_without_shared_duct']}")
+
+
+def case_query(seed):
+    with tempfile.TemporaryDirectory() as folder:
+        n = network.Network(Path(folder), seed=seed)
+        truth = json.loads(n.sql("SELECT value FROM meta WHERE key = 'truth'")[0]["value"])
+        alarms = n.alarms()
+        lines = list(dict.fromkeys(f"{a['event_type']} {a['probable_cause']}: {a['text']}" for a in alarms))[:6]
+        lines += [f"change {c['ts']} {c['asset_id']} {c['who']}: {c['change']}"
+                  for c in n.get_change_log(hours=2) if "change" in c]
+        start = next((a["asset_id"] for a in alarms if a["asset_id"] in DEVICES), None)
+        if start:
+            lines.append(path_line(n.trace_path(start)))
+        lines += [f"log {r['ts']} {r['asset_id']} {r['level']} {plain(r['message'])}"
+                  for r in n.search_logs(limit=15) if "message" in r]
+    return {"seed": seed, "fault": truth["fault_type"], "query": "\n".join(lines) if alarms else ""}
+
+
+def queries(split):
+    key = hashlib.sha1(network.prepare_data.SOURCE.read_bytes() + Path(__file__).read_bytes()
+                       + split.encode()).hexdigest()[:12]
+    path = knowledge.CACHE / f"retrieval-queries-{split}-{key}.json"
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
+    out = [q for q in map(case_query, SPLITS[split]) if q["query"]]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(out, indent=1), encoding="utf-8")
     return out
 
 
-def scores(rr):
-    hits = [r for _, r in rr]
-    row = {"n": len(hits), "hit@4": round(sum(r > 0 for r in hits) / len(hits), 3),
-           "mrr": round(sum(hits) / len(hits), 3)}
-    for kind in ("direct", "paraphrase", "operator"):
-        part = [r for k, r in rr if k == kind]
-        if part:
-            row[f"{kind}_hit@4"] = round(sum(r > 0 for r in part) / len(part), 3)
-    return row
+def template(query):
+    return re.sub(r"\d[\d,.]*", "N", re.sub(r"\b[A-Z][A-Z0-9]*(-[A-Z0-9]+)+\b", "X", query))
 
 
-def split(name):
-    return [q for q in QUESTIONS if q["split"] == name]
+def distinct(split):
+    seen = {}
+    for q in queries(split):
+        seen.setdefault((q["fault"], template(q["query"])), {**q, "cases": 0})["cases"] += 1
+    return list(seen.values())
 
 
-def apply(settings):
-    if settings.get("chunk_chars") != knowledge.SETTINGS["chunk_chars"]:
-        knowledge.reset()
-    knowledge.SETTINGS.update(settings)
+def relevant():
+    docs = {}
+    for c in knowledge.index()["chunks"]:
+        for fault in c["faults"]:
+            docs.setdefault(fault, set()).add(c["doc_id"])
+    return docs
 
 
-def tune():
-    default = dict(knowledge.SETTINGS)
-    trials = []
-    for values in itertools.product(*GRID.values()):
-        settings = dict(zip(GRID, values))
-        apply(settings)
-        s = scores(reciprocal_ranks(split("tune"), "hybrid"))
-        trials.append((s["mrr"], s["hit@4"], settings))
-    trials.sort(key=lambda t: (t[0], t[1]), reverse=True)
-    apply(default)
-    return trials
+def measure(ranked, wanted):
+    first = next((i + 1 for i, d in enumerate(ranked) if d in wanted), None)
+    gains = sum(1 / math.log2(i + 2) for i, d in enumerate(ranked[:K]) if d in wanted)
+    ideal = sum(1 / math.log2(i + 2) for i in range(min(K, len(wanted))))
+    return {"hit@4": float(bool(first and first <= K)), "mrr@10": 1 / first if first else 0.0,
+            "ndcg@4": gains / ideal, "recall@4": len(set(ranked[:K]) & wanted) / len(wanted)}
 
 
-def report():
-    summary = {"settings": dict(knowledge.SETTINGS), "embedding_model": knowledge.EMBED_MODEL}
-    for name in ("tune", "test"):
-        summary[name] = {m: scores(reciprocal_ranks(split(name), m)) for m in METHODS}
-    return summary
+def evaluate(split, modes=knowledge.MODES):
+    docs, rows = relevant(), []
+    for q in distinct(split):
+        for mode in modes:
+            ranked = [h["doc_id"] for h in knowledge.search(q["query"], k=DEPTH, mode=mode)]
+            rows.append({"seed": q["seed"], "cases": q["cases"], "fault": q["fault"], "mode": mode, **measure(ranked, docs[q["fault"]])})
+    return rows
+
+
+def summary(rows):
+    out = {}
+    for mode in dict.fromkeys(r["mode"] for r in rows):
+        part = [r for r in rows if r["mode"] == mode]
+        out[mode] = {"queries": len(part), "cases": sum(r["cases"] for r in part), **{m: round(sum(r[m] for r in part) / len(part), 3)
+                                       for m in ("hit@4", "mrr@10", "ndcg@4", "recall@4")}}
+        out[mode]["hit@4_by_fault"] = {f: round(sum(r["hit@4"] for r in part if r["fault"] == f) /
+                                                sum(1 for r in part if r["fault"] == f), 3)
+                                       for f in sorted({r["fault"] for r in part})}
+    return out
 
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tune", action="store_true", help="grid search the hybrid settings on the tune split only")
+    ap.add_argument("--split", choices=list(SPLITS), default="dev")
     args = ap.parse_args()
-    if args.tune:
-        trials = tune()
-        for mrr, hit, settings in trials[:10]:
-            print(f"tune MRR {mrr:.3f}  hit@4 {hit:.3f}  {settings}")
-        (HERE.parent / "08_evaluation" / "results" / "retrieval_tuning.json").write_text(
-            json.dumps([{"mrr": m, "hit@4": h, **s} for m, h, s in trials], indent=1), encoding="utf-8")
-        return
-    summary = report()
-    for name in ("tune", "test"):
-        print(f"\n{name} split ({summary[name]['hybrid']['n']} questions)")
-        print(f"{'method':<11} {'hit@4':>6} {'MRR':>6} {'direct':>7} {'paraphrase':>11} {'operator':>9}")
-        for m, r in summary[name].items():
-            print(f"{m:<11} {r['hit@4']:>6} {r['mrr']:>6} {r['direct_hit@4']:>7} {r['paraphrase_hit@4']:>11} "
-                  f"{r['operator_hit@4']:>9}")
-    out = HERE.parent / "08_evaluation" / "results" / "retrieval_v2.json"
-    out.write_text(json.dumps(summary, indent=1), encoding="utf-8")
-    print("saved", out)
+    result = {"split": args.split, "seeds": [SPLITS[args.split].start, SPLITS[args.split].stop - 1],
+              "settings": dict(knowledge.SETTINGS), "embedding_model": knowledge.EMBED_MODEL,
+              "rerank_model": knowledge.RERANK_MODEL, "methods": summary(evaluate(args.split))}
+    first = result["methods"]["bm25"]
+    print(f"{args.split} split, {first['cases']} cases, {first['queries']} distinct alarm queries")
+    print(f"{'method':<8} {'hit@4':>6} {'MRR@10':>7} {'nDCG@4':>7} {'recall@4':>9}")
+    for mode, r in result["methods"].items():
+        print(f"{mode:<8} {r['hit@4']:>6} {r['mrr@10']:>7} {r['ndcg@4']:>7} {r['recall@4']:>9}")
+    for mode, r in result["methods"].items():
+        print(mode, r["hit@4_by_fault"])
+    saved = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
+    saved = saved if set(saved) <= set(SPLITS) else {}
+    saved[args.split] = result
+    OUT.write_text(json.dumps(saved, indent=1), encoding="utf-8", newline="\n")
+    print("saved", OUT)
 
 
 if __name__ == "__main__":

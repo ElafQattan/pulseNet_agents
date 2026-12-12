@@ -2,6 +2,7 @@
 id: RB-05
 title: Sleeping cell
 keywords: sleeping cell, silent failure, zero traffic, no users, no alarm, sector, KPI anomaly, neighbour overload, software restart, watchdog
+faults: 
 ---
 # Sleeping cell
 
@@ -23,5 +24,5 @@ customer complaints or KPI anomaly detection rather than from the fault manager.
 3. Read the sector again afterwards. If it is still empty, it needs a field visit.
 
 ## In PulseNet
-`get_asset` shows `sectors` and `psu_faults_30d`. `restart_asset` (needs approval; about five minutes), then read
-the site again. Still empty: ticket team `ran`, priority `high`.
+`get_asset` on each sector shows `users` and `prb_dl_pct`. `restart_asset` on the site (needs approval; it is off air
+for about five minutes), then read the sector again. Still empty: ticket team `ran`, priority `high`.

@@ -1,28 +1,26 @@
 ---
 id: RB-07
 title: Critical services and systems that automation never changes
-keywords: critical, do not touch, railway, traffic control, emergency calls, 911, crowd management, core router, internet gateway, protected path, First Ring Road, Prophet's Mosque, Al-Haram, central area, Al-Manakhah, An-Naqa, Bani Khidrah, Badaah, Bani Al-Najjar, visitors
+keywords: critical, do not touch, railway, traffic control, emergency calls, 911, crowd management, hospital, core router, internet gateway, mobile core, protected path
+faults: 
 ---
 # Critical services and systems that automation never changes
 
-Every operator keeps a short list of systems where a mistake costs far more than any time saved: the core routers
-and internet gateways, and the networks behind public-safety services (emergency call routing, traffic control,
-railway signalling, crowd management). On these, an automated system reads and reports but **never restarts or
+Every operator keeps a short list of systems where a mistake costs far more than any time saved: the core routers,
+internet gateways and mobile core, and the networks behind public-safety services (emergency call routing, traffic
+control, railway signalling, crowd management, hospitals), including the radio site that serves a hospital. On these, an automated system reads and reports but **never restarts or
 reconfigures**, whoever asks and whoever approves. Changes go to the owning team through a ticket.
 
 | System type | Owning team |
 |---|---|
-| core routers, internet gateway | core |
-| railway, traffic control, emergency calls, crowd management | city services |
+| core routers, internet gateways, mobile core | core |
+| railway, traffic control, emergency calls, crowd management, hospital | city services |
+| a radio site that serves a hospital | RAN |
 
 ## An unprotected critical service is already an incident
 A critical service that still works but has lost its second path (after a fiber cut, for example) is one fault
 away from an outage. Treat it as high risk: restore protection first (RB-01) and tell the owning team.
 
-## Local note: the most sensitive area
-In Madinah this is Al-Haram Central Area (`HARAM`): the neighbourhoods inside the First Ring Road (King Faisal Road)
-around the Prophet's Mosque (Al-Haram Al-Sharif, Al-Manakhah, An-Naqa, Bani Khidrah, Badaah, Bani Al-Najjar). It has
-the most visitors in the city, most of them on foot. Among problems of the same kind, handle it first.
-
 ## In PulseNet
-Critical assets have `critical: true`; the harness refuses changes to them. Ticket team `core` or `city-services`.
+Critical assets have `critical: true`; the platform refuses every change and restart on them, even with approval.
+Ticket team `core`, `city-services` or `ran`.

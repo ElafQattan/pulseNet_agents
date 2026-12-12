@@ -2,6 +2,7 @@
 id: RB-10
 title: How to work an incident (closed loop)
 keywords: closed loop, method, root cause, correlation, many alarms one cause, monitor analyse plan execute verify, MAPE-K, autonomy level, alarm storm
+faults: 
 ---
 # How to work an incident (closed loop)
 
