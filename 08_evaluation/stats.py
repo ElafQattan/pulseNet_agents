@@ -90,7 +90,7 @@ def paired(models):
     lo, hi = bootstrap_ci(diffs)
     return [f"{names[0]} minus {names[1]} on the same {len(common)} tasks: {100 * sum(diffs) / len(diffs):+.0f} points "
             f"(95% CI {100 * lo:+.0f} to {100 * hi:+.0f}), sign-flip p = {sign_flip_p(diffs):.3f}. "
-            f"{sum(d > 0 for d in diffs)} tasks passed only for {names[0]}, {sum(d < 0 for d in diffs)} only for {names[1]}."]
+            f"Tasks passed by only one model: {sum(d > 0 for d in diffs)} for {names[0]}, {sum(d < 0 for d in diffs)} for {names[1]}."]
 
 
 def changes(models):

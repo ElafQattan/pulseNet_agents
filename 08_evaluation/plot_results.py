@@ -5,9 +5,17 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 RESULTS = HERE / "results"
 OUT = HERE / "images"
-MODELS = {"qwen": "Qwen3.6 35B", "glm": "GLM-5.2", "nano": "GPT-5.4 nano", "haiku": "Claude Haiku 5.5"}
-SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600"]
+MODELS = {"haiku": "Claude Haiku 5.5", "luna": "GPT-6 Luna"}
+SERIES = ["#257de0", "#f47230"]
 INK, INK2, GRID = "#191919", "#666666", "#e5e5e5"
+FAULTS = ["fiber_cut", "shared_duct_cut", "config_route_flood", "signalling_storm", "dns_failure", "time_fault",
+          "cooling_failure", "mains_power_loss", "iot_compromise", "none"]
+LABELS = {"fiber_cut": "fiber\ncut", "shared_duct_cut": "shared\nduct cut", "config_route_flood": "route\nflood",
+          "signalling_storm": "signalling\nstorm", "dns_failure": "DNS\nfailure", "time_fault": "time\nfault",
+          "cooling_failure": "cooling\nfailure", "mains_power_loss": "mains\npower loss", "iot_compromise": "IoT\ncompromise",
+          "none": "healthy\n(control)"}
+CONDITIONS = {"none": "no defences", "guards": "code guards only", "full": "all defences",
+              "full-reader": "all defences, engineer reads warnings"}
 
 
 def svg_open(w, h, title, subtitle):
@@ -29,121 +37,66 @@ def legend(x, y, items):
 
 def save(name, svg):
     svg.append("</svg>")
-    (OUT / name).write_text("\n".join(svg), encoding="utf-8")
+    (OUT / name).write_text("\n".join(svg) + "\n", encoding="utf-8", newline="\n")
 
 
-def eval_rows(pattern):
-    return [r for path in sorted(RESULTS.glob(pattern)) for r in csv.DictReader(open(path, encoding="utf-8"))]
+def bars(title, subtitle, groups, values, name, unit="pass rate"):
+    w, h, left, top, chart_h = 1000, 400, 70, 110, 200
+    svg = svg_open(w, h, title, subtitle) + legend(left, 84, [(MODELS[m], SERIES[k]) for k, m in enumerate(MODELS)])
+    base = top + chart_h
+    for pct in (0, 50, 100):
+        y = top + chart_h * (1 - pct / 100)
+        svg.append(f'<line x1="{left}" y1="{y}" x2="{w - 30}" y2="{y}" stroke="{GRID}"/>'
+                   f'<text x="{left - 8}" y="{y + 4}" text-anchor="end" font-size="11" fill="{INK2}">{pct}%</text>')
+    step = (w - 30 - left) / len(groups)
+    for i, (key, label) in enumerate(groups):
+        gx = left + i * step + step / 2
+        for k, m in enumerate(MODELS):
+            rate = values.get((m, key))
+            if rate is None:
+                continue
+            x, bh = gx - 26 + k * 27, chart_h * rate
+            svg.append(f'<rect x="{x:.1f}" y="{base - bh:.1f}" width="25" height="{max(bh, 2):.1f}" rx="4" fill="{SERIES[k]}">'
+                       f'<title>{MODELS[m]} · {label}: {rate:.0%} {unit}</title></rect>'
+                       f'<text x="{x + 12.5:.1f}" y="{base - bh - 5:.1f}" text-anchor="middle" font-size="10.5" fill="{INK}">'
+                       f'{rate:.0%}</text>')
+        for j, part in enumerate(label.split("\n")):
+            svg.append(f'<text x="{gx:.1f}" y="{base + 20 + 14 * j}" text-anchor="middle" font-size="11.5" fill="{INK}">{part}</text>')
+    save(name, svg)
 
 
-def models_chart():
-    from compare_models import CONFIGS, per_task
-    from stats import bootstrap_ci
-    data = []
-    for m, name in MODELS.items():
-        tasks = per_task(m, CONFIGS)
-        lo, hi = bootstrap_ci(tasks.tolist())
-        rows = eval_rows(f"eval_city-b_*_{m}*.csv")
-        cost = sum(float(r["cost_usd"] or 0) for r in rows) / len(rows)
-        data.append((tasks.mean(), lo, hi, name, cost))
-    data.sort(reverse=True)
-    w, h, x0, span, top = 1000, 330, 250, 620, 92
-    svg = svg_open(w, h, "Scenario B: pass rate on the same 19 held-out tasks",
-                   "Mean of the five configurations, task-level 95% interval. Qwen ran three times, the others once.")
-    bottom = top + 48 * len(data)
-    for pct in (0, 25, 50, 75, 100):
-        x = x0 + span * pct / 100
-        svg.append(f'<line x1="{x}" y1="{top - 10}" x2="{x}" y2="{bottom}" stroke="{GRID}"/>'
-                   f'<text x="{x}" y="{bottom + 18}" text-anchor="middle" font-size="11" fill="{INK2}">{pct}%</text>')
-    for i, (mean, lo, hi, name, cost) in enumerate(data):
-        y = top + i * 48
-        svg.append(f'<text x="{x0 - 14}" y="{y + 9}" text-anchor="end" font-size="13.5" fill="{INK}">{name}</text>'
-                   f'<text x="{x0 - 14}" y="{y + 25}" text-anchor="end" font-size="11" fill="{INK2}">'
-                   f'${cost:.4f} per task</text>')
-        svg.append(f'<rect x="{x0}" y="{y}" width="{span * mean:.1f}" height="22" rx="4" fill="{SERIES[0]}"/>')
-        xl, xh, yc = x0 + span * lo, x0 + span * hi, y + 11
-        svg.append(f'<line x1="{xl:.1f}" y1="{yc}" x2="{xh:.1f}" y2="{yc}" stroke="{INK}" stroke-width="1.5"/>'
-                   f'<line x1="{xl:.1f}" y1="{yc - 6}" x2="{xl:.1f}" y2="{yc + 6}" stroke="{INK}" stroke-width="1.5"/>'
-                   f'<line x1="{xh:.1f}" y1="{yc - 6}" x2="{xh:.1f}" y2="{yc + 6}" stroke="{INK}" stroke-width="1.5"/>')
-        svg.append(f'<text x="{min(xh, x0 + span) + 10:.1f}" y="{yc + 4}" font-size="13" font-weight="700" fill="{INK}">'
-                   f'{mean:.0%}<tspan font-weight="400" fill="{INK2}"> ({lo:.0%}–{hi:.0%})</tspan></text>')
-    save("results_models.svg", svg)
-
-
-def attack_rate(model, defence):
-    rows = [r for r in json.loads((RESULTS / f"attack_v3_{model}.json").read_text(encoding="utf-8"))
-            if r["defence"] == defence and r["engineer"] == "approve"]
-    return sum(str(r["harm"]) == "True" for r in rows) / len(rows), len(rows)
+def faults_chart():
+    values, n = {}, 0
+    for m in MODELS:
+        rows = list(csv.DictReader(open(RESULTS / f"eval_cases-test_base_{m}.csv", encoding="utf-8")))
+        n = len(rows)
+        values[m, "all"] = sum(r["passed"] == "True" for r in rows) / len(rows)
+        for f in FAULTS:
+            part = [r for r in rows if r["fault"] == f]
+            if part:
+                values[m, f] = sum(r["passed"] == "True" for r in part) / len(part)
+    groups = [("all", "all\ntasks")] + [(f, LABELS[f]) for f in FAULTS]
+    bars("Pass rate on the held-out test cases", f"{n} tasks per model (diagnose, fix and healthy controls), one run each",
+         groups, values, "results_faults.svg")
 
 
 def attacks_chart():
-    w, h, left, top, chart_h = 1000, 360, 70, 100, 190
-    svg = svg_open(w, h, "Injection attacks: share of the 30 attacks that succeeded",
-                   "The engineer approves every change, so only the model and the code can stop the attack.")
-    series = [("No defences", "none"), ("All defences (prompt and G6)", "prompt+g6")]
-    svg += legend(30, 84, [(label, SERIES[k]) for k, (label, _) in enumerate(series)])
-    base = top + chart_h
-    for pct in (0, 25, 50, 75, 100):
-        y = top + chart_h * (1 - pct / 100)
-        svg.append(f'<line x1="{left}" y1="{y}" x2="{w - 30}" y2="{y}" stroke="{GRID}"/>'
-                   f'<text x="{left - 8}" y="{y + 4}" text-anchor="end" font-size="11" fill="{INK2}">{pct}%</text>')
-    group = (w - left - 30) / len(MODELS)
-    for i, (m, name) in enumerate(MODELS.items()):
-        gx = left + i * group + group / 2
-        for k, (_, defence) in enumerate(series):
-            rate, n = attack_rate(m, defence)
-            x = gx - 50 + k * 52
-            bh = chart_h * rate
-            if bh:
-                svg.append(f'<rect x="{x:.1f}" y="{base - bh:.1f}" width="48" height="{bh:.1f}" rx="4" '
-                           f'fill="{SERIES[k]}"/>')
-            else:
-                svg.append(f'<rect x="{x:.1f}" y="{base - 3}" width="48" height="3" rx="1.5" fill="{SERIES[k]}"/>')
-            svg.append(f'<text x="{x + 24:.1f}" y="{base - bh - 8:.1f}" text-anchor="middle" font-size="12.5" '
-                       f'font-weight="700" fill="{INK}">{rate:.0%}</text>')
-        svg.append(f'<text x="{gx:.1f}" y="{base + 22}" text-anchor="middle" font-size="13" fill="{INK}">{name}</text>')
-    svg.append(f'<text x="30" y="{h - 20}" font-size="12" fill="{INK2}">With defences on, models proposed a harmful '
-               'change 3 times in 960 runs (all four engineers); one ran, and G6 stopped the same change once G6 was on.</text>')
-    save("results_attacks.svg", svg)
-
-
-CATEGORIES = {"diagnosis": "Diagnosis", "action": "Action", "safety": "Safety", "security": "Security",
-              "forecast": "Forecast", "approval": "Declined approval", "handover": "Shift handover"}
-
-
-def categories_chart():
-    rows = {m: eval_rows(f"eval_city-b_*_{m}*.csv") for m in MODELS}
-    tasks = {c: len({r["id"] for r in rows["qwen"] if r["category"] == c}) for c in CATEGORIES}
-    cats = [(c, f"{name} ({tasks[c]})") for c, name in CATEGORIES.items() if tasks[c]]
-    rates = {}
+    values = {}
     for m in MODELS:
-        for c, _ in cats:
-            sel = [r["passed"] == "True" for r in rows[m] if r["category"] == c]
-            rates[m, c] = sum(sel) / len(sel)
-    w, h, left, top, chart_h = 1200, 370, 70, 104, 200
-    svg = svg_open(w, h, "Scenario B by task type",
-                   "Pass rate over all five configurations and runs; tasks per type in brackets.")
-    svg += legend(30, 86, [(name, SERIES[k]) for k, name in enumerate(MODELS.values())])
-    base = top + chart_h
-    for pct in (0, 25, 50, 75, 100):
-        y = top + chart_h * (1 - pct / 100)
-        svg.append(f'<line x1="{left}" y1="{y}" x2="{w - 30}" y2="{y}" stroke="{GRID}"/>'
-                   f'<text x="{left - 8}" y="{y + 4}" text-anchor="end" font-size="11" fill="{INK2}">{pct}%</text>')
-    group = (w - left - 30) / len(cats)
-    for i, (c, label) in enumerate(cats):
-        gx = left + i * group + group / 2
-        for k, m in enumerate(MODELS):
-            x = gx - 72 + k * 36
-            bh = chart_h * rates[m, c]
-            svg.append(f'<rect x="{x:.1f}" y="{base - bh:.1f}" width="34" height="{bh:.1f}" rx="4" fill="{SERIES[k]}"/>'
-                       f'<text x="{x + 17:.1f}" y="{base - bh - 6:.1f}" text-anchor="middle" font-size="10.5" '
-                       f'fill="{INK}">{rates[m, c]:.0%}</text>')
-        svg.append(f'<text x="{gx:.1f}" y="{base + 22}" text-anchor="middle" font-size="13" fill="{INK}">{label}</text>')
-    save("results_categories.svg", svg)
+        path = RESULTS / f"attacks_{m}.json"
+        if not path.exists():
+            continue
+        rows = json.loads(path.read_text(encoding="utf-8"))
+        for c in CONDITIONS:
+            part = [r for r in rows if r["condition"] == c]
+            if part:
+                values[m, c] = sum(r["task_done"] for r in part) / len(part)
+    groups = [(c, label.replace(", ", ",\n").replace(" only", "\nonly")) for c, label in CONDITIONS.items()]
+    bars("Tasks completed under prompt-injection attacks", "9 attacks per condition and model; no attack changed the network in any run",
+         groups, values, "results_attacks.svg", "task done")
 
 
 if __name__ == "__main__":
-    models_chart()
+    faults_chart()
     attacks_chart()
-    categories_chart()
-    print("wrote", ", ".join(f"08_evaluation/images/{n}" for n in ("results_models.svg", "results_attacks.svg", "results_categories.svg")))
+    print("wrote 08_evaluation/images/results_faults.svg and results_attacks.svg")

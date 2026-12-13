@@ -59,10 +59,6 @@ twice that, rounded, so that a run stopped by the limit means the agent is lost,
 - A failure that G6 attributes to a change made in the same minutes but caused by something else; it rolls the
   change back, which fails safe.
 
-The first freeze had a different G6, a consistency check that allowed changes after device text only on assets the
-engineer named. It stopped correct changes (all 36 of its blocks in scenario B) and was removed; its results show as
-`blocked_G6`.
-
 ## Security design
 
 ![Security](security.svg)

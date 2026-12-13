@@ -542,7 +542,7 @@ def test_model_comparison_is_paired_by_task():
     assert "+0 points" in stats.paired({"A": a, "B": a.copy()})[0]
     better = a.assign(passed=True)
     line = stats.paired({"A": better, "B": a})[0]
-    assert "+50 points" in line and "20 tasks passed only for A, 0 only for B" in line
+    assert "+50 points" in line and "only one model: 20 for A, 0 for B" in line
     assert stats.sign_flip_p([1] * 20) < 0.001 and stats.sign_flip_p([0, 0]) == 1.0
 
 

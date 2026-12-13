@@ -11,6 +11,8 @@ services:
       - key: HF_TOKEN
         sync: false
       - key: AGENT_MODEL
-        value: baidu/ernie-5.5-flash-preview:free
+        value: nvidia/nemotron-3-ultra-550b-a55b:free
       - key: AGENT_FALLBACKS
-        value: nvidia/nemotron-3-ultra-550b-a55b:free,google/gemma-4-31b-it:free
+        value: google/gemma-4-31b-it:free
+      - key: PULSENET_RETRIEVAL
+        value: bm25

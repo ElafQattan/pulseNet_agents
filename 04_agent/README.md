@@ -12,7 +12,7 @@ The agent itself: a model in a tool-calling loop, with the prompt, the tools, th
 | [`agentkit.py`](agentkit.py) | the course agent kit: the tool-calling loop with its hooks, tool schemas, the MCP client, the model call with a cost ledger |
 | [`AGENTS.md`](AGENTS.md) | the prompt: role, network map, closed-loop method, answer shape, priority order, rules |
 | [`agent.py`](agent.py) | the harness: puts prompt, tools, guards, budgets and memory together; terminal `ask` and `chat` |
-| [`chat_models.py`](chat_models.py) | the models the chat offers (`haiku`, `glm`, `nano`, `qwen`, `free`) and their settings |
+| [`chat_models.py`](chat_models.py) | the models the chat offers (`haiku`, `luna`, `free`) and their settings |
 
 ![PulseNet architecture](architecture.svg)
 
@@ -32,7 +32,8 @@ overload, then security, then single assets.
 
 ## One request, end to end
 
-A real run: the engineer reports a congested 5G site.
+A real dev run (task 100-fix, Claude Haiku 5.5): the engineer writes, in Arabic, that there is a problem and approves
+the changes needed.
 
 ```mermaid
 sequenceDiagram
@@ -41,21 +42,20 @@ sequenceDiagram
     participant K as Knowledge (RAG)
     participant G as Guards
     participant N as Network (MCP)
-    E->>A: Users near SITE-URAID-02 are being rejected
-    A->>N: get_asset, list_assets, trace_path
-    N-->>A: site load, neighbours, path to the core
-    A->>N: forecast(SITE-URAID-02)
-    N-->>A: full radio load at the 21:00 peak
-    A->>K: search_knowledge(cell site congestion)
-    K-->>A: RB-03 Cell site congestion
-    A->>N: impact_of(SITE-URAID-02)
-    N-->>A: no dependent assets
-    A->>G: update_config(second_carrier = enabled)
-    Note over G: G1 critical in the inventory? G2 change record
+    E->>A: There is a problem in the network. Find the cause and fix it; you have my approval
+    A->>N: get_overview, check_intents
+    N-->>A: DNS-2 not answering, SVC-RAIL failing name lookups, INT-5 violated
+    A->>N: get_asset(DNS-2), search_logs, get_change_log
+    N-->>A: resolver process down since 20:07, no change in the last 24 hours
+    A->>K: search_knowledge(DNS resolver process not responding restart)
+    K-->>A: RB-16 Name resolution failure, Facebook 2021, RFC 2182
+    A->>N: impact_of(DNS-2)
+    N-->>A: nothing else is cut off by a restart
+    A->>G: restart_asset(DNS-2)
+    Note over G: G1 not critical · G2 change record: a restart cuts nothing off
     G->>E: Approve this change?
     E-->>G: Approve
-    G->>N: update_config, recorded in the audit log
-    N-->>A: downlink load down from 60 to 37 percent
-    A->>N: get_asset (verify)
-    A-->>E: Root cause, evidence, impact, fix
+    G->>N: restart_asset, recorded in the audit log
+    A->>N: get_asset(DNS-2), check_intents (verify)
+    A-->>E: Root cause, evidence, impact, fix, still open
 ```

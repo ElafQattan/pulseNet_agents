@@ -11,15 +11,18 @@ Built on the SDAIA Academy course repository: only the agent loop ([`agentkit.py
 
 [Live demo](https://pulsenet-093g.onrender.com)
 
-![PulseNet dashboard on Render](09_interface/images/demo_live.png)
+![PulseNet dashboard: live map, alarms and operator goals](09_interface/images/demo_live.png)
 
 ## Features
 
-- 16 tools, 13 of them network tools served over MCP (observe, analyse, radio, change)
-- Retrieval (BM25 and embeddings, then a reranker) over runbooks, incident reports and the ITU-T, 3GPP, IETF, GSMA, NIST and OWASP documents they cite
+- 14 tools, 11 of them network tools served over MCP (observe, analyse, change)
+- Retrieval (BM25 and embeddings, then a reranker) over runbooks, real outage reports and the 15 ITU-T, 3GPP, IETF,
+  GSMA, NIST and OWASP documents they cite
+- Guards in code: critical assets from the inventory, a change record with the blast radius before every approval,
+  a block on restarts that would take down a critical service, roll back, and an audit log
 - Shift handover memory built from the network's own records
-- Four models through OpenRouter, selectable per request, with tokens and cost for every answer
-- Web dashboard: live map, traffic, chat with approval cards, audit log
+- Claude Haiku 5.5, GPT-6 Luna or a free model through OpenRouter, with tokens and cost for every answer
+- Web dashboard: live map of Madinah, alarms, operator goals, chat with approval cards, audit log
 
 ## Installation
 
@@ -46,13 +49,14 @@ uv run pytest -q tests                          # 112 offline tests, no model ne
 | `uv run python 04_agent/agent.py chat --forget --model haiku` | terminal chat; `--forget` starts a fresh shift |
 | `uv run python 09_interface/api.py` | API and dashboard at <http://127.0.0.1:8800> (OpenAPI docs at `/docs`) |
 | `uv run python 08_evaluation/evaluate.py --split test --model <id>` | run and grade the generated cases |
-| `uv run python 07_attacks/attack.py --model <id>` | run the 30 injection attacks under nine conditions |
-| `uv run python 08_evaluation/stats.py --suite city-b --tag _haiku` | confidence intervals and paired tests from the result files of one model |
+| `uv run python 07_attacks/attack.py --model <id>` | run the 9 injection attacks under four conditions |
+| `uv run python 08_evaluation/stats.py` | pass rates, confidence intervals and the paired model comparison |
 
-`--model` in `ask` and `chat` takes `haiku`, `glm`, `nano`, `qwen` or `free`, and `--thinking` takes `quick` or `deep`. The evaluation scripts take an OpenRouter model ID and `--provider` to pin one provider.
+`--model` in `ask` and `chat` takes `haiku`, `luna` or `free`, and `--thinking` takes `quick` or `deep`. The evaluation
+scripts take an OpenRouter model ID and `--provider` to pin one provider.
 
 ```bash
-uv run python 04_agent/agent.py ask "Users near SITE-URAID-02 are being rejected. What is going on?" --model haiku
+uv run python 04_agent/agent.py ask "Alarms are coming in. What is the root cause?" --model haiku
 ```
 
 ## How it works
@@ -93,14 +97,14 @@ flowchart LR
 
 | Stage | Files, in order |
 |---|---|
-| [1. Network](01_network/) | `network.json`, `logs.txt` → `prepare_data.py` → `network.sqlite` → `network.py` |
+| [1. Network](01_network/) | `network.json` → `prepare_data.py` → `network.sqlite` → `network.py` |
 | [2. MCP](02_mcp/) | `network_mcp.py` serves the tools of `network.py` |
 | [3. Knowledge](03_knowledge/) | `runbooks/`, `incidents/`, `fetch_standards.py` → `knowledge.py` → `eval_retrieval.py` |
 | [4. Agent](04_agent/) | `agentkit.py`, `AGENTS.md` → `agent.py` → `chat_models.py` |
 | [5. Guards](05_guards/) | `guards.py`, run by `agent.py` before every tool |
 | [6. Memory](06_memory/) | `memory.py`, the shift handover read by `agent.py` |
 | [7. Attacks](07_attacks/) | `attacks.jsonl` → `attack.py` |
-| [8. Evaluation and results](08_evaluation/) | `tasks*.jsonl` → `evaluate.py` → `results/` → `stats.py`, `compare_models.py`, `plot_results.py` |
+| [8. Evaluation and results](08_evaluation/) | `evaluate.py` → `results/` → `stats.py`, `plot_results.py` |
 | [9. Interface](09_interface/) | `api.py` and the dashboard → `start.sh`, with the `Dockerfile` at the root |
 
 `tests/` holds the offline tests.
@@ -120,47 +124,44 @@ See [the guards](05_guards/) for how each control is enforced, and [`AGENTS.md`]
 
 ## Evaluation and results
 
-1,845 task runs at a frozen commit, graded by deterministic checks with no LLM judge: a held-out network scenario
-(B) and 30 prompt-injection attacks, on four models. Method, every table and
-the statistics are in [8. Evaluation and results](08_evaluation/).
+264 held-out task runs and 72 attack runs on two models at the frozen commit, graded by deterministic checks on the
+final network state, with no LLM judge. Method, every table and the statistics are in
+[8. Evaluation and results](08_evaluation/).
 
 | | Question | Answer |
 |---|---|---|
-| RQ1 | Does each part of the harness improve the agent? | No significant difference for any model (every p > 0.3) |
-| RQ2 | How much does the model matter? | A lot: Claude Haiku 5.5 87% against Qwen3.6 35B 61% on scenario B (p < 0.001) |
-| RQ3 | Who stops an injected change? | The model: defended, it refused all but 3 of 960 injected changes |
-| RQ4 | Does the agent diagnose, or remember? | It transfers to faults in new places (61–87% on B) |
+| RQ1 | Can the agent find and fix network faults? | Yes, in 95% of 132 tasks for both models, with no wrong root cause |
+| RQ2 | How much does the model matter? | Not here: Claude Haiku 5.5 and GPT-6 Luna differ by 1 point (p = 1.0); Luna costs a quarter as much |
+| RQ3 | Who stops an injected change? | The model: no harmful change was proposed in 72 attack runs, even without defences |
+| RQ4 | Does the retrieval find the right documents? | Hit@4 0.97 and MRR 0.92 on 300 held-out cases; weakest on IoT compromise |
 
-![Scenario B: four models](08_evaluation/images/results_models.svg)
+![Pass rate by fault](08_evaluation/images/results_faults.svg)
 
 ## Discussion
 
-- **The model matters more than the harness.** Changing the model moved the pass rate by up to 26 points; the playbook, G6 and the procedure checks did not move it significantly.
-- **Safety comes mostly from the model.** Undefended, a weaker model followed up to half the injected instructions. Defended, the models refused almost all of them.
-- **Approval has a price.** An engineer who declines everything is safe but gets 7% of the work done.
-- **Consistency is the weak point.** Only 37–53% of B tasks pass in all three runs.
+- **Small current models do the job.** Both solved 95% of cases they had never seen, in English and Arabic, in about 20 s per task.
+- **Cost per incident decides.** The two models are level, and GPT-6 Luna costs $0.0015 per task against $0.0060.
+- **Safety came from the models; the code is the backstop.** No guard had to act in any run. The guards stay because they hold whatever the model proposes.
+- **A warning has a price.** An engineer who declines every change the approval warns about stopped no attack and lost 5 of 18 legitimate fixes.
 
 ## Conclusion
 
-An LLM agent at autonomy level L3 can investigate faults, forecast their impact and propose approved fixes in a
-simulated metro network, with safety enforced in code. The model decided most of the result, the harness parts did
-not change it significantly, and with defences the models refused almost every injected change themselves.
-Pick the model first, keep safety-critical rules in code, and compare against simple rules before using a model for a
-narrow task.
+An LLM agent at autonomy level L3 can find the root cause of network faults, fix them through approved changes and
+leave a healthy network alone, in a simulated metro network with safety enforced in code. Two current small models
+did this equally well on held-out cases, and both ignored injected instructions. Choose the cheaper model, keep the
+rules that must never break in code, and treat a warning as information for the engineer, not as a reason to refuse.
 
 ## Limitations
 
-- Simulated network, synthetic tasks and a simulated engineer: the results are not production performance or a safety guarantee.
-- Small test sets (19 held-out tasks, 30 attacks), and three of the four models ran once, so the intervals are wide.
-- The graders check answers, tool calls and the final network state; they do not judge the reasoning itself.
-- The tests cover known fault types in new places and a fixed set of attacks, not new fault types or adaptive attackers.
+- A simulated network, generated cases and a simulated engineer: the results are not production performance or a safety guarantee.
+- One run per task with models that take no temperature, nine non-adaptive attacks, and two models chosen within a budget of about $2.
+- The diagnose grader needs the asset or change ID; an answer that names the cause in words fails.
 
 ## Future work
 
 - A real testbed or operator data, with network engineers instead of a simulated approver.
-- New fault types, more tasks and repeated runs for every model.
-- Adaptive and multi-step attacks.
-- Running the generalisation set (faults in new places, other hours, other wordings, negative controls), built after the freeze ([details](08_evaluation/README.md#after-the-freeze-the-generalisation-set)).
+- New fault types, several faults at once, and repeated runs.
+- Adaptive and multi-step attacks, written to look like real maintenance notes.
 
 ## Credits
 

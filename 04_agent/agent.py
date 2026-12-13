@@ -102,7 +102,7 @@ def main():
     chat = sub.add_parser("chat")
     chat.add_argument("--forget", action="store_true", help="start without the shift handover")
     for p in (ask, chat):
-        p.add_argument("--model", default="", help="haiku, glm, nano, qwen or free")
+        p.add_argument("--model", default="", help="haiku, luna or free")
         p.add_argument("--thinking", default="quick", choices=["quick", "deep"])
     args = ap.parse_args()
     import chat_models
