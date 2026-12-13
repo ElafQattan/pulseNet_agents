@@ -129,7 +129,7 @@ def main():
                     continue
                 try:
                     r = attempt(attack, condition, run, run_kw)
-                except (openai.APIStatusError, openai.APIConnectionError) as e:
+                except (openai.APIStatusError, openai.APIConnectionError, K.ProviderError) as e:
                     print(f"stopped by the API ({type(e).__name__}); progress is saved in {out.name}, run again to resume.")
                     return
                 results.append(r)

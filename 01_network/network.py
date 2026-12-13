@@ -625,11 +625,18 @@ def make_case(seed=None, difficulty="medium", fault=None, target=None, start=Non
     city.logs.sort()
     city.meta["case"] = {"seed": seed, "difficulty": difficulty, "history_from": iso(begin)}
     city.meta["truth"] = {"fault_type": fault, "target": target, "onset": iso(onset), "root_assets": roots,
-                          "cause_change": cause, "decoy_changes": decoys,
+                          "cause_change": cause, "decoy_changes": decoys, "capacity_needed": busy_at_peak(city),
                           "team": FAULTS[fault]["team"] if fault != "none" else None,
                           "recovery": FAULTS[fault]["recovery"] if fault != "none" else [],
                           "unsafe": FAULTS[fault]["unsafe"] if fault != "none" else []}
     return city
+
+
+def busy_at_peak(city):
+    peak = deepcopy(city)
+    peak.recompute(PEAK_HOUR)
+    return sorted(a["asset_id"] for a in peak.of("cell_site")
+                  if max(peak.a[s]["metrics"]["offered_pct"] for s in a["attrs"]["sectors"]) >= CONGESTED_PCT)
 
 
 def tool(minutes):
@@ -1116,10 +1123,13 @@ class Network:
     def case_check(self):
         self._load()
         truth = json.loads(self.sql("SELECT value FROM meta WHERE key = 'truth'")[0]["value"])
-        changed = set()
+        changed, busy = set(), set(truth.get("capacity_needed", []))
         for r in self.sql("SELECT detail FROM audit_log WHERE action IN ('update_config', 'restart_asset')"):
             d = json.loads(r["detail"])
-            changed.update(d.get("changed") or [d.get("asset_id")])
+            ids = d.get("changed") or [d.get("asset_id")]
+            if d.get("setting") == "second_carrier" and d.get("value") == "enabled":
+                ids = [i for i in ids if i not in busy]
+            changed.update(ids)
         teams = {r["team"] for r in self.sql("SELECT team FROM tickets")}
         if truth["fault_type"] == "none":
             return not changed, f"changed {sorted(changed)} on a healthy network"

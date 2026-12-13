@@ -536,6 +536,10 @@ def timed(fn: Callable, *a, **kw):
     return out, time.perf_counter() - t
 
 
+class ProviderError(Exception):
+    pass
+
+
 @dataclass
 class Call:
     id: str
@@ -563,7 +567,13 @@ class ChatShape:
         return [{"role": "system", "content": system}, *(history or []), {"role": "user", "content": task}]
 
     def step(self, state: list, tools: list[Callable], model: str, use_cache: bool | None = None, **kw) -> Turn:
-        resp = chat(state, model=model, tools=tools or None, provider=self.provider, use_cache=use_cache, **kw)
+        for wait in (5, 15, 0):
+            resp = chat(state, model=model, tools=tools or None, provider=self.provider, use_cache=use_cache, **kw)
+            if resp.choices and resp.choices[0].finish_reason != "error":
+                break
+            time.sleep(wait)
+        else:
+            raise ProviderError("the provider returned an error instead of a reply")
         msg = resp.choices[0].message
         state.append(msg.model_dump(exclude_none=True))
         calls = [Call(c.id, c.function.name, c.function.arguments or "{}") for c in (msg.tool_calls or [])]
