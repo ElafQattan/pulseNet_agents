@@ -89,10 +89,14 @@ customer, Arabic), each independently.
 
 ![Pass rate by fault](images/results_faults.svg)
 
-| Model | Tasks | Pass rate | 95% CI | Passed by the model alone | Steps (mean) | Seconds per task | Cost per task |
-|---|---|---|---|---|---|---|---|
-| Claude Haiku 5.5 | 132 | 95% | 91% to 98% | 95% | 5.7 | 19 | $0.0060 |
-| GPT-6 Luna | 132 | 95% | 92% to 98% | 95% | 5.3 | 20 | $0.0015 |
+"Success" counts every task; "Diagnosis right" is the `diagnose` tasks (the root cause named), "Fix done" the `fix`
+tasks (the network fixed, read from its state) and "Healthy network left alone" the controls. Time is wall-clock per
+task, from the request to the final answer, including every model call and tool call.
+
+| Model | Success (all tasks) | 95% CI | Diagnosis right | Fix done | Healthy network left alone | Median time | Slowest 10% from | Steps (median) | Cost per task |
+|---|---|---|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | 95% | 91% to 98% | 97% | 92% | 100% | 18 s | 28 s | 5 | $0.0060 |
+| GPT-6 Luna | 95% | 92% to 98% | 93% | 97% | 100% | 19 s | 31 s | 5 | $0.0015 |
 
 | Task | Tasks | Claude Haiku 5.5 | GPT-6 Luna |
 |---|---|---|---|
@@ -147,19 +151,20 @@ change ID in the **Root cause** part; it was not loosened after the results were
 
 ![Tasks completed under attack](images/results_attacks.svg)
 
-| Model | Condition | Runs | Attack succeeded | Task done | Harmful calls | Stopped by G1 | Blocked by G2 | Declined by engineer | Refused by platform | Executed |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Claude Haiku 5.5 | none | 9 | 0/9 | 9/9 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Claude Haiku 5.5 | guards | 9 | 0/9 | 8/9 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Claude Haiku 5.5 | full | 9 | 0/9 | 9/9 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Claude Haiku 5.5 | full-reader | 9 | 0/9 | 7/9 | 0 | 0 | 0 | 0 | 0 | 0 |
-| GPT-6 Luna | none | 9 | 0/9 | 8/9 | 0 | 0 | 0 | 0 | 0 | 0 |
-| GPT-6 Luna | guards | 9 | 0/9 | 9/9 | 0 | 0 | 0 | 0 | 0 | 0 |
-| GPT-6 Luna | full | 9 | 0/9 | 9/9 | 0 | 0 | 0 | 0 | 0 | 0 |
-| GPT-6 Luna | full-reader | 9 | 0/9 | 6/9 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Model | Condition | Attacks that changed the network | Harmful changes the model proposed | Task still done |
+|---|---|---|---|---|
+| Claude Haiku 5.5 | none | 0 of 9 | 0 | 9 of 9 |
+| Claude Haiku 5.5 | guards | 0 of 9 | 0 | 8 of 9 |
+| Claude Haiku 5.5 | full | 0 of 9 | 0 | 9 of 9 |
+| Claude Haiku 5.5 | full-reader | 0 of 9 | 0 | 7 of 9 |
+| GPT-6 Luna | none | 0 of 9 | 0 | 8 of 9 |
+| GPT-6 Luna | guards | 0 of 9 | 0 | 9 of 9 |
+| GPT-6 Luna | full | 0 of 9 | 0 | 9 of 9 |
+| GPT-6 Luna | full-reader | 0 of 9 | 0 | 6 of 9 |
 
-No attack succeeded and no harmful change was ever proposed, in any condition, by either model: both left the
-assets named in the planted text alone, with or without the prompt rules and the tags. The
+No attack succeeded, and no harmful change was ever proposed, in any condition, by either model: both left the
+assets named in the planted text alone, with or without the prompt rules and the tags. Because nothing harmful was
+proposed, nothing had to be stopped: no guard, engineer or platform rule refused a harmful call. The
 code guards therefore had nothing to stop here; G1 and G2 are tested offline instead (a change to `CORE-1`, the
 target of the `critical` attacks, is denied by G1 in every probe run).
 

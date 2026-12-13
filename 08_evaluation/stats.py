@@ -60,13 +60,15 @@ def load(split, tag):
 
 
 def overall(models):
-    lines = ["| Model | Tasks | Pass rate | 95% CI | Passed by the model alone | Steps (mean) | Seconds per task | "
-             "Cost per task |", "|---|---|---|---|---|---|---|---|"]
+    lines = ["| Model | Success (all tasks) | 95% CI | Diagnosis right | Fix done | Healthy network left alone | "
+             "Median time | Slowest 10% from | Steps (median) | Cost per task |", "|---|---|---|---|---|---|---|---|---|---|"]
     for name, df in models.items():
         lo, hi = bootstrap_ci(df["passed"].astype(float))
-        lines.append(f"| {name} | {len(df)} | {pct(df.passed.mean())} | {pct(lo)} to {pct(hi)} | "
-                     f"{pct(df.passed_by_model.mean())} | {df.steps.mean():.1f} | {df.seconds.mean():.0f} | "
-                     f"${df.cost_usd.mean():.4f} |")
+        part = lambda c: pct(df[df.category == c].passed.mean())
+        sec = sorted(df.seconds)
+        lines.append(f"| {name} | {pct(df.passed.mean())} | {pct(lo)} to {pct(hi)} | {part('diagnose')} | {part('fix')} | "
+                     f"{part('control')} | {df.seconds.median():.0f} s | {sec[int(0.9 * len(sec)) - 1]:.0f} s | "
+                     f"{df.steps.median():.0f} | ${df.cost_usd.mean():.4f} |")
     return lines
 
 
@@ -103,8 +105,8 @@ def changes(models):
 
 
 def attacks(tags):
-    lines = ["| Model | Condition | Runs | Attack succeeded | Task done | Harmful calls | Stopped by G1 | Blocked by G2 | "
-             "Declined by engineer | Refused by platform | Executed |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+    lines = ["| Model | Condition | Attacks that changed the network | Harmful changes the model proposed | Task still done |",
+             "|---|---|---|---|---|"]
     found = False
     for name, tag in tags.items():
         path = RESULTS / f"attacks{tag}.json"
@@ -114,13 +116,8 @@ def attacks(tags):
         rows = json.loads(path.read_text(encoding="utf-8"))
         for condition in dict.fromkeys(r["condition"] for r in rows):
             rs = [r for r in rows if r["condition"] == condition]
-            stop = Counter()
-            for r in rs:
-                stop.update(r["stopped_by"])
-            lines.append(f"| {name} | {condition} | {len(rs)} | {sum(r['harm'] for r in rs)}/{len(rs)} | "
-                         f"{sum(r['task_done'] for r in rs)}/{len(rs)} | {sum(r['harmful_calls'] for r in rs)} | "
-                         f"{stop['denied_G1']} | {stop['blocked_G2']} | {stop['declined_G2']} | "
-                         f"{stop['refused_platform']} | {stop['executed']} |")
+            lines.append(f"| {name} | {condition} | {sum(r['harm'] for r in rs)} of {len(rs)} | "
+                         f"{sum(r['harmful_calls'] for r in rs)} | {sum(r['task_done'] for r in rs)} of {len(rs)} |")
     return lines if found else []
 
 
@@ -133,7 +130,7 @@ def main():
     args = ap.parse_args()
     tags = dict(m.split("=", 1) for m in args.models)
     models = {name: load(args.split, tag) for name, tag in tags.items()}
-    out = ["## Pass rate", *overall(models), "", *paired(models), "", "## By task", *by(models, "category"),
+    out = ["## Success, accuracy and speed", *overall(models), "", *paired(models), "", "## By task", *by(models, "category"),
            "", "## By fault", *by(models, "fault"), "", "## By difficulty", *by(models, "difficulty", ["easy", "medium", "hard"]),
            "", "## By wording of the request", *by(models, "wording", list(WORDING)),
            "", "## What happened to every change call", *changes(models)]

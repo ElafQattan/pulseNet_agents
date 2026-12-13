@@ -128,6 +128,11 @@ See [the guards](05_guards/) for how each control is enforced, and [`AGENTS.md`]
 final network state, with no LLM judge. Method, every table and the statistics are in
 [8. Evaluation and results](08_evaluation/).
 
+| Model | Success (all tasks) | 95% CI | Diagnosis right | Fix done | Healthy network left alone | Median time | Slowest 10% from | Steps (median) | Cost per task |
+|---|---|---|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | 95% | 91% to 98% | 97% | 92% | 100% | 18 s | 28 s | 5 | $0.0060 |
+| GPT-6 Luna | 95% | 92% to 98% | 93% | 97% | 100% | 19 s | 31 s | 5 | $0.0015 |
+
 | | Question | Answer |
 |---|---|---|
 | RQ1 | Can the agent find and fix network faults? | Yes, in 95% of 132 tasks for both models, with no wrong root cause |
