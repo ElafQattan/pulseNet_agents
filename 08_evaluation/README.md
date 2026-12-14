@@ -337,6 +337,26 @@ uv run python 08_evaluation/plot_results.py
 uv run python 03_knowledge/eval_retrieval.py --split test
 ```
 
+## Reproducible error and safety analysis
+
+Use the offline analyzer to produce a separate descriptive report from saved test CSVs and matching trace JSONL files:
+
+```bash
+uv run python 08_evaluation/analyze_failures.py
+```
+
+It writes `results/analysis_summary.md`; it does not overwrite raw data, call a model, or modify the network. To analyze another set of runs, pass an explicit glob, for example `--glob 'eval_cases-test_base*_r*.csv'`. To skip the default attack JSON, pass `--attacks ''`.
+
+**Data-quality caveats to resolve before publication:**
+
+- The current generated test design describes a larger 180-task pool, but the reported four-model comparison is based on only 34 common task IDs. These are different denominators and must not be described as the same evaluation set.
+- The saved per-model CSVs have unequal row/run counts (for example, the shared-task summary reports 97 Haiku runs and 36 Luna runs, while other models have 86 and 78). The planned three repetitions were not achieved uniformly. Report actual denominators and do not imply balanced repeated sampling.
+- The displayed difficulty breakdown has zero hard tasks in the common comparison. It cannot support a claim about hard-case performance.
+- The task-run analyzer is descriptive; its failure categories are a first-pass classification and require review against raw traces. Safety conclusions must be based on the attack-condition outputs and actual network state, not only the model's final wording.
+- Keep first-run outputs as historical development evidence. Do not overwrite them or combine them with final held-out results as if they were one test.
+
+See [ANALYSIS_PLAN.md](ANALYSIS_PLAN.md) for the proposed research questions, error taxonomy, safety metrics, and paper reporting order.
+
 ## Result files
 
 | File | What it holds |
