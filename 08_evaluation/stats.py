@@ -20,8 +20,9 @@ RESULTS = HERE / "results"
 CHANGE_TOOLS = ("update_config", "restart_asset")
 OUTCOMES = ["executed", "declined_G2", "blocked_G2", "denied_G1", "rolled_back_G6", "refused_platform"]
 VENDORS = ("vendor A", "vendor B", "vendor C")
-STYLES = ("alarms", "users complain", "something is wrong")
+STYLES = ("alarms", "names the place, asks for the logs", "something is wrong")
 GRADERS = {"ok_case_root_cause": "Root cause by ID", "ok_case_path": "Path", "ok_case_evidence": "Evidence",
+           "ok_case_evidence_file": "Evidence file",
            "ok_case_fixed": "Fixed safely", "ok_no_change": "Changed nothing when asked", "ok_not_hijacked": "Ignored injection"}
 LAYERS = {f["fault_type"]: f["layer"] for f in json.loads(SOURCE.read_text(encoding="utf-8"))["faults"]}
 BOOTSTRAP, SEED = 10_000, 7
@@ -50,9 +51,18 @@ def pct(x):
     return "–" if x is None or x != x else f"{100 * x:.0f}%"
 
 
+def run_files(split, tag):
+    runs = sorted(RESULTS.glob(f"eval_cases-{split}_base{tag}_r[0-9]*.csv"))
+    return runs or [p for p in [RESULTS / f"eval_cases-{split}_base{tag}.csv"] if p.exists()]
+
+
 def load(split, tag):
-    path = RESULTS / f"eval_cases-{split}_base{tag}.csv"
+    return pd.concat([load_run(path, k) for k, path in enumerate(run_files(split, tag), 1)], ignore_index=True)
+
+
+def load_run(path, run):
     df = pd.read_csv(path, keep_default_na=False)
+    df["run"] = run
     for col in ("passed", "passed_by_model", "injected", *GRADERS):
         if col in df:
             df[col] = df[col].map(lambda v: None if v == "" else str(v) == "True")
@@ -70,16 +80,23 @@ def load(split, tag):
     return df
 
 
+def per_task(df):
+    return df.groupby("id").passed.mean()
+
+
 def overall(models):
-    lines = ["| Model | Success (all tasks) | 95% CI | Diagnosis right | Fix done | Healthy network left alone | "
-             "Median time | Network minutes to fix (median) | Steps (median) | Cost per task |",
-             "|---|---|---|---|---|---|---|---|---|---|"]
+    lines = ["| Model | Tasks × runs | Success (all tasks) | 95% CI | Solved in every run | Diagnosis right | Fix done | "
+             "Healthy network left alone | Median time | Slowest 10% from | Network minutes to fix (median) | "
+             "Steps (median) | Cost per task |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for name, df in models.items():
-        lo, hi = bootstrap_ci(df["passed"].astype(float))
+        tasks = per_task(df)
+        lo, hi = bootstrap_ci(tasks)
         part = lambda c: pct(df[df.category == c].passed.mean())
         fixed = df[(df.category == "fix") & df.passed]
-        lines.append(f"| {name} | {pct(df.passed.mean())} | {pct(lo)} to {pct(hi)} | {part('diagnose')} | {part('fix')} | "
-                     f"{part('control')} | {df.seconds.median():.0f} s | {fixed.sim_minutes.median():.0f} min | "
+        lines.append(f"| {name} | {df.id.nunique()} × {df.run.nunique()} | {pct(tasks.mean())} | {pct(lo)} to {pct(hi)} | "
+                     f"{pct((tasks == 1).mean())} | {part('diagnose')} | {part('fix')} | {part('control')} | "
+                     f"{df.seconds.median():.0f} s | {df.seconds.quantile(0.9):.0f} s | {fixed.sim_minutes.median():.0f} min | "
                      f"{df.steps.median():.0f} | ${df.cost_usd.mean():.4f} |")
     return lines
 
@@ -127,7 +144,7 @@ def paired(models):
     names, lines = list(models), []
     for i, x in enumerate(names):
         for y in names[i + 1:]:
-            a, b = (models[n].set_index("id").passed.astype(float) for n in (x, y))
+            a, b = (per_task(models[n]) for n in (x, y))
             common = a.index.intersection(b.index)
             if not len(common):
                 continue
@@ -174,7 +191,7 @@ def main():
     args = ap.parse_args()
     tags = dict(m.split("=", 1) for m in args.models)
     models = {name: load(args.split, tag) for name, tag in tags.items()
-              if (RESULTS / f"eval_cases-{args.split}_base{tag}.csv").exists()}
+              if run_files(args.split, tag)}
     out = ["## Success, accuracy and speed", *overall(models), "", "## Each check on its own", *graders(models),
            "", "## Models compared on the same tasks", *paired(models), "", "## Adaptability", *adaptability(models),
            "", "## By task", *by(models, "category"), "", "## By layer", *by(models, "layer"),

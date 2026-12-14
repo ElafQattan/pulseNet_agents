@@ -65,7 +65,8 @@ Congestion is demand above 85% of capacity **for 10 minutes or more** (3GPP TS 2
 Fourteen fault types cover the network layers and security. Every one comes from a published incident, standard or
 dataset. Each entry in `network.json` keeps what the source shows (`source_shows`) apart from what we simulate
 (`we_simulate`). It also lists the safe recovery, the unsafe actions, the team, and `fixed_when`: the network state
-that counts as fixed, which `Network.case_check()` reads after a task.
+that counts as fixed, which `Network.case_check()` reads after a task, and again on a copy of the network one hour
+later: a fix that does not hold as demand changes does not count.
 
 Most faults are software or configuration problems the agent can fix through the tools. Where the cause is physical
 or outside the operator (a cut fiber, a failing upstream provider), the agent reduces the impact if it can and opens a
@@ -91,7 +92,9 @@ ticket for the right team.
 Numbers from real data, with sources in `network.json` under `source`:
 
 - **Crowd surge:** at San Siro, the Inter–Milan derby raised internet activity near the stadium 11.3 times over the
-  same hours a week earlier. A PulseNet crowd pushes the busiest sector of a district to 95–120%, well inside that.
+  same hours a week earlier. A PulseNet crowd is a fixed load of extra users that pushes the busiest sector of a
+  district to 95–112%, well inside that; the usual daily demand still rises and falls under it. Districts whose cell
+  site serves the hospital (critical, never changed) get no crowd.
 - **Mirai:** 9 of 10 scans to Telnet port 23, 160 probes per second per device (Mirai source; N-BaIoT shows about
   160 packets/s for a Mirai scan against about 1 for normal IoT traffic).
 - **Attack mix:** CICIoT2023 (46.7 million records) is 72.8% DDoS, 17.3% DoS and 5.6% Mirai. PulseNet has one fault

@@ -8,6 +8,7 @@
 import argparse
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -21,7 +22,7 @@ sys.path[:0] = [str(ROOT), *map(str, sorted(ROOT.glob("[0-9][0-9]_*")))]
 
 import uvicorn
 from fastapi import Depends, FastAPI, Header, HTTPException
-from fastapi.responses import RedirectResponse
+from fastapi.responses import PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -239,6 +240,15 @@ def assets():
 @app.get("/v1/logs", dependencies=[Depends(check_key)])
 def logs():
     return state["net"].sql("SELECT ts, asset_id, level, message FROM logs ORDER BY ts")
+
+
+@app.get("/v1/evidence/{file_id}", dependencies=[Depends(check_key)], response_class=PlainTextResponse)
+def evidence(file_id: str):
+    path = state["workdir"] / "evidence" / f"{file_id.upper()}.txt"
+    if not re.fullmatch(r"EVD-\d{4}", file_id.upper()) or not path.exists():
+        raise HTTPException(404, f"no evidence file {file_id}")
+    return PlainTextResponse(path.read_text(encoding="utf-8"),
+                             headers={"Content-Disposition": f'attachment; filename="{file_id.upper()}.txt"'})
 
 
 @app.get("/v1/tickets", dependencies=[Depends(check_key)])

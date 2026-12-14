@@ -710,3 +710,52 @@ def test_the_path_grader_wants_an_asset_between_cause_and_users(tmp_path):
     t, task = truth(n), {"graders": [{"type": "case_path"}]}
     assert t["chain"] and evaluate.grade(task, f"Path: DNS-1 -> {t['chain'][0]}", [], n)[0]["pass"]
     assert not evaluate.grade(task, "Path: DNS-1 is down.", [], n)[0]["pass"]
+
+
+def test_the_evidence_grader_takes_a_small_reading_and_a_time_after_the_date(tmp_path):
+    import evaluate
+    n = case(tmp_path, "dns_failure", "DNS-1")
+    t, task = truth(n), {"graders": [{"type": "case_evidence"}]}
+    when = next(r["ts"] for r in n.sql("SELECT ts FROM logs WHERE asset_id = 'DNS-1' ORDER BY ts DESC"))
+    assert "0%" in evaluate.evidence_facts(n, t)
+    assert evaluate.grade(task, "Root cause: DNS-1.\nEvidence: UDP/53 to DNS-1, 0% answered.", [], n)[0]["pass"]
+    assert evaluate.grade(task, f"Root cause: DNS-1.\nEvidence: the log at {when[:16]}.", [], n)[0]["pass"]
+    assert not evaluate.grade(task, "Root cause: DNS-1.\nEvidence: 100% of queries reach it.", [], n)[0]["pass"]
+
+
+def test_the_evidence_file_holds_the_raw_records_and_the_grader_reads_it(tmp_path):
+    import evaluate
+    n = case(tmp_path, "dns_failure", "DNS-1")
+    task = {"graders": [{"type": "case_evidence_file"}]}
+    assert not evaluate.grade(task, "", [], n)[0]["pass"]
+    saved = n.save_evidence(["DNS-1"])
+    text = (n.db.parent / "evidence" / f"{saved['file_id']}.txt").read_text(encoding="utf-8")
+    assert saved["file_id"] == "EVD-0001" and saved["log_lines"] and "answered_pct 0" in text
+    assert evaluate.grade(task, "", [], n)[0]["pass"]
+    assert "save_evidence" in Network.MCP_TOOLS and "save_evidence" not in Network.CHANGE_TOOLS
+
+
+def test_a_fix_must_still_hold_an_hour_later(tmp_path):
+    n = case(tmp_path, "crowd_surge")
+    t = truth(n)
+    n._load()
+    sites = sorted(s["asset_id"] for s in n.city.of("cell_site") if s["district"] == t["target"])
+    n._tick(40)
+    n.update_config(sites, "second_carrier", "enabled")
+    n.settle()
+    assert n.case_check()[0], n.case_check()
+    n.update_config(sites, "second_carrier", "disabled")
+    n.settle()
+    assert "60 minutes later" in n.case_check()[1] or not n.case_check()[0]
+
+
+def test_the_engineer_can_point_at_a_place_in_plain_words(tmp_path):
+    import evaluate
+    n = case(tmp_path, "dns_failure", "DNS-1")
+    who = evaluate.who_complains(n, 1)
+    assert who.startswith("The ") and "-" not in who
+    m = case(tmp_path / "crowd", "crowd_surge")
+    who = evaluate.who_complains(m, 1)
+    assert who.startswith("Users in ") and truth(m)["target"] not in who
+    styles = [t["prompt"] for t in evaluate.case_tasks("dev")]
+    assert any("{who}" in p and "logs" in p for p in styles)

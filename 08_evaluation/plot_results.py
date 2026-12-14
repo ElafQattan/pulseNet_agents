@@ -10,8 +10,18 @@ from network import FAULT_ORDER
 RESULTS = HERE / "results"
 OUT = HERE / "images"
 ALL_MODELS = {"haiku": "Claude Haiku 5.5", "luna": "GPT-6 Luna", "gemma": "Gemma 4 31B", "nemotron": "Nemotron 3 Ultra"}
-FOUND = {m: sum(1 for _ in open(RESULTS / f"eval_cases-test_base_{m}.csv", encoding="utf-8")) - 1
-         for m in ALL_MODELS if (RESULTS / f"eval_cases-test_base_{m}.csv").exists()}
+
+
+def run_files(m):
+    return sorted(RESULTS.glob(f"eval_cases-test_base_{m}_r[0-9]*.csv")) or \
+        [p for p in [RESULTS / f"eval_cases-test_base_{m}.csv"] if p.exists()]
+
+
+def rows_of(m):
+    return [r for path in run_files(m) for r in csv.DictReader(open(path, encoding="utf-8"))]
+
+
+FOUND = {m: len(rows_of(m)) for m in ALL_MODELS if run_files(m)}
 MODELS = {m: ALL_MODELS[m] for m, n in FOUND.items() if n == max(FOUND.values())}
 SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600"]
 INK, INK2, GRID = "#191919", "#666666", "#e5e5e5"
@@ -78,10 +88,6 @@ def bars(title, subtitle, groups, values, name, unit="pass rate", numbers=True):
     save(name, svg)
 
 
-def rows_of(m):
-    return list(csv.DictReader(open(RESULTS / f"eval_cases-test_base_{m}.csv", encoding="utf-8")))
-
-
 def rate(part):
     return sum(r["passed"] == "True" for r in part) / len(part) if part else None
 
@@ -90,13 +96,13 @@ def faults_chart():
     values, n = {}, 0
     for m in MODELS:
         rows = rows_of(m)
-        n = max(n, len(rows))
+        n = max(n, len({r["id"] for r in rows}))
         values[m, "all"] = rate(rows)
         for f in FAULTS:
             values[m, f] = rate([r for r in rows if r["fault"] == f])
     groups = [("all", "all\ntasks")] + [(f, LABELS[f]) for f in FAULTS]
     bars("Pass rate by fault on the held-out test cases",
-         f"{n} tasks per model (diagnose, fix and healthy controls), one run each, models that ran them all; hover a bar for its value",
+         f"{n} tasks per model (diagnose, fix and healthy controls), every run counted; hover a bar for its value",
          groups, values, "results_faults.svg", numbers=False)
 
 

@@ -19,8 +19,8 @@ Built on the SDAIA Academy course repository: only the agent loop ([`agentkit.py
   OpenStreetMap boundaries and a real daily traffic curve
 - 14 fault types across IP, transport, radio, network services and security (Mirai botnet, DDoS, break-in), each from
   a published incident, standard or dataset
-- 15 tools, 12 of them network tools served over MCP, including NetFlow-style traffic, so every claimed cause comes
-  with evidence from logs, changes, readings or traffic
+- 16 tools, 13 of them network tools served over MCP, including NetFlow-style traffic, so every claimed cause comes
+  with evidence from logs, changes, readings or traffic, and an evidence file the engineer can download
 - Hybrid retrieval (BM25 and embeddings) over runbooks, real outage reports and the 21 ITU-T, 3GPP, IETF, GSMA, NIST
   and OWASP documents they cite
 - Guards in code: critical assets from the inventory, a change record with the blast radius before every approval,

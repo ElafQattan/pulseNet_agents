@@ -34,7 +34,7 @@
   "crowd_surge": {
    "from": "same Milan data, the 14 grid squares within 500 m of San Siro stadium",
    "shows": "internet activity 20:30-22:30 on the Inter-Milan derby (22 Dec 2013, 79,311 fans) was 11.3 times the same hours a week earlier; Inter-Parma (33,732 fans) 3.3 times; Milan-Roma (37,987 fans) 7.4 times",
-   "use": "a PulseNet crowd multiplies demand so the busiest sector of the district reaches 95-120%, a factor well inside the observed spikes and one a second carrier can absorb"
+   "use": "a PulseNet crowd adds a fixed load of extra users to the district's cells, so the busiest sector reaches 95-112% at the case time, well inside the observed spikes; the crowd stays while the usual daily demand keeps changing, and a second carrier absorbs both for the next two hours"
   },
   "mirai": {
    "from": "Antonakakis et al., Understanding the Mirai Botnet, USENIX Security 2017, section 2 (SYN scans of Telnet ports 23 and 2323, 62 default credentials); Mirai source code scanner.c (9 of 10 probes to port 23) and scanner.h (160 probes per second); N-BaIoT (Meidan et al. 2018, UCI 442, CC BY 4.0): Mirai scan about 160 packets/s per device against about 1 for benign traffic"
@@ -10977,7 +10977,7 @@
    "fault_type": "crowd_surge",
    "layer": "radio capacity",
    "applies_to": "district",
-   "effects": "a crowd (prayer, match, arrivals) multiplies demand on the district's cells; sectors stay above 85%",
+   "effects": "a crowd (prayer, match, arrivals) adds extra users to the district's cells; sectors stay above 85%",
    "observability": [
     {
      "on": "cells",
@@ -11002,7 +11002,7 @@
    "team": "ran",
    "reference": "3GPP TS 22.101 clause 27; Telecom Italia Big Data Challenge, Milan (Barlacchi et al. 2015)",
    "source_shows": "Mobile demand near large events rises well above the usual level for that hour.",
-   "we_simulate": "Demand on every cell of the district is multiplied so the busiest sector reaches 95-120%; a second carrier adds 60% capacity."
+   "we_simulate": "A fixed crowd load is added to every cell of the district so the busiest sector reaches 95-112%; it stays while the daily demand changes, and a second carrier adds 60% capacity."
   },
   {
    "fault_type": "slice_qos",
