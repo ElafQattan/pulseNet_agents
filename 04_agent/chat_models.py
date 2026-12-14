@@ -7,9 +7,13 @@ import agentkit as K
 PAID = os.getenv("PULSENET_PAID_MODELS", "0" if os.getenv("RENDER") else "1") == "1"
 MODELS = [
     {"key": "haiku", "id": "anthropic/claude-haiku-5.5", "label": "Claude Haiku 5.5", "provider": "Anthropic",
-     "temperature": None, "note": "95% in our test"},
+     "temperature": None, "note": "98% in the final test"},
     {"key": "luna", "id": "openai/gpt-6-luna", "label": "GPT-6 Luna", "provider": "OpenAI", "temperature": None,
-     "note": "95% in our test, a quarter of the cost"},
+     "note": "100% in the final test, a quarter of the cost"},
+    {"key": "gemma", "id": "google/gemma-4-31b-it", "label": "Gemma 4 31B", "provider": "Amazon Bedrock",
+     "temperature": None, "note": "87% in the final test, open weights"},
+    {"key": "nemotron", "id": "nvidia/nemotron-3-ultra-550b-a55b", "label": "Nemotron 3 Ultra", "provider": "Fireworks",
+     "temperature": None, "note": "78% in the final test, open weights"},
     {"key": "free", "id": "free", "label": "Free model", "provider": None, "temperature": None,
      "note": "slow, may switch to a backup model"},
 ]

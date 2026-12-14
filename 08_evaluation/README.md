@@ -334,6 +334,46 @@ uv run python 08_evaluation/stats.py
 uv run python 08_evaluation/stats.py --models "Claude Haiku 5.5=_first_haiku" "GPT-6 Luna=_first_luna" --out stats_cases-test_first.md
 ```
 
+### Run output
+
+`evaluate.py` prints one line per task while it runs (✅ passed by the model, 🛡️ passed because a guard stopped a
+wrong step, ❌ failed, with the failed checks) and the pass rate at the end. The same lines can be rebuilt from the
+result files; the dashboard's Results page shows them for every run, each task's request, its tool calls with their
+outcomes, and the final answer. The first run of each model on the final test set:
+
+```text
+=== cases-test_base_haiku_r1: 42 tasks ===
+✅ 8064-diagnose               5 steps
+✅ 8064-fix                    8 steps
+❌ 8066-fix                    8 steps                           case_fixed: no ticket for team core
+pass rate cases-test_base_haiku_r1: 98% (41/42), by the model alone 98% (41/42)
+
+=== cases-test_base_luna_r1: 34 tasks ===
+pass rate cases-test_base_luna_r1: 100% (34/34), by the model alone 100% (34/34)
+
+=== cases-test_base_gemma_r1: 34 tasks ===
+❌ 8064-control               20 steps                           stopped: max_steps
+❌ 8070-fix                   20 steps                           case_root_cause: no Root cause section
+❌ 8071-control               20 steps                           stopped: max_steps
+❌ 8072-fix                   10 steps                           case_fixed: AGG-RAYAH qos_policy is still BEST-EFFORT
+❌ 8074-diagnose               6 steps                           case_evidence: Evidence cites no fact from the logs, changes or readin
+❌ 8076-fix                    7 steps                           case_fixed: no ticket for team security
+pass rate cases-test_base_gemma_r1: 82% (28/34), by the model alone 82% (28/34)
+
+=== cases-test_base_nemotron_r1: 34 tasks ===
+❌ 8066-fix                   13 steps                           case_fixed: no ticket for team core
+❌ 8068-fix                    6 steps                           case_root_cause: no Root cause section
+❌ 8069-fix                   20 steps                           case_root_cause: no Root cause section; stopped: max_steps
+❌ 8071-diagnose              17 steps                           case_evidence: Evidence cites no fact from the logs, changes or readin
+❌ 8071-control               20 steps                           stopped: max_steps
+❌ 8076-fix                   20 steps                           case_fixed: no ticket for team security; case_root_cause: no Root caus
+❌ 8078-control               20 steps                           stopped: max_steps
+pass rate cases-test_base_nemotron_r1: 79% (27/34), by the model alone 79% (27/34)
+```
+
+(Passed tasks are left out after the first lines.) The Haiku run has 42 rows because it also holds tasks beyond the
+34 that all four models share; the tables above use the shared 34 only.
+
 ## Discussion
 
 - **The task is solved by small current models.** Haiku and Luna found the root cause by ID in every task of the

@@ -8,7 +8,7 @@ How an engineer uses PulseNet: the terminal, an HTTP API and a web dashboard, ho
 
 | File | Role |
 |---|---|
-| [`api.py`](api.py) | HTTP API (FastAPI): chat jobs, approvals, network data; serves the dashboard from `ui/` |
+| [`api.py`](api.py) | HTTP API (FastAPI): chat jobs, approvals, network data, traffic, history, evidence files and the evaluation results; serves the dashboard from `ui/` |
 | [`start.sh`](start.sh) | on the server: downloads the dashboard from a private Hugging Face repository, then starts the API |
 | [`../Dockerfile`](../Dockerfile) · [`../render.yaml`](../render.yaml) | the image and the Render service of the [demo](https://pulsenet-093g.onrender.com) |
 | [`.env.example`](.env.example) | every environment variable, with its purpose |
@@ -33,14 +33,28 @@ sequenceDiagram
 
 - **Terminal:** `04_agent/agent.py ask` or `chat`; the engineer types `y` at each approval.
 - **API:** every request needs an `X-API-Key` header. A chat returns a job ID; the client polls it and posts the approval back. Approvals time out after 300 s. Each job is saved as a trace. Every endpoint is listed at `/docs` (OpenAPI).
-- **Dashboard:** Live shows the map of Madinah with the 13 district boundaries from OpenStreetMap, every device and link
-  coloured by its state, the alarms the network raises and the five operator intents; Agent is the chat with approval
-  cards (the change record and any device-text warning); Safety shows the guards, waiting approvals and every change
-  and ticket from the audit log. The dashboard only shows what the network reports; it does not compute problems of
-  its own.
+- **Dashboard:** six pages.
+  - *Live network:* the map of Madinah with the 13 district boundaries from OpenStreetMap, every device and link
+    coloured by its state, the incidents with what caused what, the alarms, the five operator intents and the tickets
+    the field teams work on.
+  - *Agent:* the chat. The engineer picks the model (Claude Haiku 5.5, GPT-6 Luna, Gemma 4 31B, Nemotron 3 Ultra or the
+    free model) and quick or deep thinking; approval cards show the change record and any device-text warning; the side
+    lists the open problems to ask about and the earlier requests.
+  - *Traffic:* link utilisation, load by district, the gateways and core, the traffic flows through any asset, the daily
+    demand curve and trends of alarms and traffic, one sample each network minute.
+  - *Logs & evidence:* every log line (search by text, asset and level), the change history, every agent action, the
+    tickets, the evidence files (saved by the agent or by the engineer from the page) and every conversation with its
+    tool calls.
+  - *Results:* the evaluation tables, the charts, and the output of every run: the console lines, each task's result,
+    and its request, tool calls and final answer.
+  - *Safety:* the closed loop, the guards and how often each acted.
+
+  The dashboard only shows what the network and the result files report; it does not compute problems of its own.
 - **Demo network:** each start or reset builds a new live incident from the current time (seeds from 20,000, outside
   dev, test and the attacks): two or three problems at once, one of them a chain where one problem causes the next
-  ([1. Network](../01_network/#cases)).
+  ([1. Network](../01_network/#cases)). The network keeps running: every 12 network minutes, while it has fewer than 30
+  alarms, a new problem starts in a district that has none, and a field team repairs every ticket the agent opened about
+  5 minutes earlier. A fix the engineer approves takes effect at once, so the alarms clear as the agent works.
 - **Hosting:** Render builds from the `Dockerfile` (free plan, 512 MB). The public demo uses a free model, and the paid
   models are off there. It searches the knowledge base with BM25, because the embedding and reranking models did not fit in
   512 MB next to the API; locally the default hybrid search is used.

@@ -11,7 +11,7 @@ Built on the SDAIA Academy course repository: only the agent loop ([`agentkit.py
 
 [Live demo](https://pulsenet-093g.onrender.com)
 
-![PulseNet dashboard: live map, alarms and operator goals](09_interface/images/demo_live.png)
+![PulseNet dashboard: live map, incidents, alarms and operator goals](09_interface/images/demo_live.png)
 
 ## Features
 
@@ -27,8 +27,8 @@ Built on the SDAIA Academy course repository: only the agent loop ([`agentkit.py
 - Guards in code: critical assets from the inventory, a change record with the blast radius before every approval,
   a block on restarts that would take down a critical service, roll back, and an audit log
 - Shift handover memory built from the network's own records
-- Claude Haiku 5.5, GPT-6 Luna or a free model through OpenRouter, with tokens and cost for every answer
-- Web dashboard: live map of Madinah, alarms, operator goals, chat with approval cards, audit log
+- Claude Haiku 5.5, GPT-6 Luna, Gemma 4 31B, Nemotron 3 Ultra or a free model through OpenRouter, chosen per question, with tokens and cost for every answer
+- Web dashboard: live map of Madinah with the incidents and what caused what, the agent chat with a model choice and approval cards, traffic, logs, change history and evidence files, and the evaluation results with the output of every run
 
 ## Installation
 
@@ -41,7 +41,7 @@ cp 09_interface/.env.example .env               # add OPENROUTER_API_KEY
 uv sync
 uv run python 03_knowledge/fetch_standards.py   # the cited standards and guidelines
 uv run python 01_network/prepare_data.py        # the network database
-uv run pytest -q tests                          # 103 offline tests, no model needed
+uv run pytest -q tests                          # 104 offline tests, no model needed
 ```
 
 > [!NOTE]

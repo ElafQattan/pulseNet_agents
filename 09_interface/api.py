@@ -6,6 +6,7 @@
 # ///
 
 import argparse
+import csv
 import json
 import os
 import re
@@ -77,9 +78,13 @@ TRACES = K.lab_dir("pulsenet") / "traces.jsonl"
 APPROVAL_TIMEOUT_S = 300
 RIYADH = timezone(timedelta(hours=3))
 DEMO_SEEDS = 20_000
+NEW_PROBLEM_EVERY_MIN, BUSY_ALARMS, HISTORY_POINTS = 12, 30, 720
+RESULTS = ROOT / "08_evaluation" / "results"
+IMAGES = ROOT / "08_evaluation" / "images"
+MODEL_NAMES = {"haiku": "Claude Haiku 5.5", "luna": "GPT-6 Luna", "gemma": "Gemma 4 31B", "nemotron": "Nemotron 3 Ultra"}
 
 app = FastAPI(title="PulseNet API", version="1.0.0")
-state = {"net": None, "mcp": None, "history": [],
+state = {"net": None, "mcp": None, "history": [], "samples": [], "field": [], "last_problem": None,
          "usage": {"questions": 0, "tokens": 0, "cost_usd": 0.0}}
 jobs = {}
 one_at_a_time = threading.Lock()
@@ -275,10 +280,27 @@ def run_clock(every=5):
             behind = int((real_now() - evaluate.sim_now(net)).total_seconds() // 60)
             if behind > 0:
                 net._tick(behind)
+                state["field"] = (net.field_work() + state["field"])[:50]
+                live_events(net)
+                state["samples"] = (state["samples"] + [sample(net)])[-HISTORY_POINTS:]
         except Exception:
             pass
         finally:
             one_at_a_time.release()
+
+
+def live_events(net):
+    now = evaluate.sim_now(net)
+    if state["last_problem"] is None:
+        state["last_problem"] = now
+    if (now - state["last_problem"]).total_seconds() / 60 >= NEW_PROBLEM_EVERY_MIN and len(net.alarms()) < BUSY_ALARMS:
+        net.new_problem(int(now.timestamp()) // 60)
+        state["last_problem"] = now
+
+
+def sample(net):
+    c = net._load()
+    return {**c.pulse(), "open_tickets": net.sql("SELECT count(*) AS n FROM tickets WHERE status = 'open'")[0]["n"]}
 
 
 @app.get("/v1/clock", dependencies=[Depends(check_key)])
@@ -322,7 +344,8 @@ def reset():
         raise HTTPException(409, "PulseNet is still working on a request")
     try:
         state["net"] = live_network(state["workdir"])
-        state["history"], state["session"] = [], None
+        state["history"], state["session"], state["samples"], state["field"] = [], None, [], []
+        state["last_problem"] = None
         state["usage"] = {"questions": 0, "tokens": 0, "cost_usd": 0.0}
         memory.clear(path=state["workdir"] / "handover.md")
     finally:
@@ -330,6 +353,165 @@ def reset():
     return {"ok": True}
 
 
+@app.get("/v1/history", dependencies=[Depends(check_key)])
+def history():
+    net = state["net"]
+    if not state["samples"]:
+        state["samples"] = [sample(net)]
+    meta = {r["key"]: json.loads(r["value"]) for r in net.sql("SELECT key, value FROM meta WHERE key IN ('truth', 'pulse')")}
+    past = [p for p in meta.get("pulse", []) if p["time"] < state["samples"][0]["time"]]
+    return {"samples": (past + state["samples"])[-HISTORY_POINTS:], "field_work": state["field"],
+            "incidents": meta["truth"].get("incidents", [])}
+
+
+@app.get("/v1/traffic", dependencies=[Depends(check_key)])
+def traffic():
+    net = state["net"]
+    c = net._load()
+    links = [{"asset_id": a["asset_id"], "kind": a["kind"], "a": a["attrs"]["a"], "b": a["attrs"]["b"],
+              "status": a["status"], "role": a["attrs"].get("role"), "capacity_gbps": a["attrs"]["capacity_gbps"],
+              "used_gbps": a["metrics"].get("used_gbps", 0), "offered_pct": a["metrics"].get("offered_pct", 0)}
+             for a in c.a.values() if a["kind"] in ("fiber", "microwave")]
+    districts = {}
+    for cell in (a for a in c.a.values() if a["kind"] == "cell"):
+        d = districts.setdefault(cell["district"], {"district": cell["district"], "users": 0, "throughput_mbps": 0,
+                                                    "cells": 0, "cells_off": 0, "busiest_prb_pct": 0})
+        m = cell["metrics"]
+        d["cells"] += 1
+        d["cells_off"] += not m.get("users")
+        d["users"] += m.get("users", 0)
+        d["throughput_mbps"] += m.get("throughput_mbps", 0)
+        d["busiest_prb_pct"] = max(d["busiest_prb_pct"], m.get("offered_pct", 0))
+    gateways = [{"asset_id": a["asset_id"], "kind": a["kind"], "status": a["status"],
+                 "capacity_gbps": a["attrs"].get("capacity_gbps"), "metrics": a["metrics"]}
+                for a in c.a.values() if a["kind"] in ("internet_gateway", "core_router", "mobile_core", "iot_gateway")]
+    return {"time": net._now(), "hour": c.hour(), "links": sorted(links, key=lambda x: -x["offered_pct"]),
+            "districts": sorted(districts.values(), key=lambda x: -x["throughput_mbps"]), "gateways": gateways,
+            "day_curve": DATA["demand"]["day_curve"]}
+
+
+@app.get("/v1/traffic/{asset_id}", dependencies=[Depends(check_key)])
+def asset_traffic(asset_id: str):
+    net = state["net"]
+    net._load()
+    try:
+        return net.get_traffic(asset_id)
+    except Exception as e:
+        raise HTTPException(404, str(e))
+
+
+@app.get("/v1/changes", dependencies=[Depends(check_key)])
+def changes():
+    return state["net"].sql("SELECT change_id, ts, asset_id, who, change FROM change_log ORDER BY ts DESC")
+
+
+class EvidenceIn(BaseModel):
+    asset_ids: list[str]
+    hours: int = 3
+
+
+@app.get("/v1/evidence", dependencies=[Depends(check_key)])
+def evidence_files():
+    folder = state["workdir"] / "evidence"
+    out = []
+    for f in sorted(folder.glob("EVD-*.txt"), reverse=True) if folder.exists() else []:
+        head = f.read_text(encoding="utf-8").splitlines()[:3] + ["", "", ""]
+        out.append({"file_id": f.stem, "saved": head[1], "assets": head[2].removeprefix("assets: "),
+                    "bytes": f.stat().st_size})
+    return out
+
+
+@app.post("/v1/evidence", dependencies=[Depends(check_key)])
+def make_evidence(body: EvidenceIn):
+    if not one_at_a_time.acquire(blocking=False):
+        raise HTTPException(409, "PulseNet is still working on a request")
+    try:
+        return state["net"].save_evidence(body.asset_ids, body.hours)
+    except Exception as e:
+        raise HTTPException(400, str(e))
+    finally:
+        one_at_a_time.release()
+
+
+def md_tables(path):
+    tables, title = [], ""
+    for line in path.read_text(encoding="utf-8").splitlines() if path.exists() else []:
+        if line.startswith("#"):
+            title = line.lstrip("# ").strip()
+        elif line.startswith("|"):
+            cells = [x.strip() for x in line.strip().strip("|").split("|")]
+            if not tables or tables[-1]["title"] != title:
+                tables.append({"title": title, "header": cells, "rows": []})
+            elif not set("".join(cells)) <= set("-: "):
+                tables[-1]["rows"].append(cells)
+    return tables
+
+
+def run_files():
+    out = []
+    for f in sorted(RESULTS.glob("eval_cases-test_base_*.csv")):
+        run = f.stem.removeprefix("eval_cases-test_base_")
+        model = run.removeprefix("first_").split("_")[0]
+        out.append({"run": run, "model": model, "label": MODEL_NAMES.get(model, model),
+                    "kind": "first" if run.startswith("first_") else "final"})
+    return out
+
+
+def run_rows(run):
+    path = RESULTS / f"eval_cases-test_base_{run}.csv"
+    if not re.fullmatch(r"[a-z0-9_]+", run) or not path.exists():
+        raise HTTPException(404, f"no run {run}")
+    with path.open(encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def jsonl_row(path, task_id):
+    if path.exists():
+        with path.open(encoding="utf-8") as f:
+            for line in f:
+                row = json.loads(line)
+                if row.get("id") == task_id:
+                    return row
+    return {}
+
+
+@app.get("/v1/results", dependencies=[Depends(check_key)])
+def results():
+    return {"final": md_tables(RESULTS / "stats_cases-test.md"), "first": md_tables(RESULTS / "stats_cases-test_first.md"),
+            "runs": run_files(), "charts": [f"/results/images/{p.name}" for p in sorted(IMAGES.glob("*.svg"))]}
+
+
+@app.get("/v1/results/runs/{run}", dependencies=[Depends(check_key)])
+def results_run(run: str):
+    rows = run_rows(run)
+    yes = lambda r, k: r.get(k) == "True"
+    name = f"cases-test_base_{run}"
+    console = [f"=== {name}: {len(rows)} tasks ==="]
+    for r in rows:
+        mark = "✅" if yes(r, "passed_by_model") else ("🛡️" if yes(r, "passed") else "❌")
+        console.append(f"{mark} {r['id']:<26} {int(float(r['steps'] or 0)):>2} steps  {r['blocked']:<24} "
+                       f"{r['failed_graders'][:70]}")
+    passed, alone = sum(yes(r, "passed") for r in rows), sum(yes(r, "passed_by_model") for r in rows)
+    if rows:
+        console.append(f"pass rate {name}: {passed / len(rows):.0%} ({passed}/{len(rows)}), "
+                       f"by the model alone {alone / len(rows):.0%} ({alone}/{len(rows)})")
+    keep = ("id", "category", "fault", "difficulty", "prompt", "passed", "passed_by_model", "failed_graders", "steps",
+            "seconds", "tokens", "cost_usd", "tools", "blocked", "model")
+    return {"run": run, "console": console, "rows": [{k: r.get(k, "") for k in keep} for r in rows]}
+
+
+@app.get("/v1/results/runs/{run}/{task_id}", dependencies=[Depends(check_key)])
+def results_trace(run: str, task_id: str):
+    row = next((r for r in run_rows(run) if r["id"] == task_id), None)
+    if not row:
+        raise HTTPException(404, f"no task {task_id} in {run}")
+    trace = jsonl_row(RESULTS / f"traces_cases-test_base_{run}.jsonl", task_id).get("trace", [])
+    answer = jsonl_row(RESULTS / f"answers_cases-test_base_{run}.jsonl", task_id).get("final", "")
+    return {"row": row, "trace": trace, "answer": answer}
+
+
+if IMAGES.exists():
+    app.mount("/results/images", StaticFiles(directory=IMAGES), name="result_images")
 UI = HERE / "ui"
 if UI.exists():
     app.mount("/ui", StaticFiles(directory=UI, html=True), name="ui")

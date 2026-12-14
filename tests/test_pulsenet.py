@@ -783,3 +783,25 @@ def test_the_live_network_has_several_problems_and_one_leads_to_the_next():
             assert any(who.startswith("admin from") for _, _, asset, who, _ in city.changes if asset == agg)
             assert all(core["metrics"]["cpu_pct"] > network.CPU_DROP_PCT for core in city.of("core_router"))
     assert seen == set(network.CASCADES)
+
+
+def test_a_field_team_repairs_a_ticket_and_new_problems_keep_coming(tmp_path):
+    net = Network(tmp_path, seed=20_003, start=datetime(2026, 12, 14, 18, 15), live=True)
+    city = net._load()
+    assert len(city.meta["pulse"]) == network.LIVE_HISTORY_MIN
+    district = next(i["where"] for i in city.meta["truth"]["incidents"] if i["problem"] == "power_cut")
+    site = next(s["asset_id"] for s in city.of("cell_site") if s["district"] == district and not s["critical"])
+    before = [a for a in net.alarms() if a["district"] == district]
+    net.open_ticket(site, "power", "urgent", "mains lost in the district")
+    assert net.field_work() == []
+    net._tick(network.FIELD_MIN)
+    done = net.field_work()
+    assert done and done[0]["team"] == "power" and done[0]["work"]
+    city = net._load()
+    assert all(s["hidden"]["mains"] for s in city.of("cell_site") if s["district"] == district)
+    assert len([a for a in net.alarms() if a["district"] == district]) < len(before)
+    assert net.sql("SELECT status FROM tickets")[0]["status"] == "closed"
+    added = net.new_problem(7)
+    incidents = net._load().meta["truth"]["incidents"]
+    assert added and incidents[-1]["problem"] == added["problem"] and incidents[-1]["at"]
+    assert network.target_district(net.city, added["where"]) != district

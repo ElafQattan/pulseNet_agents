@@ -621,6 +621,15 @@ class City:
         for _ in range(minutes):
             self.step()
 
+    def pulse(self):
+        alarms = self.sorted_alarms()
+        links = self.of("fiber") + self.of("microwave")
+        return {"time": iso(self.now), "alarms": len(alarms), "critical": sum(a["severity"] == "CRITICAL" for a in alarms),
+                "sites_down": sum(s["status"] == "down" for s in self.of("cell_site")),
+                "max_link_pct": max((x["metrics"].get("offered_pct", 0) for x in links), default=0),
+                "throughput_gbps": round(sum(c["metrics"].get("throughput_mbps", 0) for c in self.of("cell")) / 1000, 1),
+                "internet_gbps": round(sum(g["metrics"].get("inbound_gbps", 0) for g in self.of("internet_gateway")), 1)}
+
     def export(self):
         return {"assets": self.a, "logs": self.logs, "changes": self.changes, "meta": self.meta}
 
@@ -840,7 +849,7 @@ def make_case(seed=None, difficulty="medium", fault=None, target=None, start=Non
     return city
 
 
-LIVE_HISTORY_MIN, CASCADES = 120, ("power_cut", "break_in")
+LIVE_HISTORY_MIN, CASCADES, FIELD_MIN = 120, ("power_cut", "break_in"), 5
 AGED_BATTERY = (0.22, 0.45)
 
 
@@ -896,9 +905,10 @@ def make_incident(seed, start):
     busy, steps = start_cascade(city, kind, rng, events, now)
     taken = {"unauthorized_access", "config_route_flood"} if kind == "break_in" else set()
     others = []
-    for _ in range(rng.randint(1, 2)):
+    for _ in range(rng.randint(2, 3)):
         fault = rng.choice([f for f in FAULT_ORDER if f not in taken])
-        targets = [t for t in fault_targets(city, fault) if target_district(city, t) != busy]
+        used = {busy, *(target_district(city, t) for _, t in others)}
+        targets = [t for t in fault_targets(city, fault) if target_district(city, t) not in used]
         if not targets:
             continue
         target = rng.choice(targets)
@@ -912,7 +922,7 @@ def make_incident(seed, start):
     noise = []
     for _ in range(3):
         noise += add_noise(city, rng, begin + timedelta(minutes=rng.randint(0, LIVE_HISTORY_MIN - 10)))
-    causes = {}
+    causes, pulse = {}, []
     while city.now < now:
         for _, what, payload in sorted((e for e in events if e[0] == city.now), key=lambda e: e[1]):
             if what == "fault":
@@ -927,12 +937,77 @@ def make_incident(seed, start):
         for _, asset, level, text in [n for n in noise if n[0] == city.now]:
             city.log(asset, level, text, second=rng.randint(0, 59))
         city.step()
+        pulse.append(city.pulse())
     city.logs.sort()
+    city.meta["pulse"] = pulse
     incidents = [{"problem": p, "where": w, "caused_by": c} for p, w, c in steps]
     incidents += [{"problem": f, "where": t, "caused_by": None, "change": causes.get((f, t))} for f, t in others]
     city.meta["case"] = {"seed": seed, "difficulty": "live", "history_from": iso(begin), "injected": False}
     city.meta["truth"] = {"fault_type": "incident", "cascade": kind, "incidents": incidents, "answers": [], "chain": []}
     return city
+
+
+def repair(city, aid, team):
+    a = city.a.get(aid, {})
+    district = a.get("district") or aid
+    near = lambda x: x["asset_id"] == aid or x["district"] == district
+    done = []
+    if team == "fiber":
+        for link in city.of("fiber") + city.of("microwave"):
+            at = link["attrs"]
+            if link["hidden"].get("cut") and (near(link) or aid in (at.get("duct_id"), at.get("a"), at.get("b"))):
+                link["hidden"].pop("cut")
+                done.append(f"spliced {link['asset_id']}")
+    if team in ("power", "facilities"):
+        for site in city.of("cell_site"):
+            if near(site) and (not site["hidden"]["mains"] or site["hidden"].get("off")) and team == "power":
+                site["hidden"]["mains"] = True
+                site["hidden"].pop("off", None)
+                done.append(f"mains back on {site['asset_id']}")
+        for dc in city.of("edge_dc"):
+            if near(dc) and (dc["hidden"].get("failed_units") or dc["hidden"].get("off")):
+                dc["hidden"]["failed_units"] = 0
+                dc["hidden"].pop("off", None)
+                done.append(f"cooling restored at {dc['asset_id']}")
+    if team == "core":
+        mcore = city.a["MCORE-1"]
+        if mcore["hidden"].get("storm_at") and aid in ("MCORE-1", *[s["asset_id"] for s in city.of("critical_service")]):
+            mcore["hidden"].pop("storm_at")
+            done.append("timer T3412 set back to 54 min on MCORE-1")
+        for x in city.a.values():
+            if not near(x) and aid not in ("CORE-1", "CORE-2"):
+                continue
+            h, c = x["hidden"], x["config"]
+            if h.pop("upstream_loss", None):
+                done.append(f"provider fixed the link of {x['asset_id']}")
+            if h.pop("stopped", None):
+                done.append(f"{x['asset_id']} restarted")
+            if h.pop("offset_s", None):
+                done.append(f"{x['asset_id']} reference clock fixed")
+            for key, bad, good in (("route_filter", "disabled", "enabled"), ("firewall_rule", "block-https", "baseline"),
+                                   ("qos_policy", "BEST-EFFORT", "DEFAULT")):
+                if c.get(key) == bad:
+                    c[key] = good
+                    done.append(f"{key} on {x['asset_id']} set back to {good}")
+    if team == "security":
+        for x in city.a.values():
+            h, c = x["hidden"], x["config"]
+            if near(x) and h.pop("extra", None):
+                h.pop("peers", None)
+                c["network_access"] = "normal"
+                done.append(f"cameras behind {x['asset_id']} cleaned and back online")
+            if near(x) and h.pop("intruder", None):
+                c["mgmt_access"] = "restricted"
+                done.append(f"attacker locked out of {x['asset_id']}")
+            if h.get("ddos") and (near(x) or h["ddos"]["to"] == aid):
+                h.pop("ddos")
+                done.append(f"flood towards {x['asset_id']} filtered upstream")
+    if team == "ran":
+        for cell in city.of("cell"):
+            if (cell["attrs"]["site"] == aid or near(cell)) and cell["hidden"].pop("sleeping", None):
+                cell["hidden"].pop("sleep_min", None)
+                done.append(f"{cell['asset_id']} reset by the radio team")
+    return done
 
 
 def busy_at_peak(city):
@@ -1016,6 +1091,42 @@ class Network:
         self._load()
         self.city.run(minutes)
         self._flush()
+
+    def field_work(self):
+        self._load()
+        c, done = self.city, []
+        due = iso(c.now - timedelta(minutes=FIELD_MIN))
+        for t in self.sql("SELECT * FROM tickets WHERE status = 'open' AND created_by = 'pulsenet' AND created <= ?", (due,)):
+            work = repair(c, t["asset_id"], t["team"])
+            note = "; ".join(work) or "nothing found to repair"
+            c.log(t["asset_id"] if t["asset_id"] in c.a else "OSS-1", "INFO", f"{t['team']} team, {t['ticket_id']}: {note}")
+            self.sql("UPDATE tickets SET status = 'closed', summary = summary || ? WHERE ticket_id = ?",
+                     (f" | closed by the {t['team']} team: {note}", t["ticket_id"]))
+            done.append({"ticket_id": t["ticket_id"], "team": t["team"], "work": work})
+        if done:
+            c.recompute()
+            c.record_alarms()
+        self._flush()
+        return done
+
+    def new_problem(self, seed):
+        self._load()
+        c, rng = self.city, random.Random(seed)
+        story = c.meta["truth"]
+        used = {target_district(c, i["where"]) for i in story.get("incidents", [])}
+        fault = rng.choice(FAULT_ORDER)
+        targets = [t for t in fault_targets(c, fault) if target_district(c, t) not in used]
+        if not targets:
+            self._flush()
+            return None
+        target = rng.choice(targets)
+        _, cause = apply_fault(c, fault, target, rng, rng.choice(DATA["changes"]["people"]))
+        story.setdefault("incidents", []).append({"problem": fault, "where": target, "caused_by": None, "change": cause,
+                                                  "at": iso(c.now)})
+        c.recompute()
+        c.record_alarms()
+        self._flush()
+        return {"problem": fault, "where": target}
 
     def settle(self):
         self._load()
