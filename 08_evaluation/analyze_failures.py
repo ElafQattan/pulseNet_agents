@@ -18,7 +18,7 @@ def classify(r):
     if 'case_fixed' in d or cat=='fix' and d: return 'remediation'
     if 'ticket' in d or 'team' in d or 'procedure' in d: return 'procedure'
     if cat=='control' or 'no_change' in d or 'healthy' in d: return 'control/no-op'
-    if not r.get('final','').strip(): return 'completion/format'
+    if 'final' in r and not r.get('final','').strip(): return 'completion/format'
     return 'other/unclassified'
 def pct(n,d): return f'{100*n/d:.1f}%' if d else 'n/a'
 def main():
