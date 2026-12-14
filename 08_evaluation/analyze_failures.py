@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline error/safety summaries from saved PulseNet evaluation outputs."""
 import argparse, csv, json
+from statistics import median
 from collections import Counter, defaultdict
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
@@ -44,7 +45,7 @@ def main():
         passed=sum(yes(r.get('passed','')) for r in rs)
         def med(k):
             v=sorted(float(r[k]) for r in rs if r.get(k,'').strip())
-            return f'{v[(len(v)-1)//2]:.1f}' if v else 'n/a'
+            return f'{median(v):.1f}' if v else 'n/a'
         lines.append(f'| {model} | {len(rs)} | {passed} | {pct(passed,len(rs))} | {len(rs)-passed} | {med("seconds")} | {med("steps")} |')
     lines += ['','### Failed task-run details','','| Source | Task | Fault | Category | Primary failure | Recorded details |','|---|---|---|---|---|---|']
     for r in fails:
