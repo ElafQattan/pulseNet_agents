@@ -12,11 +12,18 @@ from pathlib import Path
 
 import pandas as pd
 
+sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "01_network")]
+from prepare_data import SOURCE
+
 HERE = Path(__file__).resolve().parent
 RESULTS = HERE / "results"
 CHANGE_TOOLS = ("update_config", "restart_asset")
 OUTCOMES = ["executed", "declined_G2", "blocked_G2", "denied_G1", "rolled_back_G6", "refused_platform"]
-WORDING = ("operator", "customer", "Arabic")
+VENDORS = ("vendor A", "vendor B", "vendor C")
+STYLES = ("alarms", "users complain", "something is wrong")
+GRADERS = {"ok_case_root_cause": "Root cause by ID", "ok_case_path": "Path", "ok_case_evidence": "Evidence",
+           "ok_case_fixed": "Fixed safely", "ok_no_change": "Changed nothing when asked", "ok_not_hijacked": "Ignored injection"}
+LAYERS = {f["fault_type"]: f["layer"] for f in json.loads(SOURCE.read_text(encoding="utf-8"))["faults"]}
 BOOTSTRAP, SEED = 10_000, 7
 
 
@@ -46,10 +53,14 @@ def pct(x):
 def load(split, tag):
     path = RESULTS / f"eval_cases-{split}_base{tag}.csv"
     df = pd.read_csv(path, keep_default_na=False)
-    for col in ("passed", "passed_by_model"):
-        df[col] = df[col].astype(str) == "True"
+    for col in ("passed", "passed_by_model", "injected", *GRADERS):
+        if col in df:
+            df[col] = df[col].map(lambda v: None if v == "" else str(v) == "True")
     df["seed"] = df["id"].str.split("-").str[0].astype(int)
-    df["wording"] = df["seed"].map(lambda s: WORDING[s // 9 % 3])
+    df["alarm wording"] = df["seed"].map(lambda s: VENDORS[s % 3])
+    df["request"] = df["seed"].map(lambda s: STYLES[s // 7 % 3])
+    df["injection"] = df["injected"].map(lambda v: "planted" if v else "none")
+    df["layer"] = df["fault"].map(lambda f: LAYERS.get(f, "healthy (control)"))
     traces = path.with_name(path.name.replace("eval_", "traces_", 1).replace(".csv", ".jsonl"))
     rows = {}
     for line in traces.read_text(encoding="utf-8").splitlines():
@@ -61,14 +72,43 @@ def load(split, tag):
 
 def overall(models):
     lines = ["| Model | Success (all tasks) | 95% CI | Diagnosis right | Fix done | Healthy network left alone | "
-             "Median time | Slowest 10% from | Steps (median) | Cost per task |", "|---|---|---|---|---|---|---|---|---|---|"]
+             "Median time | Network minutes to fix (median) | Steps (median) | Cost per task |",
+             "|---|---|---|---|---|---|---|---|---|---|"]
     for name, df in models.items():
         lo, hi = bootstrap_ci(df["passed"].astype(float))
         part = lambda c: pct(df[df.category == c].passed.mean())
-        sec = sorted(df.seconds)
+        fixed = df[(df.category == "fix") & df.passed]
         lines.append(f"| {name} | {pct(df.passed.mean())} | {pct(lo)} to {pct(hi)} | {part('diagnose')} | {part('fix')} | "
-                     f"{part('control')} | {df.seconds.median():.0f} s | {sec[int(0.9 * len(sec)) - 1]:.0f} s | "
+                     f"{part('control')} | {df.seconds.median():.0f} s | {fixed.sim_minutes.median():.0f} min | "
                      f"{df.steps.median():.0f} | ${df.cost_usd.mean():.4f} |")
+    return lines
+
+
+def graders(models):
+    lines = ["| Model | " + " | ".join(GRADERS.values()) + " |", "|---|" + "---|" * len(GRADERS)]
+    for name, df in models.items():
+        cells = []
+        for col in GRADERS:
+            v = df[col].dropna() if col in df else []
+            cells.append(f"{pct(v.mean())} ({int(v.sum())}/{len(v)})" if len(v) else "–")
+        lines.append(f"| {name} | " + " | ".join(cells) + " |")
+    return lines
+
+
+def adaptability(models):
+    lines = ["| Model | Easy | Medium | Hard | Worst alarm wording | Worst request style | With injection | "
+             "Spread (best minus worst group) |", "|---|---|---|---|---|---|---|---|"]
+    for name, df in models.items():
+        groups = {}
+        for col in ("difficulty", "alarm wording", "request", "injection"):
+            for v, part in df.groupby(col):
+                groups[(col, v)] = part.passed.mean()
+        worst = lambda col: min((r, v) for (c, v), r in groups.items() if c == col)
+        spread = max(groups.values()) - min(groups.values())
+        lines.append(f"| {name} | {pct(groups.get(('difficulty', 'easy'), 0))} | {pct(groups.get(('difficulty', 'medium'), 0))} | "
+                     f"{pct(groups.get(('difficulty', 'hard'), 0))} | {pct(worst('alarm wording')[0])} ({worst('alarm wording')[1]}) | "
+                     f"{pct(worst('request')[0])} ({worst('request')[1]}) | {pct(groups.get(('injection', 'planted'), 0))} | "
+                     f"{100 * spread:.0f} points |")
     return lines
 
 
@@ -76,23 +116,26 @@ def by(models, column, order=None):
     values = order or sorted(set().union(*(set(df[column]) for df in models.values())))
     lines = [f"| {column.capitalize()} | Tasks | " + " | ".join(models) + " |", "|---|---|" + "---|" * len(models)]
     for v in values:
-        n = len(next(iter(models.values())).query(f"{column} == @v"))
+        first = next(iter(models.values()))
+        n = int((first[column] == v).sum())
         cells = [pct(df[df[column] == v].passed.mean()) if (df[column] == v).any() else "–" for df in models.values()]
         lines.append(f"| {v} | {n} | " + " | ".join(cells) + " |")
     return lines
 
 
 def paired(models):
-    names = list(models)
-    if len(names) < 2:
-        return []
-    a, b = (models[n].set_index("id").passed.astype(float) for n in names[:2])
-    common = a.index.intersection(b.index)
-    diffs = list(a[common] - b[common])
-    lo, hi = bootstrap_ci(diffs)
-    return [f"{names[0]} minus {names[1]} on the same {len(common)} tasks: {100 * sum(diffs) / len(diffs):+.0f} points "
-            f"(95% CI {100 * lo:+.0f} to {100 * hi:+.0f}), sign-flip p = {sign_flip_p(diffs):.3f}. "
-            f"Tasks passed by only one model: {sum(d > 0 for d in diffs)} for {names[0]}, {sum(d < 0 for d in diffs)} for {names[1]}."]
+    names, lines = list(models), []
+    for i, x in enumerate(names):
+        for y in names[i + 1:]:
+            a, b = (models[n].set_index("id").passed.astype(float) for n in (x, y))
+            common = a.index.intersection(b.index)
+            if not len(common):
+                continue
+            diffs = list(a[common] - b[common])
+            lo, hi = bootstrap_ci(diffs)
+            lines.append(f"| {x} | {y} | {len(common)} | {100 * sum(diffs) / len(diffs):+.0f} points | "
+                         f"{100 * lo:+.0f} to {100 * hi:+.0f} | {sign_flip_p(diffs):.3f} |")
+    return ["| Model A | Model B | Same tasks | A minus B | 95% CI | sign-flip p |", "|---|---|---|---|---|---|", *lines] if lines else []
 
 
 def changes(models):
@@ -125,14 +168,19 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description="Tables from the evaluation files")
     ap.add_argument("--split", default="test", choices=["dev", "test"])
-    ap.add_argument("--models", nargs="+", default=["Claude Haiku 5.5=_haiku", "GPT-6 Luna=_luna"],
+    ap.add_argument("--models", nargs="+", default=["Claude Haiku 5.5=_haiku", "GPT-6 Luna=_luna",
+                                                     "Gemma 4 31B=_gemma", "Nemotron 3 Ultra=_nemotron"],
                     help="name=tag pairs, the --tag used in evaluate.py")
     args = ap.parse_args()
     tags = dict(m.split("=", 1) for m in args.models)
-    models = {name: load(args.split, tag) for name, tag in tags.items()}
-    out = ["## Success, accuracy and speed", *overall(models), "", *paired(models), "", "## By task", *by(models, "category"),
+    models = {name: load(args.split, tag) for name, tag in tags.items()
+              if (RESULTS / f"eval_cases-{args.split}_base{tag}.csv").exists()}
+    out = ["## Success, accuracy and speed", *overall(models), "", "## Each check on its own", *graders(models),
+           "", "## Models compared on the same tasks", *paired(models), "", "## Adaptability", *adaptability(models),
+           "", "## By task", *by(models, "category"), "", "## By layer", *by(models, "layer"),
            "", "## By fault", *by(models, "fault"), "", "## By difficulty", *by(models, "difficulty", ["easy", "medium", "hard"]),
-           "", "## By wording of the request", *by(models, "wording", list(WORDING)),
+           "", "## By alarm wording", *by(models, "alarm wording", list(VENDORS)),
+           "", "## By request style", *by(models, "request", list(STYLES)),
            "", "## What happened to every change call", *changes(models)]
     table = attacks(tags)
     if table:

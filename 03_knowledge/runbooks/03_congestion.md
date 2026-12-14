@@ -2,7 +2,7 @@
 id: RB-03
 title: Cell site congestion
 keywords: congestion, slow mobile data, PRB, RRC reject, capacity, second carrier, carrier aggregation, overloaded site, too many users, busy hour
-faults: 
+faults: crowd_surge
 ---
 # Cell site congestion
 

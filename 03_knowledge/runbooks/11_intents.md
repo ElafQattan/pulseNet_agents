@@ -13,9 +13,9 @@ ones most mobile operators track in some form.
 | Intent | Goal | Typical fix when violated |
 |---|---|---|
 | INT-1 | every cell site in service | restore the site (RB-02), relieve neighbours (RB-03) |
-| INT-2 | two independent paths (no shared duct) per district; no backbone link above 70 % at the evening peak | backup path over another duct (RB-01), forecast (RB-12) |
-| INT-3 | edge data center inlet at or below 27 C | migrate workloads, repair cooling (RB-06) |
-| INT-4 | no cell site runs out of battery during a power outage | energy saving, generator (RB-04) |
+| INT-2 | two independent paths (no shared duct) per district; no backbone link above 70 % at the daily peak (13:00) | backup path over another duct (RB-01), forecast (RB-12) |
+| INT-3 | edge data center inlet at or below 27 C | migrate workloads, facilities ticket |
+| INT-4 | no cell site runs out of battery during a power outage | energy saving, power ticket |
 | INT-5 | critical services reachable over protected paths and working | restore protection (RB-01), fix what they depend on (RB-14 to RB-17), inform the owner (RB-07) |
 
 ## In PulseNet

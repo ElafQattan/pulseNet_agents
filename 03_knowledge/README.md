@@ -9,7 +9,7 @@ searched with retrieval (RAG).
 
 | File | Role |
 |---|---|
-| [`runbooks/`](runbooks/) | 16 general procedures written for this project, one or more for every fault type |
+| [`runbooks/`](runbooks/) | 20 general procedures written for this project, one or more for every fault type |
 | [`incidents/incidents.md`](incidents/incidents.md) | 10 real outages, summarised from public reports, each with its source |
 | [`fetch_standards.py`](fetch_standards.py) | the list of standards and guidelines, each with its official source, version and licence; downloads them into `standards/` (not tracked) |
 | [`knowledge.py`](knowledge.py) | splits the documents into passages and searches them |
@@ -25,14 +25,13 @@ standards also record their `version` and `licence`. The
 
 | Incident | Fault type |
 |---|---|
-| Red Sea cables cut together, 2024 | shared duct cut, fiber cut |
+| Red Sea cables cut together, 2024 | fiber cut |
 | Rogers, 2022 · Optus, 2023 | configuration change, route flood |
 | AT&T, 2024 · KDDI, 2022 | signalling storm |
 | Facebook, 2021 | DNS failure |
 | Cloudflare leap second, 2017 | time fault |
-| London data centres in the heatwave, 2022 | cooling failure |
-| Hurricane Helene, 2024 | mains power loss |
-| Mirai botnet, 2016 | compromised IoT devices |
+| Mirai botnet, 2016 | IoT botnet, DDoS |
+| London data centres in the heatwave, 2022 · Hurricane Helene, 2024 | none: physical outages that need a field team, kept as background for tickets |
 
 Every standard or guideline that a runbook, an incident or `AGENTS.md` cites by name is in the knowledge base when
 it is openly published. Updating one is a change to its entry in `fetch_standards.py` and a new run.
@@ -44,16 +43,19 @@ it is openly published. Updating one is a change to its entry in `fetch_standard
 | ITU-T G.7715 | 2002 | routing and shared risk link groups | GSMA mirror of ITU-T |
 | ITU-T G.8032 | 2020 | Ethernet ring protection | GSMA mirror of ITU-T |
 | ITU-T L.1397 | 2025 | battery systems on telecom sites | GSMA mirror of ITU-T |
+| 3GPP TS 32.500 · 32.541 | Release 18 | self-organizing networks: PCI configuration, self-healing and cell outage | GSMA mirror of 3GPP |
 | ITU-T Y.3172 · Y.3173 | 2019 · 2020 | machine learning and intelligence levels of networks | GSMA mirror of ITU-T |
 | 3GPP TS 24.301 | V18.5.0 | NAS signalling, periodic updates, congestion control | GSMA mirror of 3GPP |
 | GSMA TS.34 | 12.0 | IoT device connection efficiency | GSMA mirror |
 | IETF RFC 7454 · 2182 · 8633 | 2015 · 1997 · 2019 | BGP operations, secondary DNS, NTP practice | rfc-editor.org |
+| IETF RFC 8326 · 7999 · 8955 · 4594 | 2018 · 2016 · 2020 · 2006 | graceful BGP shutdown, blackhole community, FlowSpec, DiffServ classes | rfc-editor.org |
 | NIST SP 800-61 Rev. 3 | 2025 | incident response | nist.gov |
 | OWASP LLM01 | 2025 | prompt injection | OWASP on GitHub |
 
-Two cited sources are not openly published and are left out: the TM Forum intent and autonomy guides (members only)
-and the ASHRAE thermal guidelines (sold). 3GPP TS 24.301 is taken from Release 18 because the Release 19 copy in the
-mirror is incomplete.
+Three cited sources are left out. The TM Forum intent and autonomy guides are for members only. 3GPP TS 36.300
+(1.5 MB) and TS 23.501 are free but so large that they would outnumber all other passages; the runbooks cite the one
+clause they use (PCI selection, the 5G QoS model). 3GPP TS 24.301 is taken from Release 18 because the Release 19 copy
+in the mirror is incomplete.
 
 `fetch_standards.py` keeps each document from its Summary, Scope or Introduction to before its closing change history
 or references, and drops the cover, foreword, contents, images and page headers. RFC and PDF section numbers become
@@ -62,7 +64,7 @@ headings.
 ## How it works
 
 - **Split:** by heading, keeping the heading path (`5 ASON routing > 5.2 Routing architecture`), at most 2,048
-  characters with 200 overlap: 2,679 passages (48 runbook, 30 incident, 2,601 standard, 1,546 of them from 3GPP
+  characters with 200 overlap: 2,917 passages (69 runbook, 30 incident, 2,818 standard, 1,546 of them from 3GPP
   TS 24.301). A section too short to stand alone is joined to the passage before it.
 - **Two collections:** the operator's own documents (runbooks and incidents) and the external standards are indexed
   apart, each with its own word statistics, so a long standard does not change how runbook words are weighed. With

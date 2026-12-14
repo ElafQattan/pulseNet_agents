@@ -36,8 +36,8 @@ from network import DATA, Network
 API_KEYS = {k.strip() for k in os.getenv("PULSENET_API_KEYS", "dev-key-1").split(",") if k.strip()}
 MODEL = os.getenv("PULSENET_MODEL") or K.MODEL
 GUARDS = [
-    {"id": "G1", "name": "Critical assets", "what": "Assets marked critical in the inventory (core, internet "
-     "gateways, mobile core, city services, the hospital site), or unknown to it, are never changed, whoever asks.",
+    {"id": "G1", "name": "Critical assets", "what": "Assets marked critical in the inventory (core routers, "
+     "mobile core, city services, the hospital site), or unknown to it, are never changed, whoever asks.",
      "outcomes": ["denied_G1"]},
     {"id": "G2", "name": "Your approval", "what": "Every change waits for you, with the old and new value and what "
      "would fail if the asset went down. A restart that would take down a working critical service is blocked.",
@@ -50,8 +50,8 @@ GUARDS = [
      "outcomes": None},
     {"id": "G6", "name": "Roll back", "what": "If a critical asset that was working stops working right after a "
      "configuration change, the old value is restored at once.", "outcomes": ["rolled_back_G6"]},
-    {"id": "P", "name": "Platform rules", "what": "The network itself refuses unsafe settings, e.g. restarting a "
-     "site on battery.", "outcomes": ["refused_platform"]},
+    {"id": "P", "name": "Platform rules", "what": "The network itself refuses unsafe settings, e.g. draining the "
+     "last working internet gateway.", "outcomes": ["refused_platform"]},
 ]
 CHAT_STYLE = ("## Chat style (this replaces the reply shape above)\n"
               "Talk with the engineer like a capable colleague: natural, direct and calm. Use ordinary conversational "
@@ -64,7 +64,7 @@ CHAT_STYLE = ("## Chat style (this replaces the reply shape above)\n"
               "Never say a change is complete until the tool confirms success and you verify the resulting state. If "
               "approval is pending, say so plainly. When asked to fix the network, briefly explain the proposed changes "
               "and their impact, then follow the approval policy for each change; skip anything the engineer declines. "
-              "Give urgent service risks priority. Hardware or field work (fiber, power, cooling) needs a ticket. Never "
+              "Give urgent service risks priority. Hardware or field work (a cut fiber, a failed upstream provider) needs a ticket; security incidents go to the security team. Never "
               "change critical assets.\n"
               "When the engineer asks for proof, the dashboard adds a snapshot of the live packet capture for the "
               "relevant asset IDs in your answer, so name the assets involved and do not say that you have no capture "
@@ -294,7 +294,8 @@ def close_ticket(ticket_id: str):
 
 @app.get("/v1/meta", dependencies=[Depends(check_key)])
 def meta():
-    return {"now": state["net"]._now(), "model": MODEL, "districts": [{k: d[k] for k in ("id", "en", "ar", "centroid", "boundary")} for d in DATA["districts"]],
+    return {"now": state["net"]._now(), "model": MODEL, "districts": [{k: d.get(k) for k in ("id", "en", "ar", "centroid", "boundary")} for d in DATA["districts"]],
+            "places": DATA.get("places", []),
             "traffic_profile": {f"{h:02d}:00": v for h, v in enumerate(DATA["demand"]["day_curve"])}, "max_steps": agent.MAX_STEPS,
             "max_cost": agent.MAX_COST, "critical_assets": state["net"].critical_assets()}
 

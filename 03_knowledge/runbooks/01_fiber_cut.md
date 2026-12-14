@@ -2,7 +2,7 @@
 id: RB-01
 title: Fiber cut on a backbone ring
 keywords: fiber cut, loss of signal, LOS, ring, backbone, protection switch, single-homed, roadworks, excavation, duct, OTDR, shared risk, SRLG, backup link, leased wavelength
-faults: fiber_cut, shared_duct_cut
+faults: fiber_cut
 ---
 # Fiber cut on a backbone ring
 
@@ -29,6 +29,6 @@ other way round in under 50 ms. Users rarely notice. The real damage is quieter:
 
 ## In PulseNet
 `get_asset` and `search_logs` to confirm; `trace_path` for victims and for whether a district still has a second
-path outside the duct; `forecast` the links that took over at the evening peak. Microwave links (`list_assets`, kind
+path outside the duct; `forecast` the links that took over at the daily peak. Microwave links (`list_assets`, kind
 `microwave`) run outside the fiber ducts; enable one with `update_config`, setting `state`, value `enabled` (needs
 approval). Ticket team `fiber`, priority `urgent`, naming the link, duct and OTDR distance.

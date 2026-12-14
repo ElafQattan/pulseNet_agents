@@ -129,6 +129,167 @@ def fetch_districts(path=SOURCE):
     return data["districts"]
 
 
+HOODS_QUERY = '[out:json][timeout:240];relation["boundary"="administrative"]["admin_level"="10"](24.35,39.45,24.62,39.80);out geom;'
+RING_QUERY = '[out:json][timeout:240];way["highway"~"motorway|trunk"]["name:en"~"3rd Ring|King Khalid"](24.30,39.40,24.65,39.85);out geom;'
+OUTSIDE_RING_KM = 10.0
+SPUR_KM = 3.0
+NEW_AREA_KM = 4.0
+ARTICLES = ("AL", "AR", "AS", "ASH", "AN", "AD", "ADH", "AZ", "AT", "ATH", "ABU", "BANI", "BIR", "KING", "PRINCE", "DISTRICT", "SCHEME")
+
+
+def bearing_of(x, y):
+    return round(math.degrees(math.atan2(x, y)) % 360)
+
+
+def ring_reach(raw):
+    by_sector = {}
+    for way in raw["elements"]:
+        for p in way.get("geometry", []):
+            x, y = km_xy(p["lat"], p["lon"])
+            by_sector.setdefault(int(bearing_of(x, y) // 45), []).append(math.hypot(x, y))
+    return {str(s): round(sorted(v)[len(v) // 2], 1) for s, v in sorted(by_sector.items()) if len(v) >= 20}
+
+
+def short_id(name, taken):
+    words = [w for w in "".join(c if c.isalpha() or c == " " else " " for c in name.upper()).split()]
+    words = [w for w in words if w not in ARTICLES] or words
+    for cand in (words[0], "".join(words[:2])):
+        if cand not in taken:
+            return cand
+    return f"{words[0]}{len(taken)}"
+
+
+def hoods_from_overpass(raw, reach):
+    out = []
+    for r in raw["elements"]:
+        if r["type"] != "relation" or not rings(r):
+            continue
+        ring = max(rings(r), key=len)
+        lat, lon, area = centroid(ring)
+        x, y = km_xy(lat, lon)
+        dist, bearing = math.hypot(x, y), bearing_of(x, y)
+        if dist > reach.get(str(int(bearing // 45)), OUTSIDE_RING_KM):
+            continue
+        out.append({"osm_relation": r["id"], "ar": r["tags"].get("name"), "en": r["tags"].get("name:en") or r["tags"].get("name"),
+                    "centroid": [lat, lon], "distance_km": round(dist, 1), "bearing": bearing, "area_km2": round(area, 1),
+                    "boundary": [[round(a, 5), round(b, 5)] for a, b in simplify(ring)]})
+    return sorted(out, key=lambda h: h["osm_relation"])
+
+
+def link(a, b, kind, role, capacity, nodes, duct):
+    length = round(1.3 * math.dist(km_xy(nodes[a]["lat"], nodes[a]["lon"]), km_xy(nodes[b]["lat"], nodes[b]["lon"])), 2)
+    return {"id": None, "a": a, "b": b, "kind": kind, "role": role, "capacity_gbps": capacity, "length_km": max(length, 0.2),
+            "latency_ms": round(0.1 + 0.005 * max(length, 0.2), 3), "duct_id": duct, "srlg": [duct.replace("DUCT", "SRLG")]}
+
+
+def site_node(sid, name, district, lat, lon, rng, pci, zone):
+    tech = "5G" if zone <= 2 or rng.random() < 0.5 else "4G"
+    cap = 900 if tech == "5G" else 300
+    base = (180, 420) if tech == "5G" else (70, 140)
+    sectors = [{"id": f"CELL-{sid[5:]}-{i}", "tech": tech, "azimuth": az, "tilt": 4, "pci": pci + i - 1, "power_dbm": 43,
+                "capacity_mbps": cap, "base_mbps": rng.randint(*base), "critical": False}
+               for i, az in enumerate((0, 120, 240), 1)]
+    return {"id": sid, "kind": "cell_site", "name": name, "district": district, "critical": False,
+            "lat": round(lat, 5), "lon": round(lon, 5),
+            "power": {"mains": True, "battery_kwh": 8, "battery_health": round(rng.uniform(0.7, 0.95), 2),
+                      "generator": False},
+            "sectors": sectors, "config": {"second_carrier": "disabled", "energy_saving": "disabled"}, "description": ""}
+
+
+def extend_coverage(data, hoods, places, seed=2026):
+    import random
+    rng = random.Random(seed)
+    nodes = {n["id"]: n for n in data["nodes"]}
+    taken = {d["id"] for d in data["districts"]}
+    homes = {d["osm_relation"] for d in data["districts"]}
+    aggs = {d["id"]: tuple(d["centroid"]) for d in data["districts"]}
+    near = lambda p, pool: min(pool, key=lambda k: math.dist(km_xy(*p), km_xy(*pool[k])))
+    gap = lambda p: math.dist(km_xy(*p), km_xy(*aggs[near(p, aggs)]))
+    rest = [h for h in hoods if h["osm_relation"] not in homes]
+    while True:
+        far = [h for h in rest if gap(tuple(h["centroid"])) > NEW_AREA_KM]
+        if not far:
+            break
+        pick = max(far, key=lambda h: (sum(math.dist(km_xy(*h["centroid"]), km_xy(*o["centroid"])) <= NEW_AREA_KM
+                                          for o in far), -h["osm_relation"]))
+        did = short_id(pick["en"], taken)
+        taken.add(did)
+        x, y = km_xy(*pick["centroid"])
+        zone = 2 if pick["distance_km"] < 6.5 else 3
+        data["districts"].append({"id": did, "osm_relation": pick["osm_relation"], "zone": zone,
+                                  "weight": {2: 1.0, 3: 0.8}[zone], "ar": pick["ar"], "en": pick["en"],
+                                  "direction": direction(pick["bearing"], zone), "bearing": pick["bearing"],
+                                  "distance_km": pick["distance_km"], "area_km2": pick["area_km2"],
+                                  "centroid": pick["centroid"], "boundary": pick["boundary"],
+                                  "added_for": "coverage up to the Third Ring Road"})
+        aggs[did] = tuple(pick["centroid"])
+        homes.add(pick["osm_relation"])
+        rest.remove(pick)
+    place_area = {}
+    for p in places:
+        if p.get("own_area"):
+            did = p["own_area"]
+            x, y = km_xy(*p["at"])
+            data["districts"].append({"id": did, "osm_relation": p["osm"], "zone": 3, "weight": 0.8, "ar": p["ar"],
+                                      "en": p["en"], "direction": direction(bearing_of(x, y), 3), "bearing": bearing_of(x, y),
+                                      "distance_km": round(math.hypot(x, y), 1), "area_km2": None,
+                                      "centroid": p["at"], "added_for": p["why"]})
+            aggs[did] = tuple(p["at"])
+            place_area[did] = p
+    weights = {d["id"]: d for d in data["districts"]}
+    pci = max(s["pci"] for n in data["nodes"] if n["kind"] == "cell_site" for s in n["sectors"]) + 1
+    count = {}
+    for n in data["nodes"]:
+        if n["kind"] == "cell_site":
+            count[n["district"]] = count.get(n["district"], 0) + 1
+    new_nodes, new_links = [], []
+    for did in [d for d in aggs if f"AGG-{d}" not in nodes]:
+        lat, lon = aggs[did]
+        new_nodes.append({"id": f"AGG-{did}", "kind": "aggregation_router", "name": f"{weights[did]['en']} aggregation router",
+                          "district": did, "critical": False, "lat": lat, "lon": lon,
+                          "config": {"route_filter": "enabled", "qos_policy": "DEFAULT"}, "description": ""})
+        devices = {"camera": rng.randint(20, 45), "sensor": rng.randint(200, 320), "smart_pole": rng.choice((10, 15, 20))}
+        new_nodes.append({"id": f"IOT-GW-{did}", "kind": "iot_gateway", "name": f"{weights[did]['en']} IoT gateway",
+                          "district": did, "critical": False, "attached_to": f"AGG-{did}", "lat": lat,
+                          "lon": round(lon + 0.0012, 5), "devices": devices, "capacity_mbps": 1000,
+                          "config": {"network_access": "normal"}, "description": ""})
+    all_nodes = {**nodes, **{n["id"]: n for n in new_nodes}}
+    sites = [(h["en"], tuple(h["centroid"]), h) for h in hoods if h["osm_relation"] not in
+             {d["osm_relation"] for d in data["districts"] if not d.get("added_for")}]
+    for did, p in place_area.items():
+        for i, (dy, dx) in enumerate(((0.006, 0), (-0.004, 0.006), (-0.004, -0.006))):
+            sites.append((f"{p['en']} {i + 1}", (p["at"][0] + dy, p["at"][1] + dx), {"place": did}))
+    for name, at, h in sorted(sites, key=lambda s: (s[1][0], s[1][1])):
+        did = h.get("place") or near(at, {k: v for k, v in aggs.items() if k not in place_area})
+        count[did] = count.get(did, 0) + 1
+        sid = f"SITE-{did}-{count[did]:02d}"
+        node = site_node(sid, f"{name} cell site", did, at[0], at[1], rng, pci, weights[did]["zone"])
+        if h.get("osm_relation"):
+            node["neighbourhood"] = {"en": h["en"], "ar": h["ar"], "osm_relation": h["osm_relation"]}
+        pci += 3
+        new_nodes.append(node)
+        all_nodes[sid] = node
+        spur = link(sid, f"AGG-{did}", "fiber", "spur", 10, all_nodes, f"DUCT-{sid[5:]}")
+        spur["id"] = f"SPUR-{sid[5:]}"
+        new_links.append(spur)
+    linked = {(l["a"], l["b"]) for l in data["links"]} | {(l["b"], l["a"]) for l in data["links"]}
+    duct = 0
+    for did in [d for d in aggs if f"AGG-{d}" not in nodes]:
+        others = sorted((k for k in aggs if k != did), key=lambda k: math.dist(km_xy(*aggs[did]), km_xy(*aggs[k])))
+        for other in others[:2]:
+            a, b = f"AGG-{did}", f"AGG-{other}"
+            if (a, b) in linked:
+                continue
+            duct += 1
+            trunk = link(a, b, "fiber", "trunk", 40, all_nodes, f"DUCT-X{duct}")
+            trunk["id"] = f"FIBER-{did}-{other}"
+            new_links.append(trunk)
+            linked |= {(a, b), (b, a)}
+    data["nodes"] += new_nodes
+    data["links"] += new_links
+    return data
+
+
 def write(db, case):
     db = Path(db)
     db.unlink(missing_ok=True)
@@ -152,7 +313,7 @@ COLOURS = {"C": "#fde2e2", "N": "#dbeafe", "E": "#dcfce7", "S": "#ffedd5", "W": 
 def draw_map(path=MAP, source=SOURCE):
     data = json.loads(source.read_text(encoding="utf-8"))
     nodes = {n["id"]: n for n in data["nodes"]}
-    size, scale, cx, cy = 900, 44, 450, 470
+    size, scale, cx, cy = 900, 27, 410, 450
 
     def xy(lat, lon):
         x, y = km_xy(lat, lon)
@@ -165,10 +326,10 @@ def draw_map(path=MAP, source=SOURCE):
            'font-family="Segoe UI, Helvetica, Arial, sans-serif">',
            f'<rect width="{size}" height="{size}" fill="#ffffff"/>',
            f'<text x="{size / 2}" y="32" text-anchor="middle" font-size="19" font-weight="700" fill="#1f2937">'
-           'PulseNet city network: 13 Madinah districts</text>',
+           f'PulseNet city network: {len(data["districts"])} Madinah districts, {sum(n["kind"] == "cell_site" for n in data["nodes"])} cell sites</text>',
            f'<text x="{size / 2}" y="54" text-anchor="middle" font-size="12" fill="#6b7280">District boundaries '
            '© OpenStreetMap contributors (ODbL). Network synthetic. Orange = two links in one duct.</text>']
-    for d in data["districts"]:
+    for d in [d for d in data["districts"] if d.get("boundary")]:
         points = " ".join(f"{x},{y}" for x, y in (xy(*p) for p in d["boundary"]))
         out.append(f'<polygon points="{points}" fill="{COLOURS[d["direction"]]}" stroke="#9ca3af" stroke-width="1"/>')
     for link in data["links"]:

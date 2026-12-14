@@ -15,7 +15,7 @@ Walk the path from the site towards the core. The first element that is down is 
 | First element down | Cause | What to do |
 |---|---|---|
 | the site's fiber spur or microwave link | backhaul lost | nothing helps remotely; send the transport team and protect the neighbours |
-| nothing upstream, but the site is on battery at 0 % | power | send the power team (RB-04) |
+| nothing upstream, but the site is on battery at 0 % | power | send the power team |
 | nothing upstream, the site itself is down | equipment | one remote restart; if it does not come back, send the RAN team |
 
 A restart of a site whose backhaul is cut does nothing except add an audit line and delay the real fix.

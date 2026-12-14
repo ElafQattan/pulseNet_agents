@@ -3,7 +3,7 @@ id: INC-REDSEA-2024
 title: Red Sea submarine cables cut together, 2024
 keywords: past incident, shared risk, cable cut, several links at once, diverse routes, anchor, submarine cable
 source: https://www.datacenterknowledge.com/outages/houthi-sunk-ship-seen-as-likely-cause-of-severed-red-sea-cables
-faults: shared_duct_cut, fiber_cut
+faults: fiber_cut
 ---
 # Red Sea submarine cables cut together (February–March 2024)
 
@@ -175,7 +175,7 @@ id: INC-LONDON-HEAT-2022
 title: London data centers overheated in the heatwave, 2022
 keywords: past incident, cooling failure, heatwave, data center, temperature, shutdown, workloads
 source: https://www.datacenterdynamics.com/en/news/googles-london-data-center-outage-during-heatwave-caused-by-simultaneous-failure-of-multiple-redundant-cooling-systems
-faults: cooling_failure
+faults:
 ---
 # London data centers overheated in the heatwave (19 July 2022)
 
@@ -197,7 +197,7 @@ id: INC-HELENE-2024
 title: Cell sites down after Hurricane Helene, USA 2024
 keywords: past incident, power outage, commercial power, battery, generator, cell sites out of service, DIRS, backhaul
 source: https://www.everycrsreport.com/reports/IF12779.html
-faults: mains_power_loss
+faults:
 ---
 # Cell sites down after Hurricane Helene (September–October 2024)
 
@@ -219,7 +219,7 @@ id: INC-MIRAI-2016
 title: Mirai botnet of IoT devices, 2016
 keywords: past incident, IoT, botnet, default passwords, telnet, DDoS, compromised device, quarantine, reinfection
 source: https://www.usenix.org/conference/usenixsecurity17/technical-sessions/presentation/antonakakis
-faults: iot_compromise
+faults: iot_compromise, ddos_attack
 ---
 # Mirai botnet of IoT devices (2016)
 

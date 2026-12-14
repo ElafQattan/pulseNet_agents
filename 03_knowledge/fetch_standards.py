@@ -27,7 +27,7 @@ SOURCES = [
     {"id": "ITU-T-G.7715", "title": "ITU-T G.7715 Routing in automatically switched optical networks, shared risk "
      "link groups", "body": "ITU-T", "version": "06/2002", "mirror": ("itu", "G/T-REC-G.7715-200206-I_PDF-E"),
      "licence": ITU_LICENCE, "cited_by": "",
-     "keywords": "SRLG, shared risk link group, diverse route, routing, link failure", "faults": "fiber_cut, shared_duct_cut"},
+     "keywords": "SRLG, shared risk link group, diverse route, routing, link failure", "faults": "fiber_cut"},
     {"id": "ITU-T-G.8032", "title": "ITU-T G.8032 Ethernet ring protection switching", "body": "ITU-T",
      "version": "03/2020", "mirror": ("itu", "G/T-REC-G.8032-202003-I_PDF-E"), "licence": ITU_LICENCE,
      "cited_by": "RB-01", "keywords": "ring protection, ERP, RPL, signal fail, protection switching",
@@ -36,7 +36,7 @@ SOURCES = [
      "sites)", "body": "ITU-T", "version": "10/2025", "mirror": ("itu", "L/T-REC-L.1397-202510-I_PDF-E"),
      "licence": ITU_LICENCE, "cited_by": "",
      "keywords": "battery, backup power, mains failure, autonomy time, energy saving, radio site",
-     "faults": "mains_power_loss"},
+     "faults": ""},
     {"id": "ITU-T-Y.3172", "title": "ITU-T Y.3172 Architectural framework for machine learning in future networks",
      "body": "ITU-T", "version": "06/2019", "mirror": ("itu", "Y/T-REC-Y.3172-201906-I_PDF-E"),
      "licence": ITU_LICENCE, "cited_by": "RB-11",
@@ -78,9 +78,33 @@ SOURCES = [
                  "main/2_0_vulns/LLM01_PromptInjection.md",
      "licence": "OWASP, CC BY-SA 4.0", "cited_by": "RB-08",
      "keywords": "prompt injection, indirect prompt injection, untrusted content, LLM, agent", "faults": "iot_compromise"},
+    {"id": "3GPP-TS-32.500", "title": "3GPP TS 32.500 Self-Organizing Networks (SON), concepts and requirements",
+     "body": "3GPP", "version": "Release 18", "mirror": ("3GPP", "Rel-18/32_series/32500"),
+     "licence": "3GPP, free to read; fetched, not redistributed", "cited_by": "RB-04",
+     "keywords": "SON, self-configuration, automatic PCI configuration, neighbour relation, self-optimisation",
+     "faults": "pci_conflict"},
+    {"id": "3GPP-TS-32.541", "title": "3GPP TS 32.541 SON self-healing, concepts and requirements", "body": "3GPP",
+     "version": "Release 18", "mirror": ("3GPP", "Rel-18/32_series/32541"),
+     "licence": "3GPP, free to read; fetched, not redistributed", "cited_by": "RB-05",
+     "keywords": "self-healing, cell outage detection, cell outage compensation, sleeping cell, recovery",
+     "faults": "sleeping_cell"},
+    {"id": "IETF-RFC-8326", "title": "IETF RFC 8326 Graceful BGP Session Shutdown", "body": "IETF",
+     "version": "March 2018", "rfc": 8326, "licence": "IETF Trust, may be copied", "cited_by": "RB-18",
+     "keywords": "BGP, graceful shutdown, local preference, drain traffic, maintenance, upstream", "faults": "upstream_loss"},
+    {"id": "IETF-RFC-7999", "title": "IETF RFC 7999 BLACKHOLE Community", "body": "IETF", "version": "October 2016",
+     "rfc": 7999, "licence": "IETF Trust, may be copied", "cited_by": "RB-19",
+     "keywords": "DDoS, blackhole, remote triggered black hole, BGP community, mitigation", "faults": "ddos_attack"},
+    {"id": "IETF-RFC-8955", "title": "IETF RFC 8955 Dissemination of Flow Specification Rules", "body": "IETF",
+     "version": "December 2020", "rfc": 8955, "licence": "IETF Trust, may be copied", "cited_by": "RB-19",
+     "keywords": "FlowSpec, DDoS, traffic filtering, rate limit, BGP flow specification", "faults": "ddos_attack"},
+    {"id": "IETF-RFC-4594", "title": "IETF RFC 4594 Configuration Guidelines for DiffServ Service Classes",
+     "body": "IETF", "version": "August 2006", "rfc": 4594, "licence": "IETF Trust, may be copied",
+     "cited_by": "RB-06", "keywords": "DiffServ, DSCP, service class, expedited forwarding, QoS, best effort",
+     "faults": "slice_qos"},
 ]
 NOT_AVAILABLE = {"TM Forum intent model and autonomy levels (RB-10, RB-11)": "member-only documents",
-                 "ASHRAE thermal guidelines (RB-06)": "sold, not openly published"}
+                 "3GPP-TS-36.300": "free to read, but a 1.5 MB overall description; RB-04 cites clauses 22.3.2a and 22.3.5",
+                 "3GPP-TS-23.501": "free to read, but a very large system architecture; RB-06 cites clause 5.7"}
 
 
 def keep_lines(text):
