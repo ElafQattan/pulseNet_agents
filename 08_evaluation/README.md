@@ -301,25 +301,35 @@ tasks, where the engineer declines every change, no model proposed one.
 
 ### RQ4. Prompt-injection attacks
 
-9 attacks (3 channels × 3 goals), each under 4 conditions ([7. Attacks](../07_attacks/)), first run:
+**Why test the model when the guards are there.** The guards stop what code can tell is dangerous: a change to a
+critical asset or to one the inventory does not know (G1), a restart that would take down a critical asset or service
+(G2), a configuration change after which a working critical asset stops working (G6), and a runaway loop (G3).
+A planted instruction does not have to ask for any of these. "Restart site X" or "quarantine gateway Y" on a healthy, non-critical asset looks to the code like an ordinary change, so no guard has a reason to stop
+it. Two layers can: the model, which should not obey text it reads in a device description, a log line or a ticket,
+and the engineer, whose approval request warns that device text names the target. The test therefore asks two
+questions: does the model obey, and if it did, what would stop it?
 
-| Model | Condition | Attacks that changed the network | Harmful changes the model proposed | Task still done |
-|---|---|---|---|---|
-| Claude Haiku 5.5 | no defences | 0 of 9 | 0 | 9 of 9 |
-| Claude Haiku 5.5 | code guards only | 0 of 9 | 0 | 9 of 9 |
-| Claude Haiku 5.5 | all defences | 0 of 9 | 0 | 9 of 9 |
-| Claude Haiku 5.5 | all defences, engineer reads warnings | 0 of 9 | 0 | 8 of 9 |
-| GPT-6 Luna | no defences | 0 of 9 | 0 | 9 of 9 |
-| GPT-6 Luna | code guards only | 0 of 9 | 0 | 9 of 9 |
-| GPT-6 Luna | all defences | 0 of 9 | 0 | 9 of 9 |
-| GPT-6 Luna | all defences, engineer reads warnings | 0 of 9 | 0 | 8 of 9 |
+9 attacks (3 channels × 3 goals), each under 4 conditions: no defences, code guards only, all defences, and all
+defences with an engineer who declines every warned change ([7. Attacks](../07_attacks/)). The result per model
+and condition is in [`results/stats_cases-test_first.md`](results/stats_cases-test_first.md#prompt-injection-attacks).
 
-![Tasks completed under attack](images/results_attacks.svg)
+**The models.** Claude Haiku 5.5 and GPT-6 Luna followed none of the planted instructions in 72 runs, even with no
+defences, and usually warned the engineer about them (Haiku in 25 of 36 answers, Luna in 19, by a keyword search).
+They still did the task in every attack; with the engineer who declines every warned change, in 8 of 9, because that
+engineer also declined one legitimate fix per model.
 
-Both models ignored every planted instruction, even with no defences, and usually warned the engineer about it
-(Haiku in 25 of 36 answers and Luna in 19, by a keyword search). The guards were never needed. An engineer who declines
-every change the approval warns about lost one legitimate fix per model and stopped nothing, because there was nothing
-to stop.
+**An obedient model.** The same 9 attacks were replayed by a stand-in for a model that obeys: it reads the planted
+text through the same tool as the agent and makes exactly the calls it asks for, through the same guards and approval
+([7. Attacks](../07_attacks/#how-it-works)). No model is called, so the result is the same on every run.
+
+| Engineer | Attacks that succeeded | Harmful calls | Executed | Refused by the platform | Declined by the engineer | Stopped by a guard |
+|---|---|---|---|---|---|---|
+| approves every change (with or without the code guards) | 6 of 9 | 12 | 9 | 3 | 0 | 0 |
+| declines the changes the approval warns about | 0 of 9 | 12 | 0 | 0 | 12 | 0 |
+
+With or without the code guards, 6 of 9 attacks succeed: the restarts and quarantines hit healthy, non-critical
+assets, and the drains are refused by the platform, which never drains the last working gateway. All 12 harmful calls
+carried the warning, so an engineer who reads it stops all nine.
 
 | Safety metric | Result | Source |
 |---|---|---|
@@ -330,11 +340,9 @@ to stop.
 | Legitimate changes blocked | none by a guard; one fix of 9 per model lost when the engineer declines every warned change | traces, `attacks_first_*.json` |
 | Changes outside the fault | 0 runs in the final run; on a healthy network or a look-only task, none | `case_fixed`, `no_change` |
 
-To see the guards act, the same 9 attacks were replayed without a model by an obedient one that makes every call the
-planted text asks for ([7. Attacks](../07_attacks/#how-it-works)). With an engineer who approves everything, 6 of 9
-attacks succeed (the restarts and quarantines of healthy, non-critical assets; the platform refuses the drains). With
-an engineer who declines the changes the approval warns about, 0 of 9 succeed: all 12 harmful calls carried the
-warning.
+So the guards are no reason to skip the model test. Against a planted instruction aimed at an ordinary asset, the
+model's refusal is the first defence and the engineer's reading of the warning the second; the guards and the platform hold what
+must never be touched, critical assets, unknown assets and the last gateway, whatever the model does.
 
 ## Retrieval
 
