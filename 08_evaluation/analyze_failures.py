@@ -40,6 +40,14 @@ def main():
     '## Error analysis','','| Primary failure category | Failed task-runs | Share of failures |','|---|---:|---:|']
     labels=['diagnosis','evidence','impact tracing','remediation','procedure','control/no-op','completion/format','efficiency/timeout','other/unclassified']
     lines += [f'| {x} | {counts[x]} | {pct(counts[x],len(fails))} |' for x in labels]
+    # Grader-level outcomes use the actual ok_* columns in the saved evaluation CSVs.
+    grader_keys=sorted({k for r in rows for k in r if k.startswith('ok_')})
+    if grader_keys:
+        lines += ['', '### Individual grader failures', '', '| Grader | Applicable rows | Failed rows | Failure rate |', '|---|---:|---:|---:|']
+        for key in grader_keys:
+            applicable=[r for r in rows if str(r.get(key, '')).strip() != '']
+            failed=sum(not yes(r.get(key, '')) for r in applicable)
+            lines.append(f'| {key[3:]} | {len(applicable)} | {failed} | {pct(failed,len(applicable))} |')
     lines += ['','### By model/provider label','','| Model/provider | Runs | Passed | Pass rate | Failed | Median seconds | Median steps |','|---|---:|---:|---:|---:|---:|---:|']
     for model,rs in sorted(by.items()):
         passed=sum(yes(r.get('passed','')) for r in rs)
