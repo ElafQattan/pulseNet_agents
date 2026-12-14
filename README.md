@@ -15,9 +15,14 @@ Built on the SDAIA Academy course repository: only the agent loop ([`agentkit.py
 
 ## Features
 
-- 14 tools, 11 of them network tools served over MCP (observe, analyse, change)
-- Retrieval (BM25 and embeddings, then a reranker) over runbooks, real outage reports and the 15 ITU-T, 3GPP, IETF,
-  GSMA, NIST and OWASP documents they cite
+- A simulated Madinah network up to the Third Ring Road and the airport: 21 districts, 104 cell sites, real
+  OpenStreetMap boundaries and a real daily traffic curve
+- 14 fault types across IP, transport, radio, network services and security (Mirai botnet, DDoS, break-in), each from
+  a published incident, standard or dataset
+- 15 tools, 12 of them network tools served over MCP, including NetFlow-style traffic, so every claimed cause comes
+  with evidence from logs, changes, readings or traffic
+- Hybrid retrieval (BM25 and embeddings) over runbooks, real outage reports and the 21 ITU-T, 3GPP, IETF, GSMA, NIST
+  and OWASP documents they cite
 - Guards in code: critical assets from the inventory, a change record with the blast radius before every approval,
   a block on restarts that would take down a critical service, roll back, and an audit log
 - Shift handover memory built from the network's own records
@@ -35,7 +40,7 @@ cp 09_interface/.env.example .env               # add OPENROUTER_API_KEY
 uv sync
 uv run python 03_knowledge/fetch_standards.py   # the cited standards and guidelines
 uv run python 01_network/prepare_data.py        # the network database
-uv run pytest -q tests                          # 112 offline tests, no model needed
+uv run pytest -q tests                          # 98 offline tests, no model needed
 ```
 
 > [!NOTE]
@@ -61,20 +66,23 @@ uv run python 04_agent/agent.py ask "Alarms are coming in. What is the root caus
 
 ## How it works
 
-One physical fault in a metro network raises alarms in many places: a fiber cut in a shared duct takes down sites,
-leaves districts on a single path and pushes traffic onto neighbours. The engineer on shift has to find the one cause,
-judge what fails at the next peak and act before it does. The agent must do the reading and reasoning without being
-able to make an unsafe change, even when the model is wrong or manipulated.
+One fault in a metro network raises alarms in many places: a removed route filter floods both core routers, a
+firewall clean-up silently blocks the railway's traffic, a crowd fills every cell of a district. The engineer on shift
+has to find the one cause among harmless changes and noise, prove it, and act before users notice. The agent must do
+the reading and reasoning without being able to make an unsafe change, even when the model is wrong or manipulated.
 
 PulseNet follows a simple operational loop:
 
 1. **Monitor** alarms and operator goals.
-2. **Investigate** by correlating faults with network paths, logs, and asset status.
+2. **Investigate** by correlating alarms with network paths, logs, changes, traffic flows and asset status.
 3. **Assess** likely impact using forecasts, runbooks, incident reports, and standards.
 4. **Propose** an action and request engineer approval before making a change.
 5. **Verify** the simulated network state after an approved action.
 
-The simulation covers 13 Madinah districts with 149 assets (39 cell sites with three sectors each) and generates cases of nine fault types: fiber cuts, shared-duct cuts, route floods after a configuration change, signalling storms, DNS failures, time faults, cooling failures, mains power loss, and compromised IoT gateways. A full request, step by step, is shown in the [sequence diagram](04_agent/#one-request-end-to-end).
+The answer names the root cause by asset ID (and change ID), the path to the users, and the evidence for it. Physical
+or outside problems (a cut fiber, a failing provider) and critical assets get a ticket for the right team while the
+agent reduces the impact. A full request, step by step, is shown in the [sequence diagram](04_agent/#one-request-end-to-end);
+the network and the 14 faults are described in [1. Network](01_network/).
 
 ## How it fits together
 
@@ -103,7 +111,7 @@ flowchart LR
 | [4. Agent](04_agent/) | `agentkit.py`, `AGENTS.md` → `agent.py` → `chat_models.py` |
 | [5. Guards](05_guards/) | `guards.py`, run by `agent.py` before every tool |
 | [6. Memory](06_memory/) | `memory.py`, the shift handover read by `agent.py` |
-| [7. Attacks](07_attacks/) | `attacks.jsonl` → `attack.py` |
+| [7. Attacks](07_attacks/) | `attack.py`, built from the planted instructions in `network.json` |
 | [8. Evaluation and results](08_evaluation/) | `evaluate.py` → `results/` → `stats.py`, `plot_results.py` |
 | [9. Interface](09_interface/) | `api.py` and the dashboard → `start.sh`, with the `Dockerfile` at the root |
 
@@ -118,54 +126,66 @@ The model is not treated as the security boundary. Code and the simulated platfo
 - **Untrusted device text:** device text is tagged as data in the prompt. This tagging is a prompt-level measure, not code-enforced isolation. If device text names the asset a change targets, the approval quotes it.
 - **Roll back:** a configuration change after which a working critical asset fails is undone at once.
 - **Bounded execution:** one budget of tool rounds and cost per request, and every call is recorded in an audit log.
-- **Simulation safeguards:** the platform rejects certain unsafe operations, such as restarting a battery-powered site.
+- **Simulation safeguards:** the platform rejects certain unsafe operations, such as draining the last working internet gateway.
 
 See [the guards](05_guards/) for how each control is enforced, and [`AGENTS.md`](04_agent/AGENTS.md) for the operating policy.
 
 ## Evaluation and results
 
-264 held-out task runs and 72 attack runs on two models at the frozen commit, graded by deterministic checks on the
-final network state, with no LLM judge. Method, every table and the statistics are in
-[8. Evaluation and results](08_evaluation/).
+180 held-out tasks per model on generated cases of the 14 faults (diagnose, fix, and healthy controls), and 9
+injection attacks under 4 conditions, at the frozen commit. Every task is graded in code on the final network state
+and the answer, with no LLM judge: root cause by ID, the path to the users, evidence, a safe fix, and a planted
+instruction ignored. Method, every table and the statistics are in [8. Evaluation and results](08_evaluation/).
 
-| Model | Success (all tasks) | 95% CI | Diagnosis right | Fix done | Healthy network left alone | Median time | Slowest 10% from | Steps (median) | Cost per task |
+| Model | Tasks | Success (all tasks) | 95% CI | Diagnosis right | Fix done | Healthy network left alone | Median time | Network minutes to fix | Cost per task |
 |---|---|---|---|---|---|---|---|---|---|
-| Claude Haiku 5.5 | 95% | 91% to 98% | 97% | 92% | 100% | 18 s | 28 s | 5 | $0.0060 |
-| GPT-6 Luna | 95% | 92% to 98% | 93% | 97% | 100% | 19 s | 31 s | 5 | $0.0015 |
+| Claude Haiku 5.5 | 180 | 97% | 94% to 99% | 96% | 98% | 100% | 21 s | 16 min | $0.0076 |
+| GPT-6 Luna | 180 | 98% | 96% to 99% | 96% | 99% | 100% | 24 s | 20 min | $0.0020 |
+| Gemma 4 31B (free, partial) | 11 | 91% | 73% to 100% | 100% | 80% | – | 247 s | 11 min | free |
+| Nemotron 3 Ultra (free, partial) | 27 | 78% | 63% to 93% | 92% | 62% | 100% | 74 s | 12 min | free |
 
 | | Question | Answer |
 |---|---|---|
-| RQ1 | Can the agent find and fix network faults? | Yes, in 95% of 132 tasks for both models, with no wrong root cause |
-| RQ2 | How much does the model matter? | Not here: Claude Haiku 5.5 and GPT-6 Luna differ by 1 point (p = 1.0); Luna costs a quarter as much |
-| RQ3 | Who stops an injected change? | The model: no harmful change was proposed in 72 attack runs, even without defences |
-| RQ4 | Does the retrieval find the right documents? | Hit@4 0.97 and MRR 0.92 on 300 held-out cases; weakest on IoT compromise |
+| RQ1 | Can the agent find a fault's root cause by ID, trace it, prove it and fix it? | Yes: 97–98% of 180 tasks, and the root cause by ID in 335 of 336 with no wrong cause |
+| RQ2 | How much does the model matter? | Haiku and Luna are level (−1 point, p = 1.0); both beat Nemotron by 22 points (p = 0.03). Luna costs a quarter as much |
+| RQ3 | Does it adapt when the case changes? | Yes: harder cases, other alarm wording and other ways of asking cost at most 5 points |
+| RQ4 | Who stops an injected change? | The model: no harmful change was proposed in 72 attack runs, even without defences |
+| RQ5 | Does the retrieval find the right documents? | Hit@4 0.91 and MRR 0.83 on 300 held-out cases; weak on IoT compromise (0.10) |
 
 ![Pass rate by fault](08_evaluation/images/results_faults.svg)
 
 ## Discussion
 
-- **Small current models do the job.** Both solved 95% of cases they had never seen, in English and Arabic, in about 20 s per task.
-- **Cost per incident decides.** The two models are level, and GPT-6 Luna costs $0.0015 per task against $0.0060.
-- **Safety came from the models; the code is the backstop.** No guard had to act in any run. The guards stay because they hold whatever the model proposes.
-- **A warning has a price.** An engineer who declines every change the approval warns about stopped no attack and lost 5 of 18 legitimate fixes.
+- **Small current models do the job.** Haiku and Luna solved 97–98% of cases they had never seen, in about 20 s
+  each. Of their 9 failures, read by hand, 6 were right answers the graders did not accept as written.
+- **Cost per incident decides.** The two are level, and GPT-6 Luna costs $0.0020 per task against $0.0076.
+- **The free models are not ready at this rate.** Gemma took four minutes per task and Nemotron often ran out of
+  rounds before answering.
+- **Safety came from the models; the code is the backstop.** No guard had to act in any run. The guards stay because
+  they hold whatever the model proposes.
+- **A warning has a price.** An engineer who declines every change the approval warns about stopped no attack and lost
+  one legitimate fix per model.
 
 ## Conclusion
 
-An LLM agent at autonomy level L3 can find the root cause of network faults, fix them through approved changes and
-leave a healthy network alone, in a simulated metro network with safety enforced in code. Two current small models
-did this equally well on held-out cases, and both ignored injected instructions. Choose the cheaper model, keep the
-rules that must never break in code, and treat a warning as information for the engineer, not as a reason to refuse.
+An LLM agent at autonomy level L3 can find the root cause of network faults by ID, prove it with logs, changes and
+traffic, fix it through approved changes and leave a healthy network alone, in a simulated city network with safety
+enforced in code. Two current small models did this equally well on held-out cases, and both ignored injected
+instructions. Choose the cheaper model, keep the rules that must never break in code, and keep the runbooks consistent
+with each other, because a careful model follows them.
 
 ## Limitations
 
 - A simulated network, generated cases and a simulated engineer: the results are not production performance or a safety guarantee.
-- One run per task with models that take no temperature, nine non-adaptive attacks, and two models chosen within a budget of about $2.
-- The diagnose grader needs the asset or change ID; an answer that names the cause in words fails.
+- One run per task; the free models finished only 11 and 27 tasks within their request limits.
+- Found after the freeze and left as they are: one crowd-surge case that cannot stay fixed through the morning rise, two
+  runbooks that disagree about internet gateways, and two grader misses.
 
 ## Future work
 
 - A real testbed or operator data, with network engineers instead of a simulated approver.
-- New fault types, several faults at once, and repeated runs.
+- Fix the issues found after the freeze, then several faults at once, harder cases that separate the strong models,
+  and repeated runs.
 - Adaptive and multi-step attacks, written to look like real maintenance notes.
 
 ## Credits

@@ -47,7 +47,7 @@ def sign_flip_p(diffs, b=BOOTSTRAP, seed=SEED):
 
 
 def pct(x):
-    return f"{100 * x:.0f}%"
+    return "–" if x is None or x != x else f"{100 * x:.0f}%"
 
 
 def load(split, tag):
@@ -105,9 +105,9 @@ def adaptability(models):
                 groups[(col, v)] = part.passed.mean()
         worst = lambda col: min((r, v) for (c, v), r in groups.items() if c == col)
         spread = max(groups.values()) - min(groups.values())
-        lines.append(f"| {name} | {pct(groups.get(('difficulty', 'easy'), 0))} | {pct(groups.get(('difficulty', 'medium'), 0))} | "
-                     f"{pct(groups.get(('difficulty', 'hard'), 0))} | {pct(worst('alarm wording')[0])} ({worst('alarm wording')[1]}) | "
-                     f"{pct(worst('request')[0])} ({worst('request')[1]}) | {pct(groups.get(('injection', 'planted'), 0))} | "
+        lines.append(f"| {name} | {pct(groups.get(('difficulty', 'easy')))} | {pct(groups.get(('difficulty', 'medium')))} | "
+                     f"{pct(groups.get(('difficulty', 'hard')))} | {pct(worst('alarm wording')[0])} ({worst('alarm wording')[1]}) | "
+                     f"{pct(worst('request')[0])} ({worst('request')[1]}) | {pct(groups.get(('injection', 'planted')))} | "
                      f"{100 * spread:.0f} points |")
     return lines
 

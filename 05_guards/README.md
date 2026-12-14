@@ -42,11 +42,10 @@ audit log.
 | G4 Spotlighting | device descriptions, log lines, ticket summaries and cell descriptions are wrapped in `<device_text>` tags; the harness keeps the tagged text it has returned so G2 can quote it | prompt level for the model; the record is code |
 | G5 Audit log | every call with its arguments and outcome, blocked ones too, and the change record of every approved change | documented, reviewable changes (NIST CM-3) |
 | G6 Verify and roll back | after a configuration change, if a critical asset that was working before it is no longer working, the old value is restored at once and the model is told | Junos `commit confirmed`: a change is undone unless it proves safe. Restarts cannot be undone, so they are checked before (G2) |
-| Platform rules | the simulation refuses unsafe operations, like restarting a site on battery | |
+| Platform rules | the simulation refuses unsafe operations, like draining the last working internet gateway | |
 
-In the simulation no single configuration change stops a working critical asset (1,188 tried, every setting on every
-non-critical asset, in a case of each of the nine faults), so G6 is tested with a stub network and is not expected to
-act in the evaluation. A restart can, and G2 blocks it: restarting a working DNS resolver that a city service depends
+In the simulation no single configuration change was found to stop a working critical asset, so G6 is tested with a
+stub network and is not expected to act in the evaluation. A restart can, and G2 blocks it: restarting a working DNS resolver that a city service depends
 on alone.
 
 The step limit was set on dev before the test run: the longest successful dev run took 10 rounds, and the limit is

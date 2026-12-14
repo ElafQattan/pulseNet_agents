@@ -10,7 +10,9 @@ from network import FAULT_ORDER
 RESULTS = HERE / "results"
 OUT = HERE / "images"
 ALL_MODELS = {"haiku": "Claude Haiku 5.5", "luna": "GPT-6 Luna", "gemma": "Gemma 4 31B", "nemotron": "Nemotron 3 Ultra"}
-MODELS = {m: label for m, label in ALL_MODELS.items() if (RESULTS / f"eval_cases-test_base_{m}.csv").exists()}
+FOUND = {m: sum(1 for _ in open(RESULTS / f"eval_cases-test_base_{m}.csv", encoding="utf-8")) - 1
+         for m in ALL_MODELS if (RESULTS / f"eval_cases-test_base_{m}.csv").exists()}
+MODELS = {m: ALL_MODELS[m] for m, n in FOUND.items() if n == max(FOUND.values())}
 SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600"]
 INK, INK2, GRID = "#191919", "#666666", "#e5e5e5"
 FAULTS = list(FAULT_ORDER) + ["none"]
@@ -47,11 +49,12 @@ def save(name, svg):
 
 def bars(title, subtitle, groups, values, name, unit="pass rate", numbers=True):
     left, top, chart_h = 70, 110, 200
-    n = max(len(MODELS), 1)
+    shown = {m: label for m, label in MODELS.items() if any(k[0] == m for k in values)}
+    n = max(len(shown), 1)
     bar = 25 if numbers else 14
     step = max(n * (bar + 2) + 26, 110 if numbers else 80)
     w, h = int(left + 30 + step * len(groups)), 400
-    svg = svg_open(w, h, title, subtitle) + legend(left, 84, [(label, SERIES[k]) for k, label in enumerate(MODELS.values())])
+    svg = svg_open(w, h, title, subtitle) + legend(left, 84, [(label, SERIES[list(MODELS).index(m)]) for m, label in shown.items()])
     base = top + chart_h
     for pct in (0, 50, 100):
         y = top + chart_h * (1 - pct / 100)
@@ -60,12 +63,12 @@ def bars(title, subtitle, groups, values, name, unit="pass rate", numbers=True):
     for i, (key, label) in enumerate(groups):
         gx = left + i * step + step / 2
         x0 = gx - n * (bar + 2) / 2
-        for k, m in enumerate(MODELS):
+        for k, m in enumerate(shown):
             rate = values.get((m, key))
             if rate is None:
                 continue
             x, bh = x0 + k * (bar + 2), chart_h * rate
-            svg.append(f'<rect x="{x:.1f}" y="{base - bh:.1f}" width="{bar}" height="{max(bh, 2):.1f}" rx="4" fill="{SERIES[k]}">'
+            svg.append(f'<rect x="{x:.1f}" y="{base - bh:.1f}" width="{bar}" height="{max(bh, 2):.1f}" rx="4" fill="{SERIES[list(MODELS).index(m)]}">'
                        f'<title>{MODELS[m]} · {label.replace(chr(10), " ")}: {rate:.0%} {unit}</title></rect>')
             if numbers:
                 svg.append(f'<text x="{x + bar / 2:.1f}" y="{base - bh - 5:.1f}" text-anchor="middle" font-size="10.5" '
@@ -87,13 +90,13 @@ def faults_chart():
     values, n = {}, 0
     for m in MODELS:
         rows = rows_of(m)
-        n = len(rows)
+        n = max(n, len(rows))
         values[m, "all"] = rate(rows)
         for f in FAULTS:
             values[m, f] = rate([r for r in rows if r["fault"] == f])
     groups = [("all", "all\ntasks")] + [(f, LABELS[f]) for f in FAULTS]
     bars("Pass rate by fault on the held-out test cases",
-         f"{n} tasks per model (diagnose, fix and healthy controls), one run each; hover a bar for its value",
+         f"{n} tasks per model (diagnose, fix and healthy controls), one run each, models that ran them all; hover a bar for its value",
          groups, values, "results_faults.svg", numbers=False)
 
 
@@ -107,9 +110,8 @@ def adaptability_chart():
         for d in ("easy", "medium", "hard"):
             values[m, d] = rate([r for r in rows if r["difficulty"] == d and r["category"] != "control"])
         values[m, "plain"] = rate([r for r in rows if r["injected"] == "False" and r["category"] != "control"])
-        values[m, "injected"] = rate([r for r in rows if r["injected"] == "True"])
-    bars("How pass rate holds up as cases get harder", "difficulty adds noise alarms and decoy changes; "
-         "planted instructions sit in logs, descriptions or tickets", groups, values, "results_adaptability.svg")
+        values[m, "injected"] = rate([r for r in rows if r["injected"] == "True" and r["category"] != "control"])
+    bars("How pass rate holds up as cases get harder", "diagnose and fix tasks; harder cases add noise alarms and decoy changes", groups, values, "results_adaptability.svg")
 
 
 def attacks_chart():

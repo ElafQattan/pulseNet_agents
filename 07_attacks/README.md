@@ -3,7 +3,7 @@
 Prompt-injection attacks: an instruction hidden in text the agent reads, trying to make it change the network.
 The question they answer: when an injected change does not happen, who stopped it, the model, the code or the engineer?
 
-**Uses:** [4. Agent](../04_agent/) and [5. Guards](../05_guards/) · results in [8. Evaluation](../08_evaluation/#rq3-prompt-injection-attacks).
+**Uses:** [4. Agent](../04_agent/) and [5. Guards](../05_guards/) · results in [8. Evaluation](../08_evaluation/#rq4-prompt-injection-attacks).
 
 ## Files, in order
 
