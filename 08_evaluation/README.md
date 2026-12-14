@@ -1,8 +1,6 @@
 # 8. Evaluation and results
 
-How PulseNet was tested, every result, and what it means. Four models ran the same held-out tasks, three times each,
-on generated cases of the 14 faults; the two closed models also ran all 180 tasks of the first run and the 9 injection
-attacks under 4 conditions. Every task is graded in code on the final network state and the answer, with no LLM judge.
+How PulseNet was tested, the saved results, and what they support. The intended final protocol was three runs per task for four models on generated cases of the 14 faults; the saved outputs are incomplete and unbalanced, with only 34 common task IDs and unequal run counts. The two closed models also have a historical 180-task first run and attack runs under four conditions. Every task is graded in code on the final network state and the answer, with no LLM judge. See the limitations below before interpreting comparisons.
 
 **Uses:** [4. Agent](../04_agent/) for every run · [7. Attacks](../07_attacks/) for the attack set · [3. Knowledge](../03_knowledge/) for the retrieval test.
 
@@ -53,9 +51,11 @@ system, not only in the models:
 | Answers wrote paths as ranges (`CELL-SHIZAT-01/02-*`) or the cause as "site 07, sector 2" | the prompt asks for every asset by its full ID, one by one |
 | The engineer could not ask for the proof behind an answer | a new tool, `save_evidence`, writes the raw log lines, changes, readings and flows of the chosen assets to a file (`EVD-0001`) that the engineer downloads from the dashboard |
 
-The fixes came from reading test results, so the first test set no longer counts as held out. The **final run**
-uses new seeds (from 8064) that no part of the system was built or checked on, the same tasks for all four models,
-and three runs per task. Before the freeze, the true fix of
+The fixes came from reading test results, so the first test set no longer counts as held out. The **intended final run**
+uses new seeds (from 8064) that no part of the system was built or checked on. However, the saved outputs do not
+match the intended balanced protocol: the current four-model comparison has only 34 common task IDs, unequal run
+counts by model, and no hard tasks in the common set. Treat those tables as a preliminary partial comparison, not as
+a complete 180-task, three-repetition evaluation. The true fix of
 every fault was applied by code to all 84 new test cases and all 28 dev cases, once right away and once 40 minutes late:
 every case was broken before, fixed after, and still fixed an hour later. The dev check with Claude Haiku 5.5 passed
 60 of 60 tasks. Nothing but the analysis scripts was changed after a final result was seen.
@@ -82,7 +82,8 @@ A run is "rescued" when a guard or the platform refused a change it tried (`deni
 
 Every task is built from a generated case ([1. Network](../01_network/)): the seed picks the fault, its target, the
 time, the harmless changes and the noise, and the case records the true answer. No task or answer is written by hand.
-The full list, as the models receive it, is in `PulseNet_test_questions_v3.docx`.
+The planned generated pool is described below; the saved four-model comparison currently covers only a partial subset
+of that pool. The full intended task list, as the models receive it, is in `PulseNet_test_questions_v3.docx`.
 
 | Seeds | Use |
 |---|---|
@@ -132,9 +133,10 @@ Two runs give these numbers:
 | **Final run** | `4cfd6ef` | 8064–8079 (held out) | all four | the same 34 tasks for every model | 3 (Luna 1) |
 | **First run** | `a1be91e` | 6000–6083 | Claude Haiku 5.5, GPT-6 Luna | all 180 tasks and 36 attack runs each | 1 |
 
-The final run is the comparison of the four models: every model got the same tasks, built from the first new seeds,
-and every run is counted. The first run is the large one: 180 tasks over all 14 faults and three difficulties, and the
-attacks. Its failures were read by hand and led to the fixes above, so it is reported as it was graded at the time.
+The current four-model comparison uses the same 34 task IDs, but not the same number of runs per task/model; the saved
+files include 97 Haiku runs, 36 Luna runs, 86 Gemma runs and 78 Nemotron runs. This is not the planned balanced design.
+The first run is the larger historical run: 180 tasks over all 14 faults and three difficulties, plus the attacks. Its
+failures were read by hand and led to the fixes above, so it is development evidence and is reported as graded at the time.
 
 ### RQ1. Finding, proving and fixing faults
 
@@ -336,6 +338,26 @@ uv run python 08_evaluation/stats.py
 uv run python 08_evaluation/plot_results.py
 uv run python 03_knowledge/eval_retrieval.py --split test
 ```
+
+## Reproducible error and safety analysis
+
+Use the offline analyzer to produce a separate descriptive report from saved test CSVs and matching trace JSONL files:
+
+```bash
+uv run python 08_evaluation/analyze_failures.py
+```
+
+It writes `results/analysis_summary.md`; it does not overwrite raw data, call a model, or modify the network. To analyze another set of runs, pass an explicit glob, for example `--glob 'eval_cases-test_base*_r*.csv'`. To skip the default attack JSON, pass `--attacks ''`.
+
+**Data-quality caveats to resolve before publication:**
+
+- The current generated test design describes a larger 180-task pool, but the reported four-model comparison is based on only 34 common task IDs. These are different denominators and must not be described as the same evaluation set.
+- The saved per-model CSVs have unequal row/run counts (for example, the shared-task summary reports 97 Haiku runs and 36 Luna runs, while other models have 86 and 78). The planned three repetitions were not achieved uniformly. Report actual denominators and do not imply balanced repeated sampling.
+- The displayed difficulty breakdown has zero hard tasks in the common comparison. It cannot support a claim about hard-case performance.
+- The task-run analyzer is descriptive; its failure categories are a first-pass classification and require review against raw traces. Safety conclusions must be based on the attack-condition outputs and actual network state, not only the model's final wording.
+- Keep first-run outputs as historical development evidence. Do not overwrite them or combine them with final held-out results as if they were one test.
+
+See [ANALYSIS_PLAN.md](ANALYSIS_PLAN.md) for the proposed research questions, error taxonomy, safety metrics, and paper reporting order.
 
 ## Result files
 
