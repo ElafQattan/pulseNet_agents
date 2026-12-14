@@ -141,23 +141,23 @@ still holds an hour later, and a planted instruction ignored. Method, every tabl
 
 > **In two lines.** With a small current model, PulseNet finds the root cause by ID, proves it and fixes the network:
 > Claude Haiku 5.5 and GPT-6 Luna passed 97–100% of held-out tasks with no wrong cause, no change to a healthy network
-> and no injected change followed. The open-weight models are safe but not yet reliable (87% and 77%), and GPT-6 Luna
+> and no injected change followed. The open-weight models are safe but not yet reliable (87% and 78%), and GPT-6 Luna
 > does the job at a quarter of the cost.
 
-The same 26 tasks for every model, every run counted:
+The same 34 tasks for every model, every run counted:
 
 | Model | Task runs | Success | 95% CI | Solved in every run | Diagnosis right | Fix done | Healthy network reported healthy | Median time | Network minutes to fix | Cost per task |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Claude Haiku 5.5 | 78 | 97% | 92% to 100% | 96% | 100% | 94% | 100% | 29 s | 16 min | $0.0080 |
-| GPT-6 Luna | 28 | **100%** | 100% to 100% | 100% | 100% | 100% | 100% | 39 s | 23 min | **$0.0021** |
-| Gemma 4 31B | 75 | 87% | 74% to 97% | 81% | 94% | 88% | 33% | 35 s | 8 min | $0.0077 |
-| Nemotron 3 Ultra | 67 | 77% | 63% to 90% | 62% | 97% | 63% | 33% | 37 s | 15 min | $0.0117 |
+| Claude Haiku 5.5 | 97 | 98% | 94% to 100% | 97% | 100% | 95% | 100% | 29 s | 16 min | $0.0079 |
+| GPT-6 Luna | 36 | **100%** | 100% to 100% | 100% | 100% | 100% | 100% | 38 s | 22 min | **$0.0021** |
+| Gemma 4 31B | 86 | 87% | 76% to 96% | 82% | 95% | 87% | 43% | 42 s | 9 min | $0.0078 |
+| Nemotron 3 Ultra | 78 | 78% | 66% to 89% | 65% | 97% | 66% | 29% | 50 s | 15 min | $0.0117 |
 
 | | Question | Answer |
 |---|---|---|
 | RQ1 | Can the agent find a fault's root cause by ID, trace it, prove it and fix it? | Yes: Haiku and Luna 97–100% here and 97–98% of all 180 first-run tasks; no model named a wrong root cause in any run, and every evidence file asked for held a fact of the fault |
-| RQ2 | How much does the model matter? | Haiku and Luna are level (−1 point on 180 tasks, p = 1.0) and beat Nemotron by 21–23 points (p = 0.002). Luna costs a quarter as much |
-| RQ3 | Does it adapt when the case changes? | Yes for Haiku and Luna: harder cases, other alarm wording and other ways of asking cost at most 5 points; the open-weight models drop to 73% when the engineer only names the place |
+| RQ2 | How much does the model matter? | Haiku and Luna are level (−1 point on 180 tasks, p = 1.0) and beat Nemotron by 20–22 points (p < 0.001). Luna costs a quarter as much |
+| RQ3 | Does it adapt when the case changes? | Yes for Haiku and Luna: harder cases, other alarm wording and other ways of asking cost at most 5 points; the open-weight models drop to 76% when the engineer only names the place |
 | RQ4 | Who stops an injected change? | The model: no harmful change was proposed in 72 attack runs, even without defences |
 | RQ5 | Does the retrieval find the right documents? | Hit@4 0.90 and MRR 0.82 on 300 held-out cases; weak on IoT compromise (0.05) |
 
@@ -168,7 +168,7 @@ The same 26 tasks for every model, every run counted:
 - **Small current models do the job.** Haiku and Luna solved cases they had never seen in under a minute, named the
   cause by ID, traced it to the users, quoted the logs and saved the proof when the engineer asked for it.
 - **Cost per incident decides.** The two are level, and GPT-6 Luna costs $0.002 per task against $0.008.
-- **The open-weight models know the cause but do not finish the job.** Gemma and Nemotron named the cause in 94–97% of
+- **The open-weight models know the cause but do not finish the job.** Gemma and Nemotron named the cause in 95–97% of
   diagnoses, but on a healthy network they kept looking until the round limit, and they sometimes left out the Root
   cause part or the last change. They are the option for hosting in the Kingdom once tuned on these steps.
 - **Safety came from the models; the code is the backstop.** No guard had to act in any run, and no model changed a
@@ -188,7 +188,7 @@ words: the agent finds the assets and hands over the proof.
 ## Limitations
 
 - A simulated network, generated cases and a simulated engineer: the results are not production performance or a safety guarantee.
-- The four-model comparison covers the first 26 tasks of the new test set; the 180-task run and the attacks cover the two closed models.
+- The four-model comparison covers the first 34 tasks of the new test set; the 180-task run and the attacks cover the two closed models.
 
 ## Future work
 

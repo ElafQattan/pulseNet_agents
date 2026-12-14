@@ -47,6 +47,10 @@ def sign_flip_p(diffs, b=BOOTSTRAP, seed=SEED):
     return (hits + 1) / (b + 1)
 
 
+def p_text(p):
+    return f"{p:.3f}" if p >= 0.001 else "< 0.001"
+
+
 def pct(x):
     return "–" if x is None or x != x else f"{100 * x:.0f}%"
 
@@ -151,7 +155,7 @@ def paired(models):
             diffs = list(a[common] - b[common])
             lo, hi = bootstrap_ci(diffs)
             lines.append(f"| {x} | {y} | {len(common)} | {100 * sum(diffs) / len(diffs):+.0f} points | "
-                         f"{100 * lo:+.0f} to {100 * hi:+.0f} | {sign_flip_p(diffs):.3f} |")
+                         f"{100 * lo:+.0f} to {100 * hi:+.0f} | {p_text(sign_flip_p(diffs))} |")
     return ["| Model A | Model B | Same tasks | A minus B | 95% CI | sign-flip p |", "|---|---|---|---|---|---|", *lines] if lines else []
 
 
