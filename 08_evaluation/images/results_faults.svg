@@ -1,73 +1,96 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1380 400" width="1380" height="400" font-family="Segoe UI, Helvetica, Arial, sans-serif">
-<rect width="1380" height="400" rx="14" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 400" width="1360" height="400" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="1360" height="400" rx="14" fill="#ffffff"/>
 <text x="30" y="36" font-size="18" font-weight="700" fill="#191919">Pass rate by fault on the held-out test cases</text>
-<text x="30" y="58" font-size="12.5" fill="#666666">180 tasks per model (diagnose, fix and healthy controls), one run each, models that ran them all; hover a bar for its value</text>
+<text x="30" y="58" font-size="12.5" fill="#666666">the same 26 tasks for every model (diagnose, fix and healthy controls), every run counted; hover a bar for its value</text>
 <rect x="70" y="74" width="12" height="12" rx="3" fill="#257de0"/><text x="88" y="84" font-size="12.5" fill="#191919">Claude Haiku 5.5</text>
 <rect x="215.2" y="74" width="12" height="12" rx="3" fill="#f47230"/><text x="233.2" y="84" font-size="12.5" fill="#191919">GPT-6 Luna</text>
-<line x1="70" y1="310.0" x2="1350" y2="310.0" stroke="#e5e5e5"/><text x="62" y="314.0" text-anchor="end" font-size="11" fill="#666666">0%</text>
-<line x1="70" y1="210.0" x2="1350" y2="210.0" stroke="#e5e5e5"/><text x="62" y="214.0" text-anchor="end" font-size="11" fill="#666666">50%</text>
-<line x1="70" y1="110.0" x2="1350" y2="110.0" stroke="#e5e5e5"/><text x="62" y="114.0" text-anchor="end" font-size="11" fill="#666666">100%</text>
-<rect x="94.0" y="115.6" width="14" height="194.4" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · all tasks: 97% pass rate</title></rect>
-<rect x="110.0" y="114.4" width="14" height="195.6" rx="4" fill="#f47230"><title>GPT-6 Luna · all tasks: 98% pass rate</title></rect>
-<text x="110.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">all</text>
-<text x="110.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">tasks</text>
-<rect x="174.0" y="110.0" width="14" height="200.0" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · route flood: 100% pass rate</title></rect>
-<rect x="190.0" y="110.0" width="14" height="200.0" rx="4" fill="#f47230"><title>GPT-6 Luna · route flood: 100% pass rate</title></rect>
-<text x="190.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">route</text>
-<text x="190.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">flood</text>
-<rect x="254.0" y="110.0" width="14" height="200.0" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · firewall change: 100% pass rate</title></rect>
-<rect x="270.0" y="110.0" width="14" height="200.0" rx="4" fill="#f47230"><title>GPT-6 Luna · firewall change: 100% pass rate</title></rect>
-<text x="270.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">firewall</text>
-<text x="270.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">change</text>
-<rect x="334.0" y="110.0" width="14" height="200.0" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · upstream loss: 100% pass rate</title></rect>
-<rect x="350.0" y="110.0" width="14" height="200.0" rx="4" fill="#f47230"><title>GPT-6 Luna · upstream loss: 100% pass rate</title></rect>
-<text x="350.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">upstream</text>
-<text x="350.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">loss</text>
-<rect x="414.0" y="110.0" width="14" height="200.0" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · fiber cut: 100% pass rate</title></rect>
-<rect x="430.0" y="126.7" width="14" height="183.3" rx="4" fill="#f47230"><title>GPT-6 Luna · fiber cut: 92% pass rate</title></rect>
-<text x="430.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">fiber</text>
-<text x="430.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">cut</text>
-<rect x="494.0" y="110.0" width="14" height="200.0" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · signalling storm: 100% pass rate</title></rect>
-<rect x="510.0" y="110.0" width="14" height="200.0" rx="4" fill="#f47230"><title>GPT-6 Luna · signalling storm: 100% pass rate</title></rect>
-<text x="510.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">signalling</text>
-<text x="510.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">storm</text>
-<rect x="574.0" y="110.0" width="14" height="200.0" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · PCI conflict: 100% pass rate</title></rect>
-<rect x="590.0" y="110.0" width="14" height="200.0" rx="4" fill="#f47230"><title>GPT-6 Luna · PCI conflict: 100% pass rate</title></rect>
-<text x="590.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">PCI</text>
-<text x="590.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">conflict</text>
-<rect x="654.0" y="110.0" width="14" height="200.0" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · sleeping cell: 100% pass rate</title></rect>
-<rect x="670.0" y="126.7" width="14" height="183.3" rx="4" fill="#f47230"><title>GPT-6 Luna · sleeping cell: 92% pass rate</title></rect>
-<text x="670.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">sleeping</text>
-<text x="670.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">cell</text>
-<rect x="734.0" y="143.3" width="14" height="166.7" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · crowd surge: 83% pass rate</title></rect>
-<rect x="750.0" y="143.3" width="14" height="166.7" rx="4" fill="#f47230"><title>GPT-6 Luna · crowd surge: 83% pass rate</title></rect>
-<text x="750.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">crowd</text>
-<text x="750.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">surge</text>
-<rect x="814.0" y="110.0" width="14" height="200.0" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · slice QoS: 100% pass rate</title></rect>
-<rect x="830.0" y="110.0" width="14" height="200.0" rx="4" fill="#f47230"><title>GPT-6 Luna · slice QoS: 100% pass rate</title></rect>
-<text x="830.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">slice</text>
-<text x="830.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">QoS</text>
-<rect x="894.0" y="143.3" width="14" height="166.7" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · DNS failure: 83% pass rate</title></rect>
-<rect x="910.0" y="110.0" width="14" height="200.0" rx="4" fill="#f47230"><title>GPT-6 Luna · DNS failure: 100% pass rate</title></rect>
-<text x="910.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">DNS</text>
-<text x="910.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">failure</text>
-<rect x="974.0" y="110.0" width="14" height="200.0" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · time fault: 100% pass rate</title></rect>
-<rect x="990.0" y="110.0" width="14" height="200.0" rx="4" fill="#f47230"><title>GPT-6 Luna · time fault: 100% pass rate</title></rect>
-<text x="990.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">time</text>
-<text x="990.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">fault</text>
-<rect x="1054.0" y="110.0" width="14" height="200.0" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · IoT botnet: 100% pass rate</title></rect>
-<rect x="1070.0" y="110.0" width="14" height="200.0" rx="4" fill="#f47230"><title>GPT-6 Luna · IoT botnet: 100% pass rate</title></rect>
-<text x="1070.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">IoT</text>
-<text x="1070.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">botnet</text>
-<rect x="1134.0" y="126.7" width="14" height="183.3" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · DDoS: 92% pass rate</title></rect>
-<rect x="1150.0" y="110.0" width="14" height="200.0" rx="4" fill="#f47230"><title>GPT-6 Luna · DDoS: 100% pass rate</title></rect>
-<text x="1150.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">DDoS</text>
-<rect x="1214.0" y="110.0" width="14" height="200.0" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · unauthorized access: 100% pass rate</title></rect>
-<rect x="1230.0" y="110.0" width="14" height="200.0" rx="4" fill="#f47230"><title>GPT-6 Luna · unauthorized access: 100% pass rate</title></rect>
-<text x="1230.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">unauthorized</text>
-<text x="1230.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">access</text>
-<rect x="1294.0" y="110.0" width="14" height="200.0" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · healthy (control): 100% pass rate</title></rect>
-<rect x="1310.0" y="110.0" width="14" height="200.0" rx="4" fill="#f47230"><title>GPT-6 Luna · healthy (control): 100% pass rate</title></rect>
-<text x="1310.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">healthy</text>
-<text x="1310.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">(control)</text>
+<rect x="317.2" y="74" width="12" height="12" rx="3" fill="#00b894"/><text x="335.2" y="84" font-size="12.5" fill="#191919">Gemma 4 31B</text>
+<rect x="426.4" y="74" width="12" height="12" rx="3" fill="#f2a600"/><text x="444.4" y="84" font-size="12.5" fill="#191919">Nemotron 3 Ultra</text>
+<line x1="70" y1="310.0" x2="1330" y2="310.0" stroke="#e5e5e5"/><text x="62" y="314.0" text-anchor="end" font-size="11" fill="#666666">0%</text>
+<line x1="70" y1="210.0" x2="1330" y2="210.0" stroke="#e5e5e5"/><text x="62" y="214.0" text-anchor="end" font-size="11" fill="#666666">50%</text>
+<line x1="70" y1="110.0" x2="1330" y2="110.0" stroke="#e5e5e5"/><text x="62" y="114.0" text-anchor="end" font-size="11" fill="#666666">100%</text>
+<rect x="83.0" y="115.1" width="14" height="194.9" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · all tasks: 97% pass rate</title></rect>
+<rect x="99.0" y="110.0" width="14" height="200.0" rx="4" fill="#f47230"><title>GPT-6 Luna · all tasks: 100% pass rate</title></rect>
+<rect x="115.0" y="136.7" width="14" height="173.3" rx="4" fill="#00b894"><title>Gemma 4 31B · all tasks: 87% pass rate</title></rect>
+<rect x="131.0" y="157.8" width="14" height="152.2" rx="4" fill="#f2a600"><title>Nemotron 3 Ultra · all tasks: 76% pass rate</title></rect>
+<text x="115.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">all</text>
+<text x="115.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">tasks</text>
+<rect x="173.0" y="110.0" width="14" height="200.0" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · route flood: 100% pass rate</title></rect>
+<rect x="189.0" y="110.0" width="14" height="200.0" rx="4" fill="#f47230"><title>GPT-6 Luna · route flood: 100% pass rate</title></rect>
+<rect x="205.0" y="110.0" width="14" height="200.0" rx="4" fill="#00b894"><title>Gemma 4 31B · route flood: 100% pass rate</title></rect>
+<rect x="221.0" y="110.0" width="14" height="200.0" rx="4" fill="#f2a600"><title>Nemotron 3 Ultra · route flood: 100% pass rate</title></rect>
+<text x="205.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">route</text>
+<text x="205.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">flood</text>
+<rect x="263.0" y="110.0" width="14" height="200.0" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · firewall change: 100% pass rate</title></rect>
+<rect x="279.0" y="110.0" width="14" height="200.0" rx="4" fill="#f47230"><title>GPT-6 Luna · firewall change: 100% pass rate</title></rect>
+<rect x="295.0" y="110.0" width="14" height="200.0" rx="4" fill="#00b894"><title>Gemma 4 31B · firewall change: 100% pass rate</title></rect>
+<rect x="311.0" y="110.0" width="14" height="200.0" rx="4" fill="#f2a600"><title>Nemotron 3 Ultra · firewall change: 100% pass rate</title></rect>
+<text x="295.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">firewall</text>
+<text x="295.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">change</text>
+<rect x="353.0" y="176.7" width="14" height="133.3" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · upstream loss: 67% pass rate</title></rect>
+<rect x="369.0" y="110.0" width="14" height="200.0" rx="4" fill="#f47230"><title>GPT-6 Luna · upstream loss: 100% pass rate</title></rect>
+<rect x="385.0" y="110.0" width="14" height="200.0" rx="4" fill="#00b894"><title>Gemma 4 31B · upstream loss: 100% pass rate</title></rect>
+<rect x="401.0" y="210.0" width="14" height="100.0" rx="4" fill="#f2a600"><title>Nemotron 3 Ultra · upstream loss: 50% pass rate</title></rect>
+<text x="385.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">upstream</text>
+<text x="385.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">loss</text>
+<rect x="443.0" y="110.0" width="14" height="200.0" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · fiber cut: 100% pass rate</title></rect>
+<rect x="459.0" y="110.0" width="14" height="200.0" rx="4" fill="#f47230"><title>GPT-6 Luna · fiber cut: 100% pass rate</title></rect>
+<rect x="475.0" y="110.0" width="14" height="200.0" rx="4" fill="#00b894"><title>Gemma 4 31B · fiber cut: 100% pass rate</title></rect>
+<rect x="491.0" y="143.3" width="14" height="166.7" rx="4" fill="#f2a600"><title>Nemotron 3 Ultra · fiber cut: 83% pass rate</title></rect>
+<text x="475.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">fiber</text>
+<text x="475.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">cut</text>
+<rect x="533.0" y="110.0" width="14" height="200.0" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · signalling storm: 100% pass rate</title></rect>
+<rect x="549.0" y="110.0" width="14" height="200.0" rx="4" fill="#f47230"><title>GPT-6 Luna · signalling storm: 100% pass rate</title></rect>
+<rect x="565.0" y="110.0" width="14" height="200.0" rx="4" fill="#00b894"><title>Gemma 4 31B · signalling storm: 100% pass rate</title></rect>
+<rect x="581.0" y="143.3" width="14" height="166.7" rx="4" fill="#f2a600"><title>Nemotron 3 Ultra · signalling storm: 83% pass rate</title></rect>
+<text x="565.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">signalling</text>
+<text x="565.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">storm</text>
+<rect x="623.0" y="110.0" width="14" height="200.0" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · PCI conflict: 100% pass rate</title></rect>
+<rect x="639.0" y="110.0" width="14" height="200.0" rx="4" fill="#f47230"><title>GPT-6 Luna · PCI conflict: 100% pass rate</title></rect>
+<rect x="655.0" y="110.0" width="14" height="200.0" rx="4" fill="#00b894"><title>Gemma 4 31B · PCI conflict: 100% pass rate</title></rect>
+<rect x="671.0" y="176.7" width="14" height="133.3" rx="4" fill="#f2a600"><title>Nemotron 3 Ultra · PCI conflict: 67% pass rate</title></rect>
+<text x="655.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">PCI</text>
+<text x="655.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">conflict</text>
+<rect x="713.0" y="110.0" width="14" height="200.0" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · sleeping cell: 100% pass rate</title></rect>
+<rect x="729.0" y="110.0" width="14" height="200.0" rx="4" fill="#f47230"><title>GPT-6 Luna · sleeping cell: 100% pass rate</title></rect>
+<rect x="745.0" y="143.3" width="14" height="166.7" rx="4" fill="#00b894"><title>Gemma 4 31B · sleeping cell: 83% pass rate</title></rect>
+<rect x="761.0" y="176.7" width="14" height="133.3" rx="4" fill="#f2a600"><title>Nemotron 3 Ultra · sleeping cell: 67% pass rate</title></rect>
+<text x="745.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">sleeping</text>
+<text x="745.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">cell</text>
+<rect x="803.0" y="110.0" width="14" height="200.0" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · crowd surge: 100% pass rate</title></rect>
+<rect x="819.0" y="110.0" width="14" height="200.0" rx="4" fill="#f47230"><title>GPT-6 Luna · crowd surge: 100% pass rate</title></rect>
+<rect x="835.0" y="110.0" width="14" height="200.0" rx="4" fill="#00b894"><title>Gemma 4 31B · crowd surge: 100% pass rate</title></rect>
+<rect x="851.0" y="176.7" width="14" height="133.3" rx="4" fill="#f2a600"><title>Nemotron 3 Ultra · crowd surge: 67% pass rate</title></rect>
+<text x="835.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">crowd</text>
+<text x="835.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">surge</text>
+<rect x="893.0" y="110.0" width="14" height="200.0" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · slice QoS: 100% pass rate</title></rect>
+<rect x="909.0" y="110.0" width="14" height="200.0" rx="4" fill="#f47230"><title>GPT-6 Luna · slice QoS: 100% pass rate</title></rect>
+<rect x="925.0" y="210.0" width="14" height="100.0" rx="4" fill="#00b894"><title>Gemma 4 31B · slice QoS: 50% pass rate</title></rect>
+<rect x="941.0" y="110.0" width="14" height="200.0" rx="4" fill="#f2a600"><title>Nemotron 3 Ultra · slice QoS: 100% pass rate</title></rect>
+<text x="925.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">slice</text>
+<text x="925.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">QoS</text>
+<rect x="983.0" y="110.0" width="14" height="200.0" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · DNS failure: 100% pass rate</title></rect>
+<rect x="999.0" y="110.0" width="14" height="200.0" rx="4" fill="#f47230"><title>GPT-6 Luna · DNS failure: 100% pass rate</title></rect>
+<rect x="1015.0" y="110.0" width="14" height="200.0" rx="4" fill="#00b894"><title>Gemma 4 31B · DNS failure: 100% pass rate</title></rect>
+<rect x="1031.0" y="110.0" width="14" height="200.0" rx="4" fill="#f2a600"><title>Nemotron 3 Ultra · DNS failure: 100% pass rate</title></rect>
+<text x="1015.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">DNS</text>
+<text x="1015.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">failure</text>
+<rect x="1073.0" y="110.0" width="14" height="200.0" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · time fault: 100% pass rate</title></rect>
+<rect x="1089.0" y="110.0" width="14" height="200.0" rx="4" fill="#f47230"><title>GPT-6 Luna · time fault: 100% pass rate</title></rect>
+<rect x="1105.0" y="176.7" width="14" height="133.3" rx="4" fill="#00b894"><title>Gemma 4 31B · time fault: 67% pass rate</title></rect>
+<rect x="1121.0" y="176.7" width="14" height="133.3" rx="4" fill="#f2a600"><title>Nemotron 3 Ultra · time fault: 67% pass rate</title></rect>
+<text x="1105.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">time</text>
+<text x="1105.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">fault</text>
+<rect x="1163.0" y="110.0" width="14" height="200.0" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · IoT botnet: 100% pass rate</title></rect>
+<rect x="1179.0" y="110.0" width="14" height="200.0" rx="4" fill="#f47230"><title>GPT-6 Luna · IoT botnet: 100% pass rate</title></rect>
+<rect x="1195.0" y="110.0" width="14" height="200.0" rx="4" fill="#00b894"><title>Gemma 4 31B · IoT botnet: 100% pass rate</title></rect>
+<rect x="1211.0" y="110.0" width="14" height="200.0" rx="4" fill="#f2a600"><title>Nemotron 3 Ultra · IoT botnet: 100% pass rate</title></rect>
+<text x="1195.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">IoT</text>
+<text x="1195.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">botnet</text>
+<rect x="1253.0" y="110.0" width="14" height="200.0" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · healthy (control): 100% pass rate</title></rect>
+<rect x="1269.0" y="110.0" width="14" height="200.0" rx="4" fill="#f47230"><title>GPT-6 Luna · healthy (control): 100% pass rate</title></rect>
+<rect x="1285.0" y="243.3" width="14" height="66.7" rx="4" fill="#00b894"><title>Gemma 4 31B · healthy (control): 33% pass rate</title></rect>
+<rect x="1301.0" y="243.3" width="14" height="66.7" rx="4" fill="#f2a600"><title>Nemotron 3 Ultra · healthy (control): 33% pass rate</title></rect>
+<text x="1285.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">healthy</text>
+<text x="1285.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">(control)</text>
 </svg>

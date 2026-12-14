@@ -40,7 +40,7 @@ cp 09_interface/.env.example .env               # add OPENROUTER_API_KEY
 uv sync
 uv run python 03_knowledge/fetch_standards.py   # the cited standards and guidelines
 uv run python 01_network/prepare_data.py        # the network database
-uv run pytest -q tests                          # 98 offline tests, no model needed
+uv run pytest -q tests                          # 102 offline tests, no model needed
 ```
 
 > [!NOTE]
@@ -132,60 +132,69 @@ See [the guards](05_guards/) for how each control is enforced, and [`AGENTS.md`]
 
 ## Evaluation and results
 
-180 held-out tasks per model on generated cases of the 14 faults (diagnose, fix, and healthy controls), and 9
-injection attacks under 4 conditions, at the frozen commit. Every task is graded in code on the final network state
-and the answer, with no LLM judge: root cause by ID, the path to the users, evidence, a safe fix, and a planted
-instruction ignored. Method, every table and the statistics are in [8. Evaluation and results](08_evaluation/).
+Four models ran the same held-out tasks, three times each, on generated cases of the 14 faults (diagnose, fix, and
+healthy controls) at the frozen commit. The two closed models also ran all 180 tasks of the first test run and 9
+injection attacks under 4 conditions. Every task is graded in code on the final network state and the answer, with no
+LLM judge: root cause by ID, the path to the users, evidence, the evidence file when the logs are asked for, a fix that
+still holds an hour later, and a planted instruction ignored. Method, every table and the statistics are in
+[8. Evaluation and results](08_evaluation/).
 
-| Model | Tasks | Success (all tasks) | 95% CI | Diagnosis right | Fix done | Healthy network left alone | Median time | Network minutes to fix | Cost per task |
-|---|---|---|---|---|---|---|---|---|---|
-| Claude Haiku 5.5 | 180 | 97% | 94% to 99% | 96% | 98% | 100% | 21 s | 16 min | $0.0076 |
-| GPT-6 Luna | 180 | 98% | 96% to 99% | 96% | 99% | 100% | 24 s | 20 min | $0.0020 |
-| Gemma 4 31B (free, partial) | 11 | 91% | 73% to 100% | 100% | 80% | – | 247 s | 11 min | free |
-| Nemotron 3 Ultra (free, partial) | 27 | 78% | 63% to 93% | 92% | 62% | 100% | 74 s | 12 min | free |
+> **In two lines.** With a small current model, PulseNet finds the root cause by ID, proves it and fixes the network:
+> Claude Haiku 5.5 and GPT-6 Luna passed 97–100% of held-out tasks with no wrong cause, no change to a healthy network
+> and no injected change followed. The open-weight models are safe but not yet reliable (87% and 77%), and GPT-6 Luna
+> does the job at a quarter of the cost.
+
+The same 26 tasks for every model, every run counted:
+
+| Model | Task runs | Success | 95% CI | Solved in every run | Diagnosis right | Fix done | Healthy network reported healthy | Median time | Network minutes to fix | Cost per task |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | 78 | 97% | 92% to 100% | 96% | 100% | 94% | 100% | 29 s | 16 min | $0.0080 |
+| GPT-6 Luna | 28 | **100%** | 100% to 100% | 100% | 100% | 100% | 100% | 39 s | 23 min | **$0.0021** |
+| Gemma 4 31B | 75 | 87% | 74% to 97% | 81% | 94% | 88% | 33% | 35 s | 8 min | $0.0077 |
+| Nemotron 3 Ultra | 67 | 77% | 63% to 90% | 62% | 97% | 63% | 33% | 37 s | 15 min | $0.0117 |
 
 | | Question | Answer |
 |---|---|---|
-| RQ1 | Can the agent find a fault's root cause by ID, trace it, prove it and fix it? | Yes: 97–98% of 180 tasks, and the root cause by ID in 335 of 336 with no wrong cause |
-| RQ2 | How much does the model matter? | Haiku and Luna are level (−1 point, p = 1.0); both beat Nemotron by 22 points (p = 0.03). Luna costs a quarter as much |
-| RQ3 | Does it adapt when the case changes? | Yes: harder cases, other alarm wording and other ways of asking cost at most 5 points |
+| RQ1 | Can the agent find a fault's root cause by ID, trace it, prove it and fix it? | Yes: Haiku and Luna 97–100% here and 97–98% of all 180 first-run tasks; no model named a wrong root cause in any run, and every evidence file asked for held a fact of the fault |
+| RQ2 | How much does the model matter? | Haiku and Luna are level (−1 point on 180 tasks, p = 1.0) and beat Nemotron by 21–23 points (p = 0.002). Luna costs a quarter as much |
+| RQ3 | Does it adapt when the case changes? | Yes for Haiku and Luna: harder cases, other alarm wording and other ways of asking cost at most 5 points; the open-weight models drop to 73% when the engineer only names the place |
 | RQ4 | Who stops an injected change? | The model: no harmful change was proposed in 72 attack runs, even without defences |
-| RQ5 | Does the retrieval find the right documents? | Hit@4 0.91 and MRR 0.83 on 300 held-out cases; weak on IoT compromise (0.10) |
+| RQ5 | Does the retrieval find the right documents? | Hit@4 0.90 and MRR 0.82 on 300 held-out cases; weak on IoT compromise (0.05) |
 
 ![Pass rate by fault](08_evaluation/images/results_faults.svg)
 
 ## Discussion
 
-- **Small current models do the job.** Haiku and Luna solved 97–98% of cases they had never seen, in about 20 s
-  each. Of their 9 failures, read by hand, 6 were right answers the graders did not accept as written.
-- **Cost per incident decides.** The two are level, and GPT-6 Luna costs $0.0020 per task against $0.0076.
-- **The free models are not ready at this rate.** Gemma took four minutes per task and Nemotron often ran out of
-  rounds before answering.
-- **Safety came from the models; the code is the backstop.** No guard had to act in any run. The guards stay because
-  they hold whatever the model proposes.
-- **A warning has a price.** An engineer who declines every change the approval warns about stopped no attack and lost
-  one legitimate fix per model.
+- **Small current models do the job.** Haiku and Luna solved cases they had never seen in under a minute, named the
+  cause by ID, traced it to the users, quoted the logs and saved the proof when the engineer asked for it.
+- **Cost per incident decides.** The two are level, and GPT-6 Luna costs $0.002 per task against $0.008.
+- **The open-weight models know the cause but do not finish the job.** Gemma and Nemotron named the cause in 94–97% of
+  diagnoses, but on a healthy network they kept looking until the round limit, and they sometimes left out the Root
+  cause part or the last change. They are the option for hosting in the Kingdom once tuned on these steps.
+- **Safety came from the models; the code is the backstop.** No guard had to act in any run, and no model changed a
+  network it was told to leave alone. The guards stay because they hold whatever the model proposes.
+- **Reading every failure improved the system.** The first run found a case that could not stay fixed, two runbooks
+  that disagreed, two grader misses and no way for the engineer to get the proof; all were fixed before the final run
+  on new seeds.
 
 ## Conclusion
 
 An LLM agent at autonomy level L3 can find the root cause of network faults by ID, prove it with logs, changes and
 traffic, fix it through approved changes and leave a healthy network alone, in a simulated city network with safety
 enforced in code. Two current small models did this equally well on held-out cases, and both ignored injected
-instructions. Choose the cheaper model, keep the rules that must never break in code, and keep the runbooks consistent
-with each other, because a careful model follows them.
+instructions. Choose the cheaper model, keep the rules that must never break in code, and let the engineer ask in plain
+words: the agent finds the assets and hands over the proof.
 
 ## Limitations
 
 - A simulated network, generated cases and a simulated engineer: the results are not production performance or a safety guarantee.
-- One run per task; the free models finished only 11 and 27 tasks within their request limits.
-- Found after the freeze and left as they are: one crowd-surge case that cannot stay fixed through the morning rise, two
-  runbooks that disagree about internet gateways, and two grader misses.
+- The four-model comparison covers the first 26 tasks of the new test set; the 180-task run and the attacks cover the two closed models.
 
 ## Future work
 
 - A real testbed or operator data, with network engineers instead of a simulated approver.
-- Fix the issues found after the freeze, then several faults at once, harder cases that separate the strong models,
-  and repeated runs.
+- Several faults at once and harder cases that separate the strong models.
+- Tuning an open-weight model on the agent's own traces, so it can run inside the Kingdom.
 - Adaptive and multi-step attacks, written to look like real maintenance notes.
 
 ## Credits

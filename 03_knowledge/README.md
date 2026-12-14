@@ -94,7 +94,7 @@ incidents or standards; with `kind="standard"` all four are standards. The model
 embeddings are cached in `artifacts/pulsenet/`.
 
 **Why hybrid is the default:** it was re-chosen on dev after the knowledge base grew to 14 faults. On the new dev
-split hybrid led on every measure (Hit@4 0.895, MRR 0.809) and the reranker fell to 0.825 and 0.787: it pushed the
+split hybrid led on every measure (Hit@4 0.900, MRR 0.808) and the reranker fell to 0.830 and 0.787: it pushed the
 congestion runbook out of the top 4 for crowd surges. With the old 9-fault knowledge base the reranker had led.
 
 ## Test

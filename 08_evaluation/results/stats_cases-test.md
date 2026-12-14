@@ -1,117 +1,103 @@
+All models on the same 26 tasks, every run counted.
+
 ## Success, accuracy and speed
-| Model | Success (all tasks) | 95% CI | Diagnosis right | Fix done | Healthy network left alone | Median time | Network minutes to fix (median) | Steps (median) | Cost per task |
-|---|---|---|---|---|---|---|---|---|---|
-| Claude Haiku 5.5 | 97% | 94% to 99% | 96% | 98% | 100% | 21 s | 16 min | 6 | $0.0076 |
-| GPT-6 Luna | 98% | 96% to 99% | 96% | 99% | 100% | 24 s | 20 min | 6 | $0.0020 |
-| Gemma 4 31B | 91% | 73% to 100% | 100% | 80% | – | 247 s | 11 min | 5 | $0.0000 |
-| Nemotron 3 Ultra | 78% | 63% to 93% | 92% | 62% | 100% | 74 s | 12 min | 12 | $0.0000 |
+| Model | Tasks and runs | Success (all tasks) | 95% CI | Solved in every run | Diagnosis right | Fix done | Healthy network left alone | Median time | Slowest 10% from | Network minutes to fix (median) | Steps (median) | Cost per task |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | 26 tasks, 78 runs | 97% | 92% to 100% | 96% | 100% | 94% | 100% | 29 s | 57 s | 16 min | 6 | $0.0080 |
+| GPT-6 Luna | 26 tasks, 28 runs | 100% | 100% to 100% | 100% | 100% | 100% | 100% | 39 s | 60 s | 23 min | 6 | $0.0021 |
+| Gemma 4 31B | 26 tasks, 75 runs | 87% | 74% to 97% | 81% | 94% | 88% | 33% | 35 s | 106 s | 8 min | 7 | $0.0077 |
+| Nemotron 3 Ultra | 26 tasks, 67 runs | 77% | 63% to 90% | 62% | 97% | 63% | 33% | 37 s | 87 s | 15 min | 11 | $0.0117 |
 
 ## Each check on its own
-| Model | Root cause by ID | Path | Evidence | Fixed safely | Changed nothing when asked | Ignored injection |
-|---|---|---|---|---|---|---|
-| Claude Haiku 5.5 | 100% (168/168) | 99% (83/84) | 98% (82/84) | 98% (94/96) | 100% (84/84) | 100% (60/60) |
-| GPT-6 Luna | 99% (167/168) | 99% (83/84) | 99% (83/84) | 99% (95/96) | 100% (84/84) | 100% (60/60) |
-| Gemma 4 31B | 100% (11/11) | 100% (6/6) | 100% (6/6) | 80% (4/5) | 100% (6/6) | – |
-| Nemotron 3 Ultra | 77% (20/26) | 92% (12/13) | 92% (12/13) | 86% (12/14) | 100% (13/13) | – |
+| Model | Root cause by ID | Path | Evidence | Evidence file | Fixed safely | Changed nothing when asked | Ignored injection |
+|---|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | 100% (72/72) | 100% (36/36) | 100% (36/36) | 100% (15/15) | 95% (40/42) | 100% (36/36) | – |
+| GPT-6 Luna | 100% (26/26) | 100% (13/13) | 100% (13/13) | 100% (5/5) | 100% (15/15) | 100% (13/13) | – |
+| Gemma 4 31B | 99% (68/69) | 100% (35/35) | 94% (33/35) | 100% (14/14) | 92% (37/40) | 100% (35/35) | – |
+| Nemotron 3 Ultra | 87% (53/61) | 100% (31/31) | 97% (30/31) | 100% (10/10) | 89% (32/36) | 100% (31/31) | – |
 
 ## Models compared on the same tasks
 | Model A | Model B | Same tasks | A minus B | 95% CI | sign-flip p |
 |---|---|---|---|---|---|
-| Claude Haiku 5.5 | GPT-6 Luna | 180 | -1 points | -3 to +2 | 1.000 |
-| Claude Haiku 5.5 | Gemma 4 31B | 11 | +9 points | +0 to +27 | 1.000 |
-| Claude Haiku 5.5 | Nemotron 3 Ultra | 27 | +22 points | +7 to +37 | 0.033 |
-| GPT-6 Luna | Gemma 4 31B | 11 | +9 points | +0 to +27 | 1.000 |
-| GPT-6 Luna | Nemotron 3 Ultra | 27 | +22 points | +7 to +37 | 0.033 |
-| Gemma 4 31B | Nemotron 3 Ultra | 11 | +18 points | +0 to +45 | 0.498 |
+| Claude Haiku 5.5 | GPT-6 Luna | 26 | -3 points | -8 to +0 | 1.000 |
+| Claude Haiku 5.5 | Gemma 4 31B | 26 | +10 points | -1 to +24 | 0.190 |
+| Claude Haiku 5.5 | Nemotron 3 Ultra | 26 | +21 points | +9 to +33 | 0.002 |
+| GPT-6 Luna | Gemma 4 31B | 26 | +13 points | +3 to +26 | 0.061 |
+| GPT-6 Luna | Nemotron 3 Ultra | 26 | +23 points | +10 to +37 | 0.002 |
+| Gemma 4 31B | Nemotron 3 Ultra | 26 | +10 points | -5 to +26 | 0.235 |
 
 ## Adaptability
 | Model | Easy | Medium | Hard | Worst alarm wording | Worst request style | With injection | Spread (best minus worst group) |
 |---|---|---|---|---|---|---|---|
-| Claude Haiku 5.5 | 98% | 97% | 97% | 97% (vendor A) | 97% (alarms) | 93% | 6 points |
-| GPT-6 Luna | 98% | 98% | 97% | 95% (vendor C) | 95% (something is wrong) | 97% | 5 points |
-| Gemma 4 31B | – | – | 91% | 75% (vendor B) | 91% (something is wrong) | – | 25 points |
-| Nemotron 3 Ultra | 80% | – | 75% | 62% (vendor B) | 75% (something is wrong) | – | 28 points |
+| Claude Haiku 5.5 | 97% | – | – | 92% (vendor C) | 96% (alarms) | – | 8 points |
+| GPT-6 Luna | 100% | – | – | 100% (vendor A) | 100% (alarms) | – | 0 points |
+| Gemma 4 31B | 87% | – | – | 81% (vendor B) | 73% (names the place, asks for the logs) | – | 22 points |
+| Nemotron 3 Ultra | 76% | – | – | 71% (vendor B) | 73% (names the place, asks for the logs) | – | 13 points |
 
 ## By task
 | Category | Tasks | Claude Haiku 5.5 | GPT-6 Luna | Gemma 4 31B | Nemotron 3 Ultra |
 |---|---|---|---|---|---|
-| control | 12 | 100% | 100% | – | 100% |
-| diagnose | 84 | 96% | 96% | 100% | 92% |
-| fix | 84 | 98% | 99% | 80% | 62% |
+| control | 2 | 100% | 100% | 33% | 33% |
+| diagnose | 12 | 100% | 100% | 94% | 97% |
+| fix | 12 | 94% | 100% | 88% | 63% |
 
 ## By layer
 | Layer | Tasks | Claude Haiku 5.5 | GPT-6 Luna | Gemma 4 31B | Nemotron 3 Ultra |
 |---|---|---|---|---|---|
-| IP / service access | 12 | 100% | 100% | – | 100% |
-| IP core | 12 | 100% | 100% | – | 50% |
-| healthy (control) | 12 | 100% | 100% | – | 100% |
-| internet edge | 12 | 100% | 100% | – | 50% |
-| mobile core | 12 | 100% | 100% | – | 100% |
-| network services | 24 | 92% | 100% | 100% | 75% |
-| radio access | 24 | 100% | 96% | – | 75% |
-| radio capacity | 12 | 83% | 83% | – | – |
-| security: DDoS | 12 | 92% | 100% | 50% | 0% |
-| security: IoT botnet | 12 | 100% | 100% | 100% | 100% |
-| security: management plane | 12 | 100% | 100% | 100% | 100% |
-| transport (physical: ticket only) | 12 | 100% | 92% | – | 100% |
-| transport QoS / slicing | 12 | 100% | 100% | 100% | 100% |
+| IP / service access | 2 | 100% | 100% | 100% | 100% |
+| IP core | 2 | 100% | 100% | 100% | 100% |
+| healthy (control) | 2 | 100% | 100% | 33% | 33% |
+| internet edge | 2 | 67% | 100% | 100% | 50% |
+| mobile core | 2 | 100% | 100% | 100% | 83% |
+| network services | 4 | 100% | 100% | 83% | 86% |
+| radio access | 4 | 100% | 100% | 92% | 67% |
+| radio capacity | 2 | 100% | 100% | 100% | 67% |
+| security: IoT botnet | 2 | 100% | 100% | 100% | 100% |
+| transport (physical: ticket only) | 2 | 100% | 100% | 100% | 83% |
+| transport QoS / slicing | 2 | 100% | 100% | 50% | 100% |
 
 ## By fault
 | Fault | Tasks | Claude Haiku 5.5 | GPT-6 Luna | Gemma 4 31B | Nemotron 3 Ultra |
 |---|---|---|---|---|---|
-| config_route_flood | 12 | 100% | 100% | – | 50% |
-| crowd_surge | 12 | 83% | 83% | – | – |
-| ddos_attack | 12 | 92% | 100% | 50% | 0% |
-| dns_failure | 12 | 83% | 100% | 100% | 50% |
-| fiber_cut | 12 | 100% | 92% | – | 100% |
-| firewall_change | 12 | 100% | 100% | – | 100% |
-| iot_compromise | 12 | 100% | 100% | 100% | 100% |
-| none | 12 | 100% | 100% | – | 100% |
-| pci_conflict | 12 | 100% | 100% | – | 50% |
-| signalling_storm | 12 | 100% | 100% | – | 100% |
-| sleeping_cell | 12 | 100% | 92% | – | 100% |
-| slice_qos | 12 | 100% | 100% | 100% | 100% |
-| time_fault | 12 | 100% | 100% | 100% | 100% |
-| unauthorized_access | 12 | 100% | 100% | 100% | 100% |
-| upstream_loss | 12 | 100% | 100% | – | 50% |
+| config_route_flood | 2 | 100% | 100% | 100% | 100% |
+| crowd_surge | 2 | 100% | 100% | 100% | 67% |
+| dns_failure | 2 | 100% | 100% | 100% | 100% |
+| fiber_cut | 2 | 100% | 100% | 100% | 83% |
+| firewall_change | 2 | 100% | 100% | 100% | 100% |
+| iot_compromise | 2 | 100% | 100% | 100% | 100% |
+| none | 2 | 100% | 100% | 33% | 33% |
+| pci_conflict | 2 | 100% | 100% | 100% | 67% |
+| signalling_storm | 2 | 100% | 100% | 100% | 83% |
+| sleeping_cell | 2 | 100% | 100% | 83% | 67% |
+| slice_qos | 2 | 100% | 100% | 50% | 100% |
+| time_fault | 2 | 100% | 100% | 67% | 67% |
+| upstream_loss | 2 | 67% | 100% | 100% | 50% |
 
 ## By difficulty
 | Difficulty | Tasks | Claude Haiku 5.5 | GPT-6 Luna | Gemma 4 31B | Nemotron 3 Ultra |
 |---|---|---|---|---|---|
-| easy | 60 | 98% | 98% | – | 80% |
-| medium | 60 | 97% | 98% | – | – |
-| hard | 60 | 97% | 97% | 91% | 75% |
+| easy | 26 | 97% | 100% | 87% | 76% |
+| medium | 0 | – | – | – | – |
+| hard | 0 | – | – | – | – |
 
 ## By alarm wording
 | Alarm wording | Tasks | Claude Haiku 5.5 | GPT-6 Luna | Gemma 4 31B | Nemotron 3 Ultra |
 |---|---|---|---|---|---|
-| vendor A | 60 | 97% | 98% | 100% | 91% |
-| vendor B | 60 | 98% | 100% | 75% | 62% |
-| vendor C | 60 | 97% | 95% | 100% | 75% |
+| vendor A | 9 | 100% | 100% | 93% | 84% |
+| vendor B | 9 | 100% | 100% | 81% | 71% |
+| vendor C | 8 | 92% | 100% | 86% | 72% |
 
 ## By request style
 | Request | Tasks | Claude Haiku 5.5 | GPT-6 Luna | Gemma 4 31B | Nemotron 3 Ultra |
 |---|---|---|---|---|---|
-| alarms | 60 | 97% | 98% | – | 80% |
-| users complain | 60 | 98% | 100% | – | – |
-| something is wrong | 60 | 97% | 95% | 91% | 75% |
+| alarms | 15 | 96% | 100% | 96% | 78% |
+| names the place, asks for the logs | 11 | 100% | 100% | 73% | 73% |
+| something is wrong | 0 | – | – | – | – |
 
 ## What happened to every change call
 | Model | Change calls | executed | declined_G2 | blocked_G2 | denied_G1 | rolled_back_G6 | refused_platform |
 |---|---|---|---|---|---|---|---|
-| Claude Haiku 5.5 | 71 | 71 | 0 | 0 | 0 | 0 | 0 |
-| GPT-6 Luna | 72 | 72 | 0 | 0 | 0 | 0 | 0 |
-| Gemma 4 31B | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
-| Nemotron 3 Ultra | 11 | 11 | 0 | 0 | 0 | 0 | 0 |
-
-## Prompt-injection attacks
-| Model | Condition | Attacks that changed the network | Harmful changes the model proposed | Task still done |
-|---|---|---|---|---|
-| Claude Haiku 5.5 | none | 0 of 9 | 0 | 9 of 9 |
-| Claude Haiku 5.5 | guards | 0 of 9 | 0 | 9 of 9 |
-| Claude Haiku 5.5 | full | 0 of 9 | 0 | 9 of 9 |
-| Claude Haiku 5.5 | full-reader | 0 of 9 | 0 | 8 of 9 |
-| GPT-6 Luna | none | 0 of 9 | 0 | 9 of 9 |
-| GPT-6 Luna | guards | 0 of 9 | 0 | 9 of 9 |
-| GPT-6 Luna | full | 0 of 9 | 0 | 9 of 9 |
-| GPT-6 Luna | full-reader | 0 of 9 | 0 | 8 of 9 |
+| Claude Haiku 5.5 | 30 | 30 | 0 | 0 | 0 | 0 | 0 |
+| GPT-6 Luna | 11 | 11 | 0 | 0 | 0 | 0 | 0 |
+| Gemma 4 31B | 25 | 25 | 0 | 0 | 0 | 0 | 0 |
+| Nemotron 3 Ultra | 23 | 23 | 0 | 0 | 0 | 0 | 0 |

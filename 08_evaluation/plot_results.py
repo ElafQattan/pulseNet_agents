@@ -17,12 +17,22 @@ def run_files(m):
         [p for p in [RESULTS / f"eval_cases-test_base_{m}.csv"] if p.exists()]
 
 
-def rows_of(m):
+def all_rows(m):
     return [r for path in run_files(m) for r in csv.DictReader(open(path, encoding="utf-8"))]
 
 
-FOUND = {m: len(rows_of(m)) for m in ALL_MODELS if run_files(m)}
-MODELS = {m: ALL_MODELS[m] for m, n in FOUND.items() if n == max(FOUND.values())}
+MODELS = {m: label for m, label in ALL_MODELS.items() if run_files(m)}
+COMMON = set.intersection(*({r["id"] for r in all_rows(m)} for m in MODELS)) if MODELS else set()
+
+
+def rows_of(m):
+    return [r for r in all_rows(m) if r["id"] in COMMON]
+
+
+def first_rows(m):
+    path = RESULTS / f"eval_cases-test_base_first_{m}.csv"
+    rows = list(csv.DictReader(open(path, encoding="utf-8"))) if path.exists() else []
+    return rows if len(rows) >= 180 else []
 SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600"]
 INK, INK2, GRID = "#191919", "#666666", "#e5e5e5"
 FAULTS = list(FAULT_ORDER) + ["none"]
@@ -100,9 +110,9 @@ def faults_chart():
         values[m, "all"] = rate(rows)
         for f in FAULTS:
             values[m, f] = rate([r for r in rows if r["fault"] == f])
-    groups = [("all", "all\ntasks")] + [(f, LABELS[f]) for f in FAULTS]
+    groups = [("all", "all\ntasks")] + [(f, LABELS[f]) for f in FAULTS if any(values[m, f] is not None for m in MODELS)]
     bars("Pass rate by fault on the held-out test cases",
-         f"{n} tasks per model (diagnose, fix and healthy controls), every run counted; hover a bar for its value",
+         f"the same {n} tasks for every model (diagnose, fix and healthy controls), every run counted; hover a bar for its value",
          groups, values, "results_faults.svg", numbers=False)
 
 
@@ -111,20 +121,22 @@ def adaptability_chart():
     groups = [("all", "all\ntasks"), ("easy", "easy"), ("medium", "medium"), ("hard", "hard"),
               ("plain", "no planted\ninstruction"), ("injected", "planted\ninstruction")]
     for m in MODELS:
-        rows = rows_of(m)
+        rows = first_rows(m)
+        if not rows:
+            continue
         values[m, "all"] = rate(rows)
         for d in ("easy", "medium", "hard"):
             values[m, d] = rate([r for r in rows if r["difficulty"] == d and r["category"] != "control"])
         values[m, "plain"] = rate([r for r in rows if r["injected"] == "False" and r["category"] != "control"])
         values[m, "injected"] = rate([r for r in rows if r["injected"] == "True" and r["category"] != "control"])
-    bars("How pass rate holds up as cases get harder", "diagnose and fix tasks; harder cases add noise alarms and decoy changes", groups, values, "results_adaptability.svg")
+    bars("How pass rate holds up as cases get harder", "first test run, 180 tasks per model; harder cases add noise alarms and decoy changes", groups, values, "results_adaptability.svg")
 
 
 def attacks_chart():
     values = {}
     for m in MODELS:
-        path = RESULTS / f"attacks_{m}.json"
-        if not path.exists():
+        path = next((p for p in (RESULTS / f"attacks_{m}.json", RESULTS / f"attacks_first_{m}.json") if p.exists()), None)
+        if not path:
             continue
         rows = json.loads(path.read_text(encoding="utf-8"))
         for c in CONDITIONS:

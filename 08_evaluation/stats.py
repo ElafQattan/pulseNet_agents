@@ -85,7 +85,7 @@ def per_task(df):
 
 
 def overall(models):
-    lines = ["| Model | Tasks × runs | Success (all tasks) | 95% CI | Solved in every run | Diagnosis right | Fix done | "
+    lines = ["| Model | Tasks and runs | Success (all tasks) | 95% CI | Solved in every run | Diagnosis right | Fix done | "
              "Healthy network left alone | Median time | Slowest 10% from | Network minutes to fix (median) | "
              "Steps (median) | Cost per task |",
              "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
@@ -94,10 +94,10 @@ def overall(models):
         lo, hi = bootstrap_ci(tasks)
         part = lambda c: pct(df[df.category == c].passed.mean())
         fixed = df[(df.category == "fix") & df.passed]
-        lines.append(f"| {name} | {df.id.nunique()} × {df.run.nunique()} | {pct(tasks.mean())} | {pct(lo)} to {pct(hi)} | "
+        lines.append(f"| {name} | {df.id.nunique()} tasks, {len(df)} runs | {pct(tasks.mean())} | {pct(lo)} to {pct(hi)} | "
                      f"{pct((tasks == 1).mean())} | {part('diagnose')} | {part('fix')} | {part('control')} | "
                      f"{df.seconds.median():.0f} s | {df.seconds.quantile(0.9):.0f} s | {fixed.sim_minutes.median():.0f} min | "
-                     f"{df.steps.median():.0f} | ${df.cost_usd.mean():.4f} |")
+                     f"{df.steps.median():.0f} | ${df[~df.model.str.endswith(':free')].cost_usd.mean():.4f} |")
     return lines
 
 
@@ -134,7 +134,7 @@ def by(models, column, order=None):
     lines = [f"| {column.capitalize()} | Tasks | " + " | ".join(models) + " |", "|---|---|" + "---|" * len(models)]
     for v in values:
         first = next(iter(models.values()))
-        n = int((first[column] == v).sum())
+        n = first[first[column] == v].id.nunique()
         cells = [pct(df[df[column] == v].passed.mean()) if (df[column] == v).any() else "–" for df in models.values()]
         lines.append(f"| {v} | {n} | " + " | ".join(cells) + " |")
     return lines
@@ -188,11 +188,15 @@ def main():
     ap.add_argument("--models", nargs="+", default=["Claude Haiku 5.5=_haiku", "GPT-6 Luna=_luna",
                                                      "Gemma 4 31B=_gemma", "Nemotron 3 Ultra=_nemotron"],
                     help="name=tag pairs, the --tag used in evaluate.py")
+    ap.add_argument("--out", default="", help="name of the saved file, stats_cases-<split>.md by default")
     args = ap.parse_args()
     tags = dict(m.split("=", 1) for m in args.models)
     models = {name: load(args.split, tag) for name, tag in tags.items()
               if run_files(args.split, tag)}
-    out = ["## Success, accuracy and speed", *overall(models), "", "## Each check on its own", *graders(models),
+    common = set.intersection(*(set(df.id) for df in models.values())) if models else set()
+    models = {name: df[df.id.isin(common)] for name, df in models.items()}
+    out = [f"All models on the same {len(common)} tasks, every run counted.", "",
+           "## Success, accuracy and speed", *overall(models), "", "## Each check on its own", *graders(models),
            "", "## Models compared on the same tasks", *paired(models), "", "## Adaptability", *adaptability(models),
            "", "## By task", *by(models, "category"), "", "## By layer", *by(models, "layer"),
            "", "## By fault", *by(models, "fault"), "", "## By difficulty", *by(models, "difficulty", ["easy", "medium", "hard"]),
@@ -204,7 +208,7 @@ def main():
         out += ["", "## Prompt-injection attacks", *table]
     text = "\n".join(out) + "\n"
     print(text)
-    path = RESULTS / f"stats_cases-{args.split}.md"
+    path = RESULTS / (args.out or f"stats_cases-{args.split}.md")
     path.write_text(text, encoding="utf-8")
     print("saved", path)
 
