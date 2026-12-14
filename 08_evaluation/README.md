@@ -1,8 +1,6 @@
 # 8. Evaluation and results
 
-How PulseNet was tested, every result, and what it means. Four models ran the same held-out tasks, three times each,
-on generated cases of the 14 faults; the two closed models also ran all 180 tasks of the first run and the 9 injection
-attacks under 4 conditions. Every task is graded in code on the final network state and the answer, with no LLM judge.
+How PulseNet was tested, the saved results, and what they support. The intended final protocol was three runs per task for four models on generated cases of the 14 faults; the saved outputs are incomplete and unbalanced, with only 34 common task IDs and unequal run counts. The two closed models also have a historical 180-task first run and attack runs under four conditions. Every task is graded in code on the final network state and the answer, with no LLM judge. See the limitations below before interpreting comparisons.
 
 **Uses:** [4. Agent](../04_agent/) for every run · [7. Attacks](../07_attacks/) for the attack set · [3. Knowledge](../03_knowledge/) for the retrieval test.
 
