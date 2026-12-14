@@ -8,6 +8,7 @@
 import argparse
 import os
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 
@@ -113,7 +114,8 @@ def main():
         memory.clear()
     handover = memory.read_handover()
     workdir = K.lab_dir("pulsenet/live", reset=not handover)
-    net = Network(workdir, reset=not handover)
+    now = datetime.now(timezone(timedelta(hours=3))).replace(tzinfo=None)
+    net = Network(workdir, reset=not handover, start=now, seed=20_000 + int(now.timestamp()) // 60 % 10_000, live=True)
     with K.MCPBridge(mcp_server(workdir)) as mcp:
         if args.cmd == "ask":
             meter = chat_models.Meter(choice, args.thinking)

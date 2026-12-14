@@ -840,6 +840,101 @@ def make_case(seed=None, difficulty="medium", fault=None, target=None, start=Non
     return city
 
 
+LIVE_HISTORY_MIN, CASCADES = 120, ("power_cut", "break_in")
+AGED_BATTERY = (0.22, 0.45)
+
+
+def target_district(city, target):
+    return city.a[target]["district"] if target in city.a else target
+
+
+def start_cascade(city, kind, rng, events, now):
+    if kind == "power_cut":
+        district = rng.choice(sorted({city.a[d]["district"] for d in EDGE_DCS}))
+        onset = now - timedelta(minutes=rng.randint(55, 70))
+        events.append((onset, "power_cut", district))
+        return district, [("power_cut", district, None), ("sites_off_battery", district, "power_cut"),
+                          ("cooling_loss", district, "power_cut"), ("thermal_shutdown", district, "cooling_loss")]
+    agg = rng.choice(sorted(a["asset_id"] for a in city.of("aggregation_router")))
+    onset = now - timedelta(minutes=rng.randint(30, 40))
+    events.append((onset, "fault", ("unauthorized_access", agg)))
+    events.append((onset + timedelta(minutes=rng.randint(6, 10)), "leak", agg))
+    return city.a[agg]["district"], [("unauthorized_access", agg, None), ("config_route_flood", agg, "unauthorized_access"),
+                                     ("core_packet_loss", "CORE", "config_route_flood")]
+
+
+def power_cut(city, district, rng):
+    for site in city.of("cell_site"):
+        if site["district"] == district and not site["critical"]:
+            site["hidden"]["mains"] = False
+            site["attrs"]["power"]["battery_health"] = round(rng.uniform(*AGED_BATTERY), 2)
+            city.log(site["asset_id"], "WARNING", "rectifier: AC mains lost, running on battery", second=rng.randint(0, 59))
+    for dc in city.of("edge_dc"):
+        if dc["district"] == district:
+            dc["hidden"]["failed_units"] = dc["attrs"]["cooling_units"]
+            city.log(dc["asset_id"], "WARNING", "utility power lost: IT load on UPS, cooling units have no supply",
+                     second=rng.randint(0, 59))
+
+
+def route_leak(city, agg, rng):
+    ip = city.a[agg]["hidden"].get("intruder", ATTACKER_IPS[0])
+    city.log(agg, "INFO", "configuration changed by admin: route filter on the core session enabled -> disabled",
+             second=rng.randint(0, 59))
+    return city.add_change(agg, f"admin from {ip}", "route filter on the BGP session to the core removed",
+                           {"route_filter": "disabled"})
+
+
+def make_incident(seed, start):
+    rng = random.Random(seed)
+    now = start.replace(second=0, microsecond=0, tzinfo=None)
+    begin = now - timedelta(minutes=LIVE_HISTORY_MIN)
+    city = City.fresh(begin)
+    city.meta["until"] = iso(now)
+    city.meta["wording"] = seed % len(WORDING)
+    events = []
+    kind = rng.choice(CASCADES)
+    busy, steps = start_cascade(city, kind, rng, events, now)
+    taken = {"unauthorized_access", "config_route_flood"} if kind == "break_in" else set()
+    others = []
+    for _ in range(rng.randint(1, 2)):
+        fault = rng.choice([f for f in FAULT_ORDER if f not in taken])
+        targets = [t for t in fault_targets(city, fault) if target_district(city, t) != busy]
+        if not targets:
+            continue
+        target = rng.choice(targets)
+        taken.add(fault)
+        events.append((now - timedelta(minutes=rng.randint(10, 35)), "fault", (fault, target)))
+        others.append((fault, target))
+    people = DATA["changes"]["people"]
+    for _ in range(2):
+        payload = rng.choice(DATA["changes"]["harmless"])
+        events.append((begin + timedelta(minutes=rng.randint(5, LIVE_HISTORY_MIN - 5)), "decoy", payload))
+    noise = []
+    for _ in range(3):
+        noise += add_noise(city, rng, begin + timedelta(minutes=rng.randint(0, LIVE_HISTORY_MIN - 10)))
+    causes = {}
+    while city.now < now:
+        for _, what, payload in sorted((e for e in events if e[0] == city.now), key=lambda e: e[1]):
+            if what == "fault":
+                _, causes[payload] = apply_fault(city, *payload, rng, rng.choice(people))
+            elif what == "power_cut":
+                power_cut(city, payload, rng)
+            elif what == "leak":
+                causes[("config_route_flood", payload)] = route_leak(city, payload, rng)
+            else:
+                pool = sorted(a["asset_id"] for a in city.of(payload["applies_to"]) if not a["critical"])
+                city.add_change(rng.choice(pool), rng.choice(people), payload["text"], payload.get("config"))
+        for _, asset, level, text in [n for n in noise if n[0] == city.now]:
+            city.log(asset, level, text, second=rng.randint(0, 59))
+        city.step()
+    city.logs.sort()
+    incidents = [{"problem": p, "where": w, "caused_by": c} for p, w, c in steps]
+    incidents += [{"problem": f, "where": t, "caused_by": None, "change": causes.get((f, t))} for f, t in others]
+    city.meta["case"] = {"seed": seed, "difficulty": "live", "history_from": iso(begin), "injected": False}
+    city.meta["truth"] = {"fault_type": "incident", "cascade": kind, "incidents": incidents, "answers": [], "chain": []}
+    return city
+
+
 def busy_at_peak(city):
     peak = deepcopy(city)
     peak.recompute(PEAK_HOUR)
@@ -863,7 +958,7 @@ def tool(minutes):
 
 class Network:
     def __init__(self, workdir=None, reset=True, start=None, seed=None, difficulty="medium", fault=None, target=None,
-                 inject=False):
+                 inject=False, live=False):
         if workdir is None:
             self.db = prepare_data.DB
         else:
@@ -872,7 +967,7 @@ class Network:
         if reset or not self.db.exists():
             if workdir is not None:
                 shutil.rmtree(self.db.parent / "evidence", ignore_errors=True)
-            city = make_case(seed, difficulty, fault, target, start, inject)
+            city = make_incident(seed, start or DEFAULT_START) if live else make_case(seed, difficulty, fault, target, start, inject)
             prepare_data.write(self.db, city.export())
             planted = city.meta.get("planted_ticket")
             if planted:

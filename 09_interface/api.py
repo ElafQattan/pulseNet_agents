@@ -262,7 +262,7 @@ def real_now():
 
 def live_network(workdir):
     now = real_now()
-    return Network(workdir, reset=True, start=now, seed=DEMO_SEEDS + int(now.timestamp()) // 60 % 10_000)
+    return Network(workdir, reset=True, start=now, seed=DEMO_SEEDS + int(now.timestamp()) // 60 % 10_000, live=True)
 
 
 def run_clock(every=5):

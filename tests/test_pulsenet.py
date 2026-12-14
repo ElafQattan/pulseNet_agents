@@ -759,3 +759,27 @@ def test_the_engineer_can_point_at_a_place_in_plain_words(tmp_path):
     assert who.startswith("Users in ") and truth(m)["target"] not in who
     styles = [t["prompt"] for t in evaluate.case_tasks("dev")]
     assert any("{who}" in p and "logs" in p for p in styles)
+
+
+def test_the_live_network_has_several_problems_and_one_leads_to_the_next():
+    seen = set()
+    for seed in range(20_000, 20_008):
+        city = network.make_incident(seed, datetime(2026, 12, 14, 18, 15))
+        story = city.meta["truth"]
+        roots = [i for i in story["incidents"] if not i["caused_by"]]
+        assert len(roots) >= 2 and len({i["where"] for i in roots}) == len(roots)
+        assert any(i["caused_by"] for i in story["incidents"])
+        seen.add(story["cascade"])
+        if story["cascade"] == "power_cut":
+            district = roots[0]["where"]
+            sites = [s for s in city.of("cell_site") if s["district"] == district and not s["critical"]]
+            assert all(not s["hidden"]["mains"] for s in sites)
+            city.run(60)
+            assert any(not city.delivering(s) for s in sites)
+            assert any(dc["hidden"].get("off") for dc in city.of("edge_dc") if dc["district"] == district)
+        else:
+            agg = roots[0]["where"]
+            assert city.a[agg]["config"]["route_filter"] == "disabled"
+            assert any(who.startswith("admin from") for _, _, asset, who, _ in city.changes if asset == agg)
+            assert all(core["metrics"]["cpu_pct"] > network.CPU_DROP_PCT for core in city.of("core_router"))
+    assert seen == set(network.CASCADES)

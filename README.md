@@ -18,7 +18,8 @@ Built on the SDAIA Academy course repository: only the agent loop ([`agentkit.py
 - A simulated Madinah network up to the Third Ring Road and the airport: 21 districts, 104 cell sites, real
   OpenStreetMap boundaries and a real daily traffic curve
 - 14 fault types across IP, transport, radio, network services and security (Mirai botnet, DDoS, break-in), each from
-  a published incident, standard or dataset
+  a published incident, standard or dataset; the live network runs several at once, where one problem leads to the next (a
+  power cut drains the batteries and overheats a data center; a break-in removes a route filter and floods the core)
 - 16 tools, 13 of them network tools served over MCP, including NetFlow-style traffic, so every claimed cause comes
   with evidence from logs, changes, readings or traffic, and an evidence file the engineer can download
 - Hybrid retrieval (BM25 and embeddings) over runbooks, real outage reports and the 21 ITU-T, 3GPP, IETF, GSMA, NIST
@@ -40,7 +41,7 @@ cp 09_interface/.env.example .env               # add OPENROUTER_API_KEY
 uv sync
 uv run python 03_knowledge/fetch_standards.py   # the cited standards and guidelines
 uv run python 01_network/prepare_data.py        # the network database
-uv run pytest -q tests                          # 102 offline tests, no model needed
+uv run pytest -q tests                          # 103 offline tests, no model needed
 ```
 
 > [!NOTE]

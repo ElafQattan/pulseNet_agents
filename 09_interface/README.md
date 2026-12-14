@@ -38,8 +38,9 @@ sequenceDiagram
   cards (the change record and any device-text warning); Safety shows the guards, waiting approvals and every change
   and ticket from the audit log. The dashboard only shows what the network reports; it does not compute problems of
   its own.
-- **Demo network:** each start or reset builds a new generated case from the current time (seeds from 20,000, outside
-  dev, test and the attacks), so there is always an incident to investigate.
+- **Demo network:** each start or reset builds a new live incident from the current time (seeds from 20,000, outside
+  dev, test and the attacks): two or three problems at once, one of them a chain where one problem causes the next
+  ([1. Network](../01_network/#cases)).
 - **Hosting:** Render builds from the `Dockerfile` (free plan, 512 MB). The public demo uses a free model, and the paid
   models are off there. It searches the knowledge base with BM25, because the embedding and reranking models did not fit in
   512 MB next to the API; locally the default hybrid search is used.
