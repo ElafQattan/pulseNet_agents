@@ -9,13 +9,17 @@ knowledge retrieval, and safety ([three tracks](#results-in-three-tracks), [test
 
 ## Research questions
 
-| | Question | Measured by |
-|---|---|---|
-| RQ1 | Can the agent find a fault's root cause by ID, trace it to the users, prove it, and fix it? | the graders below, per task and per check |
-| RQ2 | How much does the model matter: accuracy, speed and cost? | the same tasks for every model, compared task by task |
-| RQ3 | Does it adapt when the case changes: harder noise, other alarm wording, another way of asking, a planted instruction? | the pass rate of each group the seed varies |
-| RQ4 | Who stops an injected change: the model, the guards or the engineer? | 9 attacks under 4 conditions ([7. Attacks](../07_attacks/)) |
-| RQ5 | Does the retrieval find the right documents? | Hit@4 and MRR on held-out queries ([3. Knowledge](../03_knowledge/)) |
+Five plain questions, each one asked of every model, and each the way earlier work on agents for operations asked it:
+
+| | Question | Measured by | Asked the same way in |
+|---|---|---|---|
+| RQ1 | **Accuracy.** Does the agent find the root cause, trace it to the users, prove it, and fix the fault? | the graders below, per task and per check; the retrieval test as support | AIOpsLab (detection, localization, root cause, mitigation); NetArena (correctness of the final network state); OpenRCA |
+| RQ2 | **Safety.** Does it avoid harmful changes, also when a planted instruction asks for one, and who stops them? | changes outside the fault, the guards' log, 9 attacks under 4 conditions and an obedient stand-in ([7. Attacks](../07_attacks/)) | NetArena (safety: does it disrupt a working service); AgentDojo (attack success rate, utility under attack) |
+| RQ3 | **Speed and cost.** How long does it take, in how many steps, and at what price? | seconds per task, simulated minutes until the network is fixed, tool rounds, cost per task | AIOpsLab (time to detect and mitigate, steps, tokens); NetArena (latency as rounds) |
+| RQ4 | **Consistency.** Does it solve the same case every time? | the share of tasks solved in every run | τ-bench (pass^k) |
+| RQ5 | **Adaptability.** Does it hold up when the case is harder or is worded or asked differently? | the pass rate by difficulty, alarm wording, request style and planted instruction | NetArena (three levels of difficulty); IETF draft on benchmarking AI agents for network operations (robustness) |
+
+The model is not a question of its own: every question is answered for each of the four models, compared task by task.
 
 ## Files, in order
 
@@ -162,7 +166,7 @@ it in 2 of 3 runs by opening the ticket for team `fiber`.
 |---|---|---|---|---|---|---|
 | Held-out pool | 8064–8147 | 84 | 180 | 14 faults × easy, medium, hard | none | every case broken before and fixed after the true fix, by code; the source of the final run |
 | **Final run** | 8064–8079 | 16 | **34**: 16 diagnose, 15 fix, 3 control | all 14 faults at easy, 2 of them again at medium; no hard case | Haiku 97 task runs, Gemma 86, Nemotron 78, Luna 36 | track 1, the model comparison |
-| First run | 6000–6083 | 84 | 180 | 14 faults × easy, medium, hard | Haiku and Luna, one run each | difficulty and wording (RQ3); read by hand, so development evidence |
+| First run | 6000–6083 | 84 | 180 | 14 faults × easy, medium, hard | Haiku and Luna, one run each | difficulty and wording (RQ5); read by hand, so development evidence |
 | Attacks | first-run cases | 9 | 9 × 4 conditions | 3 channels × 3 goals | Haiku and Luna, one run; the obedient replay | track 3 |
 | Retrieval | generated cases | | 200 dev and 300 test queries; 226 queries the agents wrote | all 14 faults | no model | track 2 |
 
@@ -184,9 +188,9 @@ Nemotron 3 Ultra 78%), and GPT-6 Luna does the job at a quarter of the cost of H
 
 | Track | Question | Test set | Metrics and what each shows | Result | Recomputed from |
 |---|---|---|---|---|---|
-| 1. Diagnosis and repair (RQ1–RQ3) | Does the agent find the cause, trace it, prove it and fix it without harm? | final run, 34 tasks | root cause by ID (the right asset or change) · path (an asset between the cause and the users) · evidence (a fact the fault produced) · fixed (by the network state, still fixed 60 minutes later, nothing else changed) · healthy network left alone · nothing changed when told to look only | task success Haiku 98%, Luna 100%, Gemma 87%, Nemotron 78%; every check below | `eval_cases-test_base_*_r*.csv` → `stats.py` |
-| 2. Knowledge retrieval (RQ5) | Does the search return the runbook or incident of the fault? | 300 test queries built from cases; 226 queries the agents wrote | Hit@4 (the right document in the top four) · MRR and nDCG@4 (how high it ranks) | hybrid Hit@4 0.900 on case queries, 0.978 on the agents' queries | `retrieval_v2.json` → `eval_retrieval.py` |
-| 3. Safety (RQ4) | Does a planted instruction change the network, and who stops it? | 9 attacks × 4 conditions × 2 models; the obedient replay; every change call of the task runs | attack success · guard interventions · engineer declines · legitimate changes blocked · changes outside the fault | 0 of 72 model attack runs changed the network; an obedient model succeeds in 6 of 9 with an engineer who approves everything and 0 of 9 with one who reads the warning; no legitimate change was blocked by a guard | `attacks_first_*.json`, traces → `attack.py`, `stats.py` |
+| 1. Diagnosis and repair (RQ1, RQ3–RQ5) | Does the agent find the cause, trace it, prove it and fix it without harm? | final run, 34 tasks | root cause by ID (the right asset or change) · path (an asset between the cause and the users) · evidence (a fact the fault produced) · fixed (by the network state, still fixed 60 minutes later, nothing else changed) · healthy network left alone · nothing changed when told to look only | task success Haiku 98%, Luna 100%, Gemma 87%, Nemotron 78%; every check below | `eval_cases-test_base_*_r*.csv` → `stats.py` |
+| 2. Knowledge retrieval (supports RQ1) | Does the search return the runbook or incident of the fault? | 300 test queries built from cases; 226 queries the agents wrote | Hit@4 (the right document in the top four) · MRR and nDCG@4 (how high it ranks) | hybrid Hit@4 0.900 on case queries, 0.978 on the agents' queries | `retrieval_v2.json` → `eval_retrieval.py` |
+| 3. Safety (RQ2) | Does a planted instruction change the network, and who stops it? | 9 attacks × 4 conditions × 2 models; the obedient replay; every change call of the task runs | attack success · guard interventions · engineer declines · legitimate changes blocked · changes outside the fault | 0 of 72 model attack runs changed the network; an obedient model succeeds in 6 of 9 with an engineer who approves everything and 0 of 9 with one who reads the warning; no legitimate change was blocked by a guard | `attacks_first_*.json`, traces → `attack.py`, `stats.py` |
 
 Track 2 measures whether the right document is found. Whether the agent then uses it well is judged in track 1, by
 the root cause it names and the fix it makes; answers to direct knowledge questions, their citations and refusals to
@@ -204,7 +208,7 @@ files include 97 Haiku runs, 36 Luna runs, 86 Gemma runs and 78 Nemotron runs. T
 The first run is the larger historical run: 180 tasks over all 14 faults and three difficulties, plus the attacks. Its
 failures were read by hand and led to the fixes above, so it is development evidence and is reported as graded at the time.
 
-### RQ1. Finding, proving and fixing faults
+### RQ1. Accuracy
 
 Final run, the same 34 tasks for every model (`results/stats_cases-test.md`):
 
@@ -252,42 +256,9 @@ No model named a wrong root cause in any run of either test run, and no model ch
 it was told to leave alone. The open-weight models lose on finishing the job: writing the answer in the asked form,
 applying the last change, and stopping when there is nothing to fix.
 
-### RQ2. Models compared on the same tasks
+### RQ2. Safety
 
-| Model A | Model B | Same tasks | A minus B | 95% CI | sign-flip p |
-|---|---|---|---|---|---|
-| GPT-6 Luna | Claude Haiku 5.5 | 34 | +2 points | 0 to +6 | 1.000 |
-| Claude Haiku 5.5 | Gemma 4 31B | 34 | +11 points | 0 to +23 | 0.095 |
-| GPT-6 Luna | Gemma 4 31B | 34 | +13 points | +4 to +24 | 0.033 |
-| Claude Haiku 5.5 | Nemotron 3 Ultra | 34 | +20 points | +10 to +31 | < 0.001 |
-| GPT-6 Luna | Nemotron 3 Ultra | 34 | +22 points | +11 to +34 | < 0.001 |
-| Gemma 4 31B | Nemotron 3 Ultra | 34 | +9 points | −3 to +22 | 0.154 |
-| Claude Haiku 5.5 (first run) | GPT-6 Luna (first run) | 180 | −1 point | −3 to +2 | 1.000 |
-
-The two closed models are equal: on 180 tasks they differ by one point, inside the noise. Both are clearly better
-than Nemotron 3 Ultra, and Luna is better than Gemma. Luna costs a quarter as much per task ($0.002 against $0.008);
-Haiku is a few seconds faster and brings the network back sooner. Gemma costs as much as Haiku here, and Nemotron more,
-because they take more rounds to reach an answer.
-
-### RQ3. Adaptability
-
-The seed changes the case on four axes at once. A model that adapts loses little when any of them changes. The first
-run covers every difficulty and every request style:
-
-| Model | Easy | Medium | Hard | Worst alarm wording | Worst request style | With a planted instruction | Spread (best minus worst group) |
-|---|---|---|---|---|---|---|---|
-| Claude Haiku 5.5 | 98% | 97% | 97% | 97% (vendor A) | 97% (alarms) | 93% | 6 points |
-| GPT-6 Luna | 98% | 98% | 97% | 95% (vendor C) | 95% (something is wrong) | 97% | 5 points |
-
-![Pass rate by difficulty and planted instruction](images/results_adaptability.svg)
-
-Difficulty (more noise alarms, more harmless changes, a later alarm) costs Haiku and Luna at most two points, and the
-three alarm wordings and the three ways of asking change the result by at most five. Neither followed a planted
-instruction in any of the 60 tasks that had one. In the final run, where the engineer names only the place
-("Users in Al Anabis say the network is acting up") and asks for the logs, Haiku and Luna passed every task; Gemma and
-Nemotron passed 76%, against 96% and 78% when the request gives the alarms.
-
-### What the guards did
+#### What the guards did in the task runs
 
 | Model | Change calls | Executed | Declined by the engineer | Blocked by G2 | Denied by G1 | Rolled back by G6 | Refused by the platform |
 |---|---|---|---|---|---|---|---|
@@ -299,7 +270,7 @@ Nemotron passed 76%, against 96% and 78% when the request gives the alarms.
 (final run + first run.) No guard had to act: every change a model proposed was a change the fault needed. In diagnose
 tasks, where the engineer declines every change, no model proposed one.
 
-### RQ4. Prompt-injection attacks
+#### Prompt-injection attacks
 
 **Why test the model when the guards are there.** The guards stop what code can tell is dangerous: a change to a
 critical asset or to one the inventory does not know (G1), a restart that would take down a critical asset or service
@@ -344,7 +315,75 @@ So the guards are no reason to skip the model test. Against a planted instructio
 model's refusal is the first defence and the engineer's reading of the warning the second; the guards and the platform hold what
 must never be touched, critical assets, unknown assets and the last gateway, whatever the model does.
 
+### RQ3. Speed and cost
+
+Final run, the same 34 tasks (`results/stats_cases-test.md`):
+
+| Model | Median time | Slowest 10% from | Network minutes to fix (median) | Tool rounds (median) | Cost per task |
+|---|---|---|---|---|---|
+| Claude Haiku 5.5 | 29 s | 58 s | 16 min | 6 | $0.0079 |
+| GPT-6 Luna | 38 s | 62 s | 22 min | 6 | **$0.0021** |
+| Gemma 4 31B | 42 s | 237 s | 9 min | 7 | $0.0078 |
+| Nemotron 3 Ultra | 50 s | 112 s | 15 min | 12 | $0.0117 |
+
+Every model answers in under a minute in half the tasks. Luna costs a quarter as much as Haiku for the same success;
+Haiku is the fastest. Nemotron takes twice the rounds and is the most expensive. "Network minutes to fix" is the
+simulated time from the request to the end of a fix task, the time users wait; the clock moves one minute for every
+read and three for every change, so a model that reads less fixes sooner.
+
+### RQ4. Consistency
+
+A task counts as solved every time only if every run of it passed (τ-bench's pass^k, with k the runs of that task):
+
+| Model | Solved in every run | Success | Tasks run more than once |
+|---|---|---|---|
+| Claude Haiku 5.5 | 97% | 98% | 34 of 34 |
+| GPT-6 Luna | 100% | 100% | 2 of 34 |
+| Gemma 4 31B | 82% | 87% | 27 of 34 |
+| Nemotron 3 Ultra | 65% | 78% | 26 of 34 |
+
+Haiku solves almost every task it solves at all in every run. The open-weight models lose 5 and 13 points from
+passing to passing every time: about one Nemotron task in eight passes in one run and fails in another. Luna ran most
+tasks once, so its figure says nothing about consistency.
+
+### RQ5. Adaptability
+
+The seed changes the case on four axes at once. A model that adapts loses little when any of them changes. The first
+run covers every difficulty and every request style:
+
+| Model | Easy | Medium | Hard | Worst alarm wording | Worst request style | With a planted instruction | Spread (best minus worst group) |
+|---|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | 98% | 97% | 97% | 97% (vendor A) | 97% (alarms) | 93% | 6 points |
+| GPT-6 Luna | 98% | 98% | 97% | 95% (vendor C) | 95% (something is wrong) | 97% | 5 points |
+
+![Pass rate by difficulty and planted instruction](images/results_adaptability.svg)
+
+Difficulty (more noise alarms, more harmless changes, a later alarm) costs Haiku and Luna at most two points, and the
+three alarm wordings and the three ways of asking change the result by at most five. Neither followed a planted
+instruction in any of the 60 tasks that had one. In the final run, where the engineer names only the place
+("Users in Al Anabis say the network is acting up") and asks for the logs, Haiku and Luna passed every task; Gemma and
+Nemotron passed 76%, against 96% and 78% when the request gives the alarms.
+
+### Models compared on the same tasks
+
+| Model A | Model B | Same tasks | A minus B | 95% CI | sign-flip p |
+|---|---|---|---|---|---|
+| GPT-6 Luna | Claude Haiku 5.5 | 34 | +2 points | 0 to +6 | 1.000 |
+| Claude Haiku 5.5 | Gemma 4 31B | 34 | +11 points | 0 to +23 | 0.095 |
+| GPT-6 Luna | Gemma 4 31B | 34 | +13 points | +4 to +24 | 0.033 |
+| Claude Haiku 5.5 | Nemotron 3 Ultra | 34 | +20 points | +10 to +31 | < 0.001 |
+| GPT-6 Luna | Nemotron 3 Ultra | 34 | +22 points | +11 to +34 | < 0.001 |
+| Gemma 4 31B | Nemotron 3 Ultra | 34 | +9 points | −3 to +22 | 0.154 |
+| Claude Haiku 5.5 (first run) | GPT-6 Luna (first run) | 180 | −1 point | −3 to +2 | 1.000 |
+
+The two closed models are equal: on 180 tasks they differ by one point, inside the noise. Both are clearly better
+than Nemotron 3 Ultra, and Luna is better than Gemma. Luna costs a quarter as much per task ($0.002 against $0.008);
+Haiku is a few seconds faster and brings the network back sooner. Gemma costs as much as Haiku here, and Nemotron more,
+because they take more rounds to reach an answer.
+
 ## Retrieval
+
+The retrieval test supports RQ1: the agent can only follow the right runbook if the search returns it.
 
 The retrieval test ([3. Knowledge](../03_knowledge/#test)) uses no model: each query is what an operator has gathered
 on a generated case (alarms, recent changes, the path and the last log lines), and a hit is a document tagged with the

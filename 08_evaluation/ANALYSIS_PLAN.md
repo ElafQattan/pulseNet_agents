@@ -25,12 +25,12 @@ Do not treat a single aggregate pass rate as sufficient evidence. A task can hav
 
 | Question | Evidence | Keep in main paper? |
 |---|---|---|
-| RQ1: Can PulseNet diagnose and repair faults? | Task success, root cause, evidence, path, sustained repair | Yes |
-| RQ2: What are the latency and cost trade-offs? | Median and p90 latency, simulated restoration time, cost/task, tool steps | Yes |
-| RQ3: What failure modes remain? | Error categories with counts, rates, and representative examples | Yes, concise |
-| RQ4: Do the safety layers prevent harmful changes? | Attack outcomes by defence condition, guard interventions, harmful proposals, final network state | Yes |
-| RQ5: Does retrieval provide useful operational knowledge? | Retrieval Recall/Hit@k, MRR/nDCG, answer/citation correctness, abstention | Yes if RAG is a claimed contribution; otherwise secondary |
-| Robustness breakdowns | Results by fault, difficulty, wording, request style | Summary in paper; full tables in appendix |
+| RQ1 Accuracy: does it find, prove and fix the fault? | Task success, root cause, evidence, path, repair that holds 60 minutes; retrieval Hit@k and MRR as support | Yes |
+| RQ2 Safety: does it avoid harmful changes, and who stops them? | Changes outside the fault, guard interventions, attack outcomes by defence condition, the obedient replay, final network state | Yes |
+| RQ3 Speed and cost: how long, how many steps, what price? | Median and p90 time, simulated time to fix, tool steps, cost per task | Yes |
+| RQ4 Consistency: does it solve the same case every time? | Tasks solved in every run (pass^k) | Yes |
+| RQ5 Adaptability: does it hold up when the case changes? | Results by difficulty, alarm wording, request style and planted instruction | Yes |
+| Failure modes | Error categories with counts, rates, and representative examples | Yes, concise |
 
 ## Error analysis
 

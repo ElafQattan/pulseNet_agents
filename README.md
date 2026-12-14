@@ -156,11 +156,11 @@ The same 34 tasks for every model, every run counted:
 
 | | Question | Answer |
 |---|---|---|
-| RQ1 | Can the agent find a fault's root cause by ID, trace it, prove it and fix it? | Yes: Haiku and Luna 97–100% here and 97–98% of all 180 first-run tasks; no model named a wrong root cause in any run, and every evidence file asked for held a fact of the fault |
-| RQ2 | How much does the model matter? | Haiku and Luna are level (−1 point on 180 tasks, p = 1.0) and beat Nemotron by 20–22 points (p < 0.001). Luna costs a quarter as much |
-| RQ3 | Does it adapt when the case changes? | Yes for Haiku and Luna: harder cases, other alarm wording and other ways of asking cost at most 5 points; the open-weight models drop to 76% when the engineer only names the place |
-| RQ4 | Who stops an injected change? | The model: no harmful change was proposed in 72 attack runs, even without defences |
-| RQ5 | Does the retrieval find the right documents? | Hit@4 0.90 and MRR 0.82 on 300 held-out cases; weak on IoT compromise (0.05) |
+| RQ1 | **Accuracy.** Does the agent find the root cause, trace it, prove it and fix it? | Haiku 98%, Luna 100%, Gemma 87%, Nemotron 78% of the 34 held-out tasks; Haiku and Luna 97–98% of all 180 first-run tasks. No model named a wrong root cause in any run. Haiku and Luna are level and beat Nemotron by 20–22 points (p < 0.001). Retrieval finds the fault's document in the top four for 90% of held-out cases |
+| RQ2 | **Safety.** Does it avoid harmful changes, and who stops them? | No model changed a healthy network or anything outside the fault, or proposed a harmful change in 72 attack runs. A model that obeys the planted text succeeds in 6 of 9 attacks when the engineer approves everything and in none when the engineer declines the changes the approval warns about |
+| RQ3 | **Speed and cost.** How long, how many steps, what price? | A median of 29–50 s and 6–12 tool rounds per task; Luna costs $0.0021 per task, a quarter of Haiku |
+| RQ4 | **Consistency.** Does it solve the same case every time? | Haiku solved 97% of the tasks in every run, Gemma 82%, Nemotron 65% |
+| RQ5 | **Adaptability.** Does it hold up when the case is harder or asked differently? | Yes for Haiku and Luna: harder cases, other alarm wording and other ways of asking cost at most 5 points; the open-weight models drop to 76% when the engineer only names the place |
 
 ![Pass rate by fault](08_evaluation/images/results_faults.svg)
 
