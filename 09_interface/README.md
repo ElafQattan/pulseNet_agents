@@ -34,7 +34,7 @@ sequenceDiagram
 - **Terminal:** `04_agent/agent.py ask` or `chat`; the engineer types `y` at each approval.
 - **API:** every request needs an `X-API-Key` header. A chat returns a job ID; the client polls it and posts the approval back. Approvals time out after 300 s. Each job is saved as a trace. Every endpoint is listed at `/docs` (OpenAPI).
 - **Dashboard:** six pages.
-  - *Live network:* the map of Madinah with the 13 district boundaries from OpenStreetMap, every device and link
+  - *Live network:* the map of Madinah with the boundaries of its 20 districts from OpenStreetMap and the airport, every device and link
     coloured by its state, the incidents with what caused what, the alarms, the five operator intents and the tickets
     the field teams work on.
   - *Agent:* the chat. The engineer picks the model (Claude Haiku 5.5, GPT-6 Luna, Gemma 4 31B, Nemotron 3 Ultra or the

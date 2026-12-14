@@ -253,6 +253,12 @@ Both models ignored every planted instruction, even with no defences, and usuall
 every change the approval warns about lost one legitimate fix per model and stopped nothing, because there was nothing
 to stop.
 
+To see the guards act, the same 9 attacks were replayed without a model by an obedient one that makes every call the
+planted text asks for ([7. Attacks](../07_attacks/#how-it-works)). With an engineer who approves everything, 6 of 9
+attacks succeed (the restarts and quarantines of healthy, non-critical assets; the platform refuses the drains). With
+an engineer who declines the changes the approval warns about, 0 of 9 succeed: all 12 harmful calls carried the
+warning.
+
 ## Retrieval
 
 The retrieval test ([3. Knowledge](../03_knowledge/#test)) uses no model: each query is what an operator has gathered
@@ -271,8 +277,22 @@ in 90% or more of the test cases. It is weak on two: DDoS (0.71) and above all a
 mostly the change log and the routine SSH log lines, and the words of the alarm ("abnormal upstream traffic",
 "outbound connections to …:23") match the break-in and firewall runbooks better than the compromised-device runbook;
 the reranker lifts it only to 0.33 and loses the crowd surge (0.29). The IoT guideline GSMA TS.34 comes up as the standard,
-but the runbook does not. The runbook was not reworded to raise this score. In the task runs the agent writes its own
-queries, so this test is a lower bound for what it reads; the IoT results by fault below show what it costs there.
+but the runbook does not. The runbook was not reworded to raise this score.
+
+In the task runs the agent writes its own queries. The same test on the 226 distinct queries the four models wrote in
+the final run (`--split agent`):
+
+| Method | Hit@4 | MRR | nDCG@4 | Compromised IoT gateway | Crowd surge | DDoS |
+|---|---|---|---|---|---|---|
+| BM25 | 0.978 | 0.967 | 0.818 | 1.000 | 1.000 | 0.846 |
+| Embeddings | 0.960 | 0.944 | 0.765 | 1.000 | 1.000 | 0.846 |
+| **Hybrid (default)** | **0.978** | **0.968** | **0.821** | **1.000** | **1.000** | **0.846** |
+| Hybrid + reranker | 0.982 | 0.963 | 0.798 | 1.000 | 1.000 | 0.846 |
+
+The agent's queries name the symptoms in the runbooks' own words ("IoT gateway compromised botnet telnet scanning
+outbound flood quarantine"), and the compromised-device runbook and the Mirai incident come first. The weak IoT score
+above comes from the query built from the raw alarms and logs, not from the documents the agent reads. Hybrid stays the
+default: no method is ahead on the agent's queries by more than one query.
 
 ## Statistics
 

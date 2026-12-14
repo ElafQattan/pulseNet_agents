@@ -103,9 +103,11 @@ congestion runbook out of the top 4 for crowd surges. With the old 9-fault knowl
 uv run python 03_knowledge/fetch_standards.py              # all, or name some: ... fetch_standards.py IETF-RFC-7454
 uv run python 03_knowledge/eval_retrieval.py --split dev
 uv run python 03_knowledge/eval_retrieval.py --split test
+uv run python 03_knowledge/eval_retrieval.py --split agent   # the queries the agents wrote in the final test run
 ```
 
 A query is what an operator has gathered on a generated case before searching: its alarms, the change log of the last
 2 hours (with the harmless changes), the path from the first alarmed device to the internet gateway, and the last 15
 log lines. Relevant documents are those tagged with the case's true fault type. The default method was chosen on dev
-(seeds 0–199); test (seeds 3000–3299) was run once. Results are in [8. Evaluation](../08_evaluation/#retrieval).
+(seeds 0–199); test (seeds 3000–3299) was run once. The `agent` split takes instead every `search_knowledge` query
+the four models wrote in the final test run, with the task's true fault. Results are in [8. Evaluation](../08_evaluation/#retrieval).

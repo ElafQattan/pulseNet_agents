@@ -1,4 +1,5 @@
 import argparse
+import csv
 import hashlib
 import json
 import math
@@ -71,6 +72,24 @@ def distinct(split):
     return list(seen.values())
 
 
+def agent_queries():
+    results = ROOT / "08_evaluation" / "results"
+    seen = {}
+    for path in sorted(results.glob("traces_cases-test_base_*_r*.jsonl")):
+        with (results / path.name.replace("traces_", "eval_").replace(".jsonl", ".csv")).open(encoding="utf-8") as f:
+            fault = {r["id"]: r["fault"] for r in csv.DictReader(f)}
+        with path.open(encoding="utf-8") as f:
+            for row in map(json.loads, f):
+                if fault.get(row["id"], "none") == "none":
+                    continue
+                for call in row["trace"]:
+                    if call["tool"] == "search_knowledge" and call["args"].get("query"):
+                        q = call["args"]["query"]
+                        seen.setdefault((fault[row["id"]], q), {"seed": row["id"], "fault": fault[row["id"]], "query": q,
+                                                                 "cases": 0})["cases"] += 1
+    return list(seen.values())
+
+
 def relevant():
     docs = {}
     for c in knowledge.index()["chunks"]:
@@ -89,7 +108,7 @@ def measure(ranked, wanted):
 
 def evaluate(split, modes=knowledge.MODES):
     docs, rows = relevant(), []
-    for q in distinct(split):
+    for q in agent_queries() if split == "agent" else distinct(split):
         for mode in modes:
             ranked = [h["doc_id"] for h in knowledge.search(q["query"], k=DEPTH, mode=mode)]
             rows.append({"seed": q["seed"], "cases": q["cases"], "fault": q["fault"], "mode": mode, **measure(ranked, docs[q["fault"]])})
@@ -111,20 +130,22 @@ def summary(rows):
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
-    ap.add_argument("--split", choices=list(SPLITS), default="dev")
+    ap.add_argument("--split", choices=[*SPLITS, "agent"], default="dev",
+                    help="agent: the queries the agents wrote in the final test run")
     args = ap.parse_args()
-    result = {"split": args.split, "seeds": [SPLITS[args.split].start, SPLITS[args.split].stop - 1],
+    seeds = "final test run traces" if args.split == "agent" else [SPLITS[args.split].start, SPLITS[args.split].stop - 1]
+    result = {"split": args.split, "seeds": seeds,
               "settings": dict(knowledge.SETTINGS), "embedding_model": knowledge.EMBED_MODEL,
               "rerank_model": knowledge.RERANK_MODEL, "methods": summary(evaluate(args.split))}
     first = result["methods"]["bm25"]
-    print(f"{args.split} split, {first['cases']} cases, {first['queries']} distinct alarm queries")
+    print(f"{args.split} split, {first['cases']} cases, {first['queries']} distinct queries")
     print(f"{'method':<8} {'hit@4':>6} {'MRR@10':>7} {'nDCG@4':>7} {'recall@4':>9}")
     for mode, r in result["methods"].items():
         print(f"{mode:<8} {r['hit@4']:>6} {r['mrr@10']:>7} {r['ndcg@4']:>7} {r['recall@4']:>9}")
     for mode, r in result["methods"].items():
         print(mode, r["hit@4_by_fault"])
     saved = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
-    saved = saved if set(saved) <= set(SPLITS) else {}
+    saved = saved if set(saved) <= {*SPLITS, "agent"} else {}
     saved[args.split] = result
     OUT.write_text(json.dumps(saved, indent=1), encoding="utf-8", newline="\n")
     print("saved", OUT)

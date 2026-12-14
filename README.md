@@ -41,7 +41,7 @@ cp 09_interface/.env.example .env               # add OPENROUTER_API_KEY
 uv sync
 uv run python 03_knowledge/fetch_standards.py   # the cited standards and guidelines
 uv run python 01_network/prepare_data.py        # the network database
-uv run pytest -q tests                          # 104 offline tests, no model needed
+uv run pytest -q tests                          # 106 offline tests, no model needed
 ```
 
 > [!NOTE]

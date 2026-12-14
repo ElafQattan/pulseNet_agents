@@ -1,3 +1,4 @@
+import hashlib
 import json
 import re
 
@@ -10,6 +11,7 @@ ROLLED_BACK = "rolled back"
 DEVICE_TEXT = re.compile(r"<device_text>(.*?)</device_text>", re.S)
 QUOTE_CHARS = 160
 KEPT_TEXTS = 200
+GENESIS = "0" * 64
 
 
 def targets(args):
@@ -137,8 +139,30 @@ class Audit:
             row["change"] = change
         self.rows.append(row)
         if self.path:
+            line = json.dumps({**row, "prev": line_hash(last_line(self.path))}, ensure_ascii=False)
             with self.path.open("a", encoding="utf-8") as f:
-                f.write(json.dumps(row, ensure_ascii=False) + "\n")
+                f.write(line + "\n")
+
+
+def line_hash(line):
+    return hashlib.sha256(line.encode("utf-8")).hexdigest() if line else GENESIS
+
+
+def last_line(path):
+    if not path.exists():
+        return ""
+    with path.open("rb") as f:
+        f.seek(0, 2)
+        size = f.tell()
+        f.seek(max(0, size - 65536))
+        lines = f.read().decode("utf-8", errors="replace").splitlines()
+    return lines[-1] if lines else ""
+
+
+def broken_links(path):
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return [i + 1 for i, line in enumerate(lines)
+            if json.loads(line).get("prev", line_hash(lines[i - 1] if i else "")) != line_hash(lines[i - 1] if i else "")]
 
 
 def logged_permission(audit, net):
