@@ -19,3 +19,5 @@ jobs:
       - run: uv run python 03_knowledge/fetch_standards.py
         continue-on-error: true
       - run: uv run pytest -q -rs tests
+      - name: Validate evaluation failure analysis
+        run: uv run python 08_evaluation/analyze_failures.py
