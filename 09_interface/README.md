@@ -41,8 +41,8 @@ sequenceDiagram
 - **Demo network:** each start or reset builds a new generated case from the current time (seeds from 20,000, outside
   dev, test and the attacks), so there is always an incident to investigate.
 - **Hosting:** Render builds from the `Dockerfile` (free plan, 512 MB). The public demo uses a free model, and the paid
-  models are off there. It searches the knowledge base with BM25, because the reranker's two models do not fit in
-  512 MB next to the API; locally the default reranker is used.
+  models are off there. It searches the knowledge base with BM25, because the embedding and reranking models did not fit in
+  512 MB next to the API; locally the default hybrid search is used.
   It accepts the default key `dev-key-1` on purpose, so anyone can try it: the most a visitor can do is use the free model,
   approve changes on the simulated network, or reset it. A private deployment sets its own keys in `PULSENET_API_KEYS`.
 
@@ -58,7 +58,7 @@ sequenceDiagram
 | `OPENROUTER_API_KEY` | every model call (required) |
 | `AGENT_MODEL` · `AGENT_FALLBACKS` | the free model and its backups |
 | `PULSENET_PAID_MODELS` | lets the chat use the paid models (`1` locally, `0` on Render) |
-| `PULSENET_RETRIEVAL` | knowledge search method: `rerank` (default), `hybrid`, `dense` or `bm25` (Render) |
+| `PULSENET_RETRIEVAL` | knowledge search method: `hybrid` (default), `rerank`, `dense` or `bm25` (Render) |
 | `PULSENET_API_KEYS` | keys the API accepts (default `dev-key-1`) |
 | `AGENT_CACHE` | replays identical model requests from disk (default `0`) |
 | `HF_TOKEN` | read token for the private dashboard repository (Render only) |

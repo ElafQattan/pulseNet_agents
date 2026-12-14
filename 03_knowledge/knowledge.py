@@ -18,7 +18,7 @@ QUERY_INSTRUCTION = "Represent this sentence for searching relevant passages: "
 SETTINGS = {"chunk_chars": 2048, "overlap_chars": 200, "min_chars": 120, "rrf_k": 60, "depth": 40,
             "rerank_depth": 20, "per_doc": 1, "max_standards": 1, "standards_from": 4, "rerank_collections": ("operations",), "max_tokens": 512, "batch": 32}
 MODES = ("bm25", "dense", "hybrid", "rerank")
-MODE = os.getenv("PULSENET_RETRIEVAL", "rerank")
+MODE = os.getenv("PULSENET_RETRIEVAL", "hybrid")
 STEMMER = Stemmer.Stemmer("english")
 
 ACRONYMS = {

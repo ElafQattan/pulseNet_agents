@@ -78,8 +78,8 @@ headings.
 |---|---|
 | `bm25` | keyword ranking |
 | `dense` | embeddings, `BAAI/bge-small-en-v1.5` |
-| `hybrid` | both rankings merged with reciprocal rank fusion |
-| `rerank` (default) | hybrid, then `cross-encoder/ms-marco-MiniLM-L6-v2` rescores the top 20 runbooks and incidents; the standard is taken from the hybrid ranking |
+| `hybrid` (default) | both rankings merged with reciprocal rank fusion |
+| `rerank` | hybrid, then `cross-encoder/ms-marco-MiniLM-L6-v2` rescores the top 20 runbooks and incidents; the standard is taken from the hybrid ranking |
 
 Reciprocal rank fusion, with ranks counted from 0 and $k = 60$:
 
@@ -90,8 +90,12 @@ Reciprocal rank fusion, with ranks counted from 0 and $k = 60$:
 Search returns 4 passages, one per document: the best 3 from the operator's documents and the best standard in
 fourth place, each with its document ID, title, section and source. The order does not depend on how many results
 are asked for, so the first 4 of a longer list are what the agent sees. The `kind` argument limits it to runbooks,
-incidents or standards; with `kind="standard"` all four are standards. Rescoring the standards as well gave the same dev results
-and took 6.8 s per search instead of 1.5 s on a laptop CPU. Both models run with ONNX Runtime, and passage embeddings are cached in `artifacts/pulsenet/`.
+incidents or standards; with `kind="standard"` all four are standards. The models run with ONNX Runtime, and passage
+embeddings are cached in `artifacts/pulsenet/`.
+
+**Why hybrid is the default:** it was re-chosen on dev after the knowledge base grew to 14 faults. On the new dev
+split hybrid led on every measure (Hit@4 0.895, MRR 0.809) and the reranker fell to 0.825 and 0.787: it pushed the
+congestion runbook out of the top 4 for crowd surges. With the old 9-fault knowledge base the reranker had led.
 
 ## Test
 

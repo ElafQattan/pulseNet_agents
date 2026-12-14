@@ -275,7 +275,7 @@ def run_clock(every=5):
 def get_clock():
     net = state["net"]
     case = json.loads(net.sql("SELECT value FROM meta WHERE key = 'case'")[0]["value"])
-    return {"now": net._now(), "real": real_now().isoformat(timespec="seconds"), "started": case["history_from"]}
+    return {"now": clock_now(net), "real": real_now().isoformat(timespec="seconds"), "started": case["history_from"]}
 
 
 @app.post("/v1/tickets/{ticket_id}/close", dependencies=[Depends(check_key)])
@@ -292,9 +292,15 @@ def close_ticket(ticket_id: str):
     return {"ok": True}
 
 
+def clock_now(net):
+    if net.city is None:
+        net._load()
+    return net._now()
+
+
 @app.get("/v1/meta", dependencies=[Depends(check_key)])
 def meta():
-    return {"now": state["net"]._now(), "model": MODEL, "districts": [{k: d.get(k) for k in ("id", "en", "ar", "centroid", "boundary")} for d in DATA["districts"]],
+    return {"now": clock_now(state["net"]), "model": MODEL, "districts": [{k: d.get(k) for k in ("id", "en", "ar", "centroid", "boundary")} for d in DATA["districts"]],
             "places": DATA.get("places", []),
             "traffic_profile": {f"{h:02d}:00": v for h, v in enumerate(DATA["demand"]["day_curve"])}, "max_steps": agent.MAX_STEPS,
             "max_cost": agent.MAX_COST, "critical_assets": state["net"].critical_assets()}
