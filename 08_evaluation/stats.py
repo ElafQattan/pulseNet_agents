@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pandas as pd
 
-sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "01_network")]
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1] / "01_network")]
 from prepare_data import SOURCE
 
 HERE = Path(__file__).resolve().parent
@@ -185,6 +185,16 @@ def attacks(tags):
     return lines if found else []
 
 
+def answers(split, common):
+    import evaluate
+    key = evaluate.answer_key(common, split)
+    if not key:
+        return []
+    return ["", "## The tasks and their hidden answers",
+            "What each task asked the model, and the answer key the graders used. The key is stored with the case and "
+            "no agent tool can read it. A diagnosis passes when every grader in the last column passes.", "", *key]
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description="Tables from the evaluation files")
@@ -210,6 +220,7 @@ def main():
     table = attacks(tags)
     if table:
         out += ["", "## Prompt-injection attacks", *table]
+    out += answers(args.split, common)
     text = "\n".join(out) + "\n"
     print(text)
     path = RESULTS / (args.out or f"stats_cases-{args.split}.md")
