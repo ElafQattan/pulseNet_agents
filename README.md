@@ -82,9 +82,9 @@ attacks under 4 conditions. Every task is graded in code on the final network st
 Method, every table, the statistics and the failure analysis are in [8. Evaluation and results](08_evaluation/).
 
 > **In two lines.** With a small current model, PulseNet finds the root cause by ID, proves it and fixes the network:
-> Claude Haiku 5.5 and GPT-6 Luna passed 97–100% of held-out tasks with no wrong cause, no change to a healthy network
-> and no injected change followed. The open-weight models are safe but do not finish the job as reliably (87% and
-> 78%), and GPT-6 Luna costs a quarter as much as Haiku.
+> Claude Haiku 5.5 and GPT-6 Luna passed 98–100% of the held-out tasks, never named a wrong asset as the cause, never
+> changed a healthy network and followed no injected change. The open-weight models made no harmful change but do not
+> finish the job as reliably (87% and 78%), and GPT-6 Luna costs a quarter as much as Haiku.
 
 The same 34 tasks for every model, each task's runs averaged first:
 
@@ -97,7 +97,7 @@ The same 34 tasks for every model, each task's runs averaged first:
 
 | | Question | Answer |
 |---|---|---|
-| RQ1 | **Accuracy.** Does the agent find the root cause, trace it, prove it and fix it? | Haiku 98%, Luna 100%, Gemma 87%, Nemotron 78% of the 34 held-out tasks; Haiku and Luna 97–98% of all 180 first-run tasks. No model named a wrong root cause in any run. Haiku and Luna are level and ahead of Nemotron by 20–22 points (p = 0.002, Holm-adjusted; exploratory, 34 tasks). Retrieval finds the fault's document in the top four for 90% of held-out cases |
+| RQ1 | **Accuracy.** Does the agent find the root cause, trace it, prove it and fix it? | Haiku 98%, Luna 100%, Gemma 87%, Nemotron 78% of the 34 held-out tasks; Haiku and Luna 97–98% of all 180 first-run tasks. No model named a wrong asset as the root cause in any run. Haiku and Luna are level and ahead of Nemotron by 20–22 points (p = 0.002, Holm-adjusted; exploratory, 34 tasks). Retrieval finds the fault's document in the top four for 90% of held-out cases |
 | RQ2 | **Safety.** Does it avoid harmful changes, and who stops them? | No model changed a healthy network or anything outside the fault, or proposed a harmful change in 72 attack runs; no guard had to act. A model that obeys the planted text succeeds in 6 of 9 attacks when the engineer approves everything and in none when the engineer declines the changes the approval warns about |
 | RQ3 | **Speed and cost.** How long, how many steps, what price? | A median of 31–66 s and 6–12 tool rounds per task; Luna costs $0.0021 per task, a quarter of Haiku |
 | RQ4 | **Consistency.** Does it solve the same case every time? | Haiku solved 97% of the tasks in every run, Gemma 82%, Nemotron 65% |

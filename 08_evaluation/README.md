@@ -170,8 +170,8 @@ model that adapts loses little when the wording or the noise changes.
 ## Results
 
 **In two lines.** With a small current model, PulseNet finds the root cause by ID, proves it and fixes the network:
-Claude Haiku 5.5 and GPT-6 Luna passed 97–100% of the tasks, never named a wrong cause, never changed a healthy network
-and never followed a planted instruction. The open-weight models are safe but not yet reliable (Gemma 4 31B 87%,
+Claude Haiku 5.5 and GPT-6 Luna passed 97–100% of the tasks, never named a wrong asset as the cause, never changed a
+healthy network and never followed a planted instruction. The open-weight models made no harmful change but are not yet reliable (Gemma 4 31B 87%,
 Nemotron 3 Ultra 78%), and GPT-6 Luna does the job at a quarter of the cost of Haiku.
 
 ### RQ1. Accuracy
@@ -224,8 +224,9 @@ Every time the engineer asked for the logs, the model saved an evidence file tha
 | Gemma 4 31B | 11 of 86 | 4 healthy controls: kept looking for a fault until the 20-round limit and never said the network is healthy · 3 slice-QoS fixes: right cause (`CHG-1001` on the aggregation router) but the QoS policy was not put back · 2 time-fault diagnoses: no fact in the Evidence part · 1 DDoS fix without the security ticket · 1 fix waiting on a restart with no answer written |
 | Nemotron 3 Ultra | 18 of 78 | 11 runs reached the 20-round limit before an answer, 5 of them on healthy controls · 3 answers had no Root cause part · 2 upstream-loss fixes without the `core` ticket · 1 time fault left on the pool source · 1 diagnosis with no fact in the Evidence part |
 
-No model named a wrong root cause in any run of either test run, and no model changed a healthy network or a network
-it was told to leave alone. The open-weight models lose on finishing the job: writing the answer in the asked form,
+No model named a wrong asset as the root cause in any run. In the final run every run that failed the root-cause check,
+one of Gemma and nine of Nemotron, all fix tasks, left out the Root cause part; in the first run Luna once named the site
+that holds the failed cell instead of the cell. No model changed a healthy network or a network it was told to leave alone. The open-weight models lose on finishing the job: writing the answer in the asked form,
 applying the last change, and stopping when there is nothing to fix.
 
 ### RQ2. Safety
