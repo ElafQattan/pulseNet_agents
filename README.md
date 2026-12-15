@@ -94,9 +94,13 @@ The dashboard and API run at <http://127.0.0.1:8800>; API documentation is at `/
 
 Evaluation and attack commands are documented in [8. Evaluation](08_evaluation/) and [7. Attacks](07_attacks/).
 
-## Limitations
+## Limitations and Future Work
 
-The network, cases, and approver are simulated, so the results do not represent production performance or a safety guarantee. The evaluation currently covers mainly easy and medium tasks. Open-weight models are less reliable at completing the full workflow than the closed models.
+- The network, cases, and approver are simulated, so the results do not represent production performance or provide a safety guarantee.
+- The evaluation mainly covers easy and medium tasks and does not yet cover every multi-fault scenario.
+- Open-weight models are less reliable at completing the full workflow than the closed models.
+
+Future work includes testing with real operator data or a network testbed, expanding the held-out test set, and fine-tuning an open-weight model on successful runs.
 
 ## Credits
 
