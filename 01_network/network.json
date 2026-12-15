@@ -10829,8 +10829,8 @@
     "may_change": "target"
    },
    "team": "core",
-   "reference": "IETF RFC 8326 (graceful BGP session shutdown); ENISA Telecom Security Incidents 2023 (third-party failures)",
-   "source_shows": "Operators move traffic away from a failing transit link before or during maintenance or failure; third-party failures are a large share of reported telecom incidents.",
+   "reference": "IETF RFC 8326 (graceful BGP session shutdown)",
+   "source_shows": "Operators move traffic away from a failing transit link before or during maintenance or failure.",
    "we_simulate": "Paths that leave through the gateway lose 25% of packets until it is drained; the other gateway takes the traffic."
   },
   {
@@ -10969,7 +10969,7 @@
     "may_change": "site"
    },
    "team": "ran",
-   "reference": "3GPP TS 32.541 (SON self-healing, cell outage detection); Wang et al., IEEE TNSM 2017 (sleeping cell detection)",
+   "reference": "3GPP TS 32.541 (SON self-healing, cell outage detection)",
    "source_shows": "Sleeping cells raise no alarm and are found from KPIs; a software reset usually brings them back.",
    "we_simulate": "The sector carries no users; the OSS raises a cell outage alarm after 10 minutes; a site restart clears it."
   },

@@ -76,11 +76,11 @@ ticket for the right team.
 |---|---|---|---|
 | route flood after a change | IP core | restore the route filter on the router | Rogers 2022 (CRTC, Xona) |
 | firewall change blocks a service | IP / service access | restore the firewall rule | Uptime Institute 2025; NIST SP 800-41; its runbook RB-13 also draws on the Optus Triple Zero outage report (2025) |
-| upstream provider loss | internet edge | drain the gateway, ticket the core team | RFC 8326; ENISA 2023 |
+| upstream provider loss | internet edge | drain the gateway, ticket the core team | RFC 8326 |
 | fiber cut | transport, physical | ticket the fiber team | ITU-T G.7715 |
 | signalling storm after a change | mobile core | ticket the core team (critical asset) | AT&T 2024 (FCC); KDDI 2022 |
 | PCI conflict after a re-plan | radio | put the old PCI back, or any PCI no neighbour uses | 3GPP TS 36.300, TS 32.500 |
-| sleeping cell | radio | restart the site | 3GPP TS 32.541; IEEE TNSM 2017 |
+| sleeping cell | radio | restart the site | 3GPP TS 32.541 |
 | crowd surge | radio capacity | second carrier on the busy sites | 3GPP TS 22.101; Milan San Siro data |
 | slice QoS downgraded | transport QoS | restore the QoS policy | 3GPP TS 23.501; GSMA NG.116; RFC 4594 |
 | DNS failure | network services | restart the resolver | Facebook 2021 |

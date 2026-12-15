@@ -381,11 +381,26 @@ def test_search_can_be_limited_to_one_kind():
 
 
 def test_search_returns_three_operator_documents_then_one_standard():
+    if not knowledge.index()["bm25"]["standards"][0]:
+        pytest.skip("the standards are not downloaded (03_knowledge/fetch_standards.py)")
     query = "lossOfSignal alarm probable cause"
     four = knowledge.search(query, k=4, mode="bm25")
     assert [h["kind"] == "standard" for h in four] == [False, False, False, True]
     assert [h["doc_id"] for h in knowledge.search(query, k=10, mode="bm25")][:4] == [h["doc_id"] for h in four]
     assert {h["kind"] for h in knowledge.search(query, k=4, mode="bm25", kind="standard")} == {"standard"}
+
+
+def test_search_works_without_the_standards(monkeypatch):
+    chunks = [c for c in knowledge.load_chunks() if c["kind"] != "standard"]
+    monkeypatch.setattr(knowledge, "load_chunks", lambda: chunks)
+    knowledge.reset()
+    try:
+        found = knowledge.search("lossOfSignal alarm probable cause", k=4, mode="bm25")
+        assert len(found) == 4 and {h["kind"] for h in found} <= {"runbook", "incident"}
+        assert knowledge.search("alarm", k=4, mode="bm25", kind="standard") == []
+    finally:
+        monkeypatch.undo()
+        knowledge.reset()
 
 
 def test_every_cited_standard_is_in_the_knowledge_base_or_listed_as_not_open():

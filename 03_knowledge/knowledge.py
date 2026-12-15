@@ -127,6 +127,9 @@ def index():
     bm25 = {}
     for name, kinds in COLLECTIONS.items():
         ids = [i for i, c in enumerate(chunks) if c["kind"] in kinds]
+        if not ids:
+            bm25[name] = ids, None
+            continue
         model = bm25s.BM25()
         model.index(bm25s.tokenize([chunks[i]["search_text"] for i in ids], stopwords="en", stemmer=STEMMER,
                                    show_progress=False), show_progress=False)
@@ -188,6 +191,8 @@ def vectors():
 
 def bm25_ranking(query, allowed, collection):
     ids, model = index()["bm25"][collection]
+    if model is None:
+        return []
     found, _ = model.retrieve(bm25s.tokenize([expand(query)], stopwords="en", stemmer=STEMMER, show_progress=False),
                               k=len(ids), show_progress=False)
     return [ids[int(i)] for i in found[0] if ids[int(i)] in allowed][:SETTINGS["depth"]]
@@ -250,7 +255,7 @@ def search(query, k=4, mode=None, kind=None):
             raise ValueError(f"unknown kind {kind!r}")
         picked = top_documents(ranking(query, mode, (kind,), collection), k)
     else:
-        standards = min(SETTINGS["max_standards"], k - 1)
+        standards = min(SETTINGS["max_standards"], k - 1) if index()["bm25"]["standards"][0] else 0
         picked = top_documents(ranking(query, mode, collection="operations"), k - standards)
         at = min(SETTINGS["standards_from"] - 1, len(picked))
         picked[at:at] = top_documents(ranking(query, mode, collection="standards"), standards)
