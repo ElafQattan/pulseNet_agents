@@ -61,9 +61,9 @@ sequenceDiagram
   It accepts the default key `dev-key-1` on purpose, so anyone can try it: the most a visitor can do is use the free model,
   approve changes on the simulated network, or reset it. A private deployment sets its own keys in `PULSENET_API_KEYS`.
 
-![A change waiting for approval, with its change record](images/demo_chat_approval.png)
+![Agent page: a change waiting for approval, with its change record and blast radius](images/demo_chat_approval.png)
 
-![Safety page: the closed loop, the waiting approval and the guards](images/demo_safety.png)
+![Safety page: the closed loop and the guards, with how often each acted](images/demo_safety.png)
 
 
 ## Environment variables
