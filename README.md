@@ -138,6 +138,13 @@ uv run pytest -q tests                          # 108 offline tests, no model ne
 
 ## Limitations and future work
 
+- PulseNet works at L3 of ITU-T Y.3173: the agent analyses and proposes, the engineer approves every change, and that
+  approval is the last defence against a planted change to an ordinary asset. Next: L4 and, later, L5. Let the agent
+  act alone on reversible, low-risk actions (opening tickets, saving evidence, undoing a change it has just traced)
+  under an operator policy; move the engineer's checks into code, refusing a change whose target is named only in
+  device text and running every change first in a digital twin, with automatic rollback when the intents are not
+  met; and run it in shadow mode on live incidents before each class of action is released. At L5 the agent would
+  also derive the intents from the operator's service goals. The engineer keeps the final word at every level.
 - A simulated network, generated cases and a simulated engineer: the results are not production performance or a
   safety guarantee. Next: a real testbed or operator data, with network engineers instead of a simulated approver.
 - The four-model comparison covers 34 tasks, all easy or medium; hard cases and the attacks were run only with the two
