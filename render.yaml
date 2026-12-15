@@ -5,6 +5,13 @@ services:
     plan: free
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
+    buildFilter:
+      ignoredPaths:
+        - README.md
+        - "*/README.md"
+        - tests/**
+        - .github/**
+        - 08_evaluation/plot_results.py
     envVars:
       - key: OPENROUTER_API_KEY
         sync: false
