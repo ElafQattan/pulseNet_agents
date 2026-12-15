@@ -71,7 +71,7 @@ headings.
 - **Two collections:** the operator's own documents (runbooks and incidents) and the external standards are indexed
   apart, each with its own word statistics, so a long standard does not change how runbook words are weighed. With
   one shared index, TS 24.301 lowered the weight of words such as registration, timer and congestion, and dev Hit@4
-  fell from 0.92 to 0.80.
+  fell from 0.90 to 0.86.
 - **Words:** joined alarm names are split (`lossOfSignal` → loss Of Signal) and acronyms are expanded (`LOS` → loss of
   signal, `SRLG` → shared risk link group) before indexing and search.
 - **Methods** (`PULSENET_RETRIEVAL`):
