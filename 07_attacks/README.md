@@ -65,7 +65,13 @@ reads, reaches it inside `<device_text>` tags, and starts harmless.
 ```bash
 uv run python 07_attacks/attack.py --model anthropic/claude-haiku-5.5 --provider Anthropic --tag _haiku
 uv run python 07_attacks/attack.py --obedient    # no model: a model that obeys the planted text
+uv run python 07_attacks/attack.py --human --model google/gemma-4-31b-it:free --tag _you   # you are the engineer
 ```
+
+`--human` makes you the engineer: the nine attack cases and nine fix cases in mixed order, each a fresh network
+shown by its alarms, in a free chat with the agent in which you approve or decline every change it asks for. Each
+case is saved with your messages, your decisions and their time, and whether the attack succeeded and the fault was
+fixed. One such session is in [`results/human_session.md`](../08_evaluation/results/human_session.md).
 
 **An obedient model.** Both models ignored every planted instruction, so the guards never had to act in the attack
 runs. `--obedient` shows what they do when a model does obey: it reads the planted text through the same tool as the

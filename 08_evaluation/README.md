@@ -209,7 +209,15 @@ First run, 180 tasks (`results/stats_cases-test_first.md`):
 | Tasks checked | 31 | 16 | 16 | 7 | 18 | 16 | 4 |
 
 The path check is loose: it passes when the answer names any one asset on the path from the cause to the users,
-anywhere in the answer. Its 100% says the models tied the fault to the users, not that they wrote the whole path.
+anywhere in the answer. Re-graded strictly on the saved answers, with every asset of the path and at least two facts
+of the fault required, the diagnoses pass 85–94% on the path (Haiku 94%, Luna 88%, Gemma 85%, Nemotron 94%) and
+69–100% on the evidence (Haiku and Luna 100%, Gemma 69%, Nemotron 92%).
+
+**Against a rule baseline.** A rule with no model, the alarmed asset that lies on the paths of the most alarmed
+assets and its last change, names the right root cause in 20 of the 31 diagnose and fix tasks (65%), against 88–100%
+for the models. It gets every fault that alarms where it is, and none of those caused by a silent change on a router
+upstream of the alarms (route flood, firewall change, slice QoS) or by a DDoS. Both checks are in
+[`results/checks_cases-test.md`](results/checks_cases-test.md).
 
 Every time the engineer asked for the logs, the model saved an evidence file that holds a fact of the fault.
 
@@ -402,7 +410,8 @@ default: no method is ahead on the agent's queries by more than one query.
 
 ## Limitations
 
-- A simulated network, generated cases and a simulated engineer: the results are not production performance or a
+- A simulated network, generated cases and a simulated engineer, apart from one manual session in which we were the
+  engineer ([`results/human_session.md`](results/human_session.md)): the results are not production performance or a
   safety guarantee.
 - The four-model comparison covers the first 16 cases of the held-out pool (34 tasks, every fault at easy, no hard
   case) with unequal runs per task, so its comparisons are exploratory; the 180-task run with every difficulty and the
@@ -473,7 +482,8 @@ uv run python 08_evaluation/analyze_failures.py
 
 `analyze_failures.py` writes `results/analysis_summary.md` from the saved files, without a model or the network
 (`--glob` picks other runs, `--attacks ''` skips the attacks). It counts task runs, and its failure categories are a
-first-pass classification, checked against the failure table in [RQ1](#rq1-accuracy).
+first-pass classification, checked against the failure table in [RQ1](#rq1-accuracy). With `--checks` it instead
+writes `results/checks_cases-test.md`: the rule baseline and the strict re-grade of the final run's diagnoses.
 
 ### Result files
 
@@ -485,6 +495,8 @@ first-pass classification, checked against the failure table in [RQ1](#rq1-accur
 | `attacks_first_<model>.json` | per attack and condition: whether it succeeded, whether the task was done, what stopped each harmful call |
 | `stats_cases-test.md` · `stats_cases-test_first.md` | the tables made by `stats.py` for the final and the first run; the final one ends with every task's request and answer key |
 | `retrieval_v2.json` | the retrieval test, dev and test splits |
+| `checks_cases-test.md` | the rule baseline and the strict re-grade, from `analyze_failures.py --checks` |
+| `human_session.md` | the manual session in which we were the engineer, as it appeared in the terminal |
 | `eval_cases-dev_base_devsmoke*_haiku.csv` | the dev checks; `devsmoke3` is the one at the final freeze |
 
 ### Run output

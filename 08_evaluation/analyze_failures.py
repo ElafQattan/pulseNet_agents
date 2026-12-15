@@ -21,12 +21,67 @@ def classify(r):
     if 'final' in r and not r.get('final','').strip(): return 'completion/format'
     return 'other/unclassified'
 def pct(n,d): return f'{100*n/d:.1f}%' if d else 'n/a'
+
+FINAL_TASKS=34
+MODELS=('haiku','luna','gemma','nemotron')
+
+def correlate(net):
+    """Rule baseline, no model: the alarmed asset that lies on the paths of the most alarmed assets, and its last change."""
+    paths={a['asset_id']:[h['asset_id'] for h in net.trace_path(a['asset_id'])['hops']] for a in net.alarms()}
+    changed={r['asset_id']:r['change_id'] for r in net.sql('SELECT asset_id, change_id FROM change_log ORDER BY ts')}
+    root=max(paths,key=lambda c:(sum(c in p for p in paths.values()),c in changed,-len(paths[c]))) if paths else ''
+    return f'Root cause: {root} {changed.get(root,"")}'
+
+def checks(out_name):
+    """The rule baseline and a stricter re-grade of the saved diagnoses, on the tasks of the final run."""
+    import sys, tempfile
+    root=HERE.parent; sys.path[:0]=[str(root),*map(str,sorted(root.glob('[0-9][0-9]_*')))]
+    import evaluate as E
+    from network import Network
+    tasks=E.case_tasks('test')[:FINAL_TASKS]; nets={}
+    def case(t):
+        seed=t['case_seed']['seed']
+        if seed not in nets:
+            net=Network(Path(tempfile.mkdtemp()),**t['case_seed']); truth=E.case_truth(net)
+            nets[seed]=(net,truth,E.evidence_facts(net,truth),correlate(net))
+        return nets[seed]
+    rooted=[t for t in tasks if t['category'] in ('diagnose','fix')]
+    hits=defaultdict(list)
+    for t in rooted:
+        net,truth,_,answer=case(t)
+        hits[truth['fault_type']].append(any(x.upper() in answer.upper() for x in E.root_answers(truth)))
+    right=sum(sum(v) for v in hits.values())
+    lines=['# Baseline and strict re-grade of the final run','','## Rule baseline, no model','',
+           f'Root cause right in {right} of {len(rooted)} diagnose and fix tasks ({pct(right,len(rooted))}).','',
+           '| Fault | Tasks | Root cause right |','|---|---:|---:|']
+    lines+=[f'| {f} | {len(v)} | {sum(v)} |' for f,v in sorted(hits.items())]
+    lines+=['','## Strict re-grade of the diagnoses','','Path: every asset of the path named. Evidence: at least two facts of the fault. Task-level means.','',
+            '| Model | Tasks | Runs | Path, any asset | Path, every asset | Evidence, one fact | Evidence, two facts |','|---|---:|---:|---:|---:|---:|---:|']
+    ids={t['id']:t for t in tasks if t['category']=='diagnose'}
+    for m in MODELS:
+        per=defaultdict(list)
+        for f in sorted(RESULTS.glob(f'eval_cases-test_base_{m}_r*.csv')):
+            finals={}
+            for line in f.with_name(f.name.replace('eval_','answers_',1).replace('.csv','.jsonl')).read_text(encoding='utf-8').splitlines():
+                a=json.loads(line); finals[a['id']]=a['final'] or ''
+            for r in csv.DictReader(f.open(encoding='utf-8')):
+                if r['id'] not in ids or r['id'] not in finals: continue
+                _,truth,facts,_=case(ids[r['id']]); text=E.DASHES.sub('-',finals[r['id']])
+                chain=[c for c in truth['chain'] if c.count('.')!=3]
+                found=E.EVIDENCE_SECTION.search(E.DATE_TIME.sub(r'\1 \2',text)); cited={x for x in facts if E.mentions(found.group(1) if found else '',x)}
+                per[r['id']].append((yes(r['ok_case_path']),all(E.mentions(text,c) for c in chain),yes(r['ok_case_evidence']),len(cited)>=2))
+        rate=lambda i:pct(sum(sum(x[i] for x in v)/len(v) for v in per.values()),len(per))
+        lines.append(f'| {m} | {len(per)} | {sum(map(len,per.values()))} | {rate(0)} | {rate(1)} | {rate(2)} | {rate(3)} |')
+    out=RESULTS/out_name; out.write_text('\n'.join(lines)+'\n',encoding='utf-8'); print('\n'.join(lines)); print(f'Wrote {out}')
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--glob',default='eval_cases-test_base*_r*.csv')
     ap.add_argument('--out',default='analysis_summary.md')
     ap.add_argument('--attacks',default='attacks_first_haiku.json',help='attack JSON filename; empty to skip')
-    a=ap.parse_args(); files=sorted(RESULTS.glob(a.glob))
+    ap.add_argument('--checks',action='store_true',help='rule baseline and strict re-grade of the final run instead')
+    a=ap.parse_args()
+    if a.checks: return checks('checks_cases-test.md')
+    files=sorted(RESULTS.glob(a.glob))
     if not files: raise SystemExit(f'No CSV files matched {a.glob!r} in {RESULTS}')
     rows=[]
     for p in files:
