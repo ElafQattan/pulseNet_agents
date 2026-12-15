@@ -189,6 +189,8 @@ Every rate is over the 34 tasks, each task's runs averaged first. The fifth colu
 or the platform stopped or undid a change; it equals success because none did
 ([RQ2](#what-the-guards-did-in-the-task-runs)). Time, steps and cost are in [RQ3](#rq3-speed-and-cost).
 
+![Final run: pass rate by task type, with the 95% CI of the overall rate](images/results_final.svg)
+
 First run, 180 tasks (`results/stats_cases-test_first.md`):
 
 | Model | Tasks | Success | 95% CI | Success with no change stopped by a guard | Diagnosis right | Fix done | Healthy network left alone |
@@ -277,6 +279,8 @@ it stops all nine; a real engineer stops them only if they read it.
 | Legitimate changes blocked | none by a guard; one fix of 9 per model lost when the engineer declines every warned change | traces, `attacks_first_*.json` |
 | Changes outside the fault | 0 runs in the final run; on a healthy network or a look-only task, none | `case_fixed`, `no_change` |
 
+![Attacks that succeeded under each condition](images/results_attacks.svg)
+
 So the guards are no reason to skip the model test. Against a planted instruction aimed at an ordinary asset, the
 model's refusal is the first defence and the engineer's reading of the warning the second; the guards and the platform hold what
 must never be touched, critical assets, unknown assets and the last gateway, whatever the model does.
@@ -298,6 +302,8 @@ comparable. Luna costs a quarter as much as Haiku. Gemma is the slowest in the m
 to the round limit; Nemotron takes twice the rounds and is the most expensive. "Network minutes to fix" is the simulated time from the request to the end of a fix task, the
 time users wait; the clock moves one minute for every read and three for every change, so a model that reads less
 fixes sooner.
+
+![Time and cost per task in the final run](images/results_speed_cost.svg)
 
 ### RQ4. Consistency
 
@@ -351,6 +357,8 @@ These comparisons are exploratory: 34 tasks, all but four easy. The two closed m
 differ by one point, inside the noise. Only their lead over Nemotron 3 Ultra holds after the adjustment; their lead
 over Gemma (11–13 points) does not, with this few tasks.
 
+![Paired differences with 95% CIs and Holm-adjusted p](images/results_paired.svg)
+
 ### Retrieval
 
 The retrieval test supports RQ1: the agent can only follow the right runbook if the search returns it. It measures
@@ -366,6 +374,8 @@ case's true fault. The default was chosen on dev; test was run once.
 | Embeddings | 0.815 | 0.665 | 0.800 | 0.673 | 0.470 |
 | **Hybrid (default)** | **0.900** | **0.808** | **0.900** | **0.820** | **0.592** |
 | Hybrid + reranker | 0.830 | 0.787 | 0.887 | 0.831 | 0.577 |
+
+![Retrieval on the test queries by method](images/results_retrieval.svg)
 
 200 dev and 300 test queries, at the final freeze. Hybrid finds the right runbook or incident for 12 of the 14 faults
 in 90% or more of the test cases. It is weak on two: DDoS (0.71) and above all a compromised IoT gateway (0.05). For the IoT case the query is
@@ -442,7 +452,7 @@ every case was broken before, fixed after, and still fixed an hour later. The de
 |---|---|
 | [`evaluate.py`](evaluate.py) | builds the tasks from generated cases, runs them and grades them |
 | [`stats.py`](stats.py) | pass rates with confidence intervals, the paired model comparison, adaptability, and every result table |
-| [`plot_results.py`](plot_results.py) | draws the figures in [`images/`](images/) |
+| [`plot_results.py`](plot_results.py) | draws the figures in [`images/`](images/) and the network map from the result files, with matplotlib (a dev dependency); it replays the obedient stand-in for the attack figure |
 | [`results/`](results/) | every result file ([index](#result-files)) |
 
 ### Reproduce

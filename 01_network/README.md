@@ -10,7 +10,7 @@ The simulated Madinah city network that everything else works on. The agent neve
 |---|---|
 | [`network.json`](network.json) | the city: 21 districts, 163 nodes, 312 radio sectors, 146 links, dependencies, demand, the fault catalogue, change templates, alarm wordings and planted instructions |
 | [`network.py`](network.py) | the simulation: graph, demand, clock, faults, alarms, traffic flows, the case generator, the platform rules and the agent's tools |
-| [`prepare_data.py`](prepare_data.py) | fetches the district boundaries and the Third Ring Road from OpenStreetMap, extends the coverage, writes a case to SQLite, draws the map |
+| [`prepare_data.py`](prepare_data.py) | fetches the district boundaries and the Third Ring Road from OpenStreetMap, extends the coverage, writes a case to SQLite; the map is drawn by [`plot_results.py`](../08_evaluation/plot_results.py) |
 
 ![The simulated city network](city_network.svg)
 

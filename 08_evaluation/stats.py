@@ -164,7 +164,8 @@ def holm(ps):
     return out
 
 
-def paired(models):
+def paired_rows(models):
+    """Every pair of models on their shared tasks: (A, B, tasks, mean difference, CI low, CI high, Holm-adjusted p)."""
     names, rows = list(models), []
     for i, x in enumerate(names):
         for y in names[i + 1:]:
@@ -173,9 +174,13 @@ def paired(models):
             if not len(common):
                 continue
             diffs = list(a[common] - b[common])
-            rows.append((x, y, len(common), diffs, bootstrap_ci(diffs), sign_flip_p(diffs)))
-    lines = [f"| {x} | {y} | {n} | {100 * sum(d) / len(d):+.0f} points | {100 * lo:+.0f} to {100 * hi:+.0f} | {p_text(p)} |"
-             for (x, y, n, d, (lo, hi), _), p in zip(rows, holm([r[-1] for r in rows]))]
+            rows.append((x, y, len(common), sum(diffs) / len(diffs), *bootstrap_ci(diffs), sign_flip_p(diffs)))
+    return [(*r[:-1], p) for r, p in zip(rows, holm([r[-1] for r in rows]))]
+
+
+def paired(models):
+    lines = [f"| {x} | {y} | {n} | {100 * d:+.0f} points | {100 * lo:+.0f} to {100 * hi:+.0f} | {p_text(p)} |"
+             for x, y, n, d, lo, hi, p in paired_rows(models)]
     return ["| Model A | Model B | Same tasks | A minus B | 95% CI | sign-flip p, Holm-adjusted |", "|---|---|---|---|---|---|",
             *lines] if lines else []
 
@@ -220,12 +225,16 @@ MODELS = ["Claude Haiku 5.5=_haiku", "GPT-6 Luna=_luna", "Gemma 4 31B=_gemma", "
 FIRST = ["Claude Haiku 5.5=_first_haiku", "GPT-6 Luna=_first_luna"]
 
 
-def report(split="test", pairs=MODELS):
+def load_models(split="test", pairs=MODELS):
+    """Every model given as name=tag that has result files, cut to the tasks all of them ran."""
     tags = dict(m.split("=", 1) for m in pairs)
-    models = {name: load(split, tag) for name, tag in tags.items()
-              if run_files(split, tag)}
+    models = {name: load(split, tag) for name, tag in tags.items() if run_files(split, tag)}
     common = set.intersection(*(set(df.id) for df in models.values())) if models else set()
-    models = {name: df[df.id.isin(common)] for name, df in models.items()}
+    return {name: df[df.id.isin(common)] for name, df in models.items()}, common, tags
+
+
+def report(split="test", pairs=MODELS):
+    models, common, tags = load_models(split, pairs)
     out = [f"All models on the same {len(common)} tasks, every run counted. Each task's runs are averaged first, so every "
            "rate, median and cost below is over tasks. Cost is over the tasks with a paid run; runs on a free endpoint "
            "have no cost. The model comparisons are exploratory: few tasks, and p is Holm-adjusted for all of them.", "",
