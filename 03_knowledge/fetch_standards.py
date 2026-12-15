@@ -187,7 +187,11 @@ def fetch(only=()):
     for s in SOURCES:
         if only and s["id"] not in only:
             continue
-        url, body = text_of(s)
+        try:
+            url, body = text_of(s)
+        except RuntimeError as error:
+            print(f"skipped {s['id']:<18} {error}")
+            continue
         header = (f"---\nid: {s['id']}\ntitle: {s['title']}\nkeywords: standard, {s['body']}, {s['keywords']}\n"
                   f"source: {url}\nversion: {s['version']}\nlicence: {s['licence']}\nfaults: {s['faults']}\n---\n")
         (OUT / f"{s['id']}.md").write_text(header + body, encoding="utf-8", newline="\n")

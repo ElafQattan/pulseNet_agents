@@ -102,7 +102,7 @@ congestion runbook out of the top 4 for crowd surges. With the old 9-fault knowl
 ## Test
 
 ```bash
-uv run python 03_knowledge/fetch_standards.py              # all, or name some: ... fetch_standards.py IETF-RFC-7454
+uv run python 03_knowledge/fetch_standards.py              # all, or name some: ... fetch_standards.py IETF-RFC-7454; a source that stays unreachable is skipped and named
 uv run python 03_knowledge/eval_retrieval.py --split dev
 uv run python 03_knowledge/eval_retrieval.py --split test
 uv run python 03_knowledge/eval_retrieval.py --split agent   # the queries the agents wrote in the final test run
