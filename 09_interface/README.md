@@ -8,7 +8,7 @@ How an engineer uses PulseNet: the terminal, an HTTP API and a web dashboard, ho
 
 | File | Role |
 |---|---|
-| [`api.py`](api.py) | HTTP API (FastAPI): chat jobs, approvals, network data, traffic, history, evidence files and the evaluation results; serves the dashboard from `ui/` |
+| [`api.py`](api.py) | HTTP API (FastAPI): chat jobs, approvals, network data, traffic, history, evidence files and the evaluation results; serves the dashboard from `ui/` when that folder is there (it is not in Git; `start.sh` downloads it), and otherwise opens `/docs` |
 | [`start.sh`](start.sh) | on the server: downloads the dashboard from a private Hugging Face repository, then starts the API |
 | [`../Dockerfile`](../Dockerfile) · [`../render.yaml`](../render.yaml) | the image and the Render service of the [demo](https://pulsenet-093g.onrender.com) |
 | [`.env.example`](.env.example) | every environment variable, with its purpose |
@@ -32,7 +32,7 @@ sequenceDiagram
 ## How it works
 
 - **Terminal:** `04_agent/agent.py ask` or `chat`; the engineer types `y` at each approval.
-- **API:** every request needs an `X-API-Key` header. A chat returns a job ID; the client polls it and posts the approval back. Approvals time out after 300 s. Each job is saved as a trace. Every endpoint is listed at `/docs` (OpenAPI).
+- **API:** every request needs an `X-API-Key` header. A chat returns a job ID; the client polls it and posts the approval back. Approvals time out after 300 s. An approval can also cover the rest of the request (`Approve all fixes` in the dashboard): the later changes of that request then run without asking, except a change whose target is named in device text, which still asks on its own. Each job is saved as a trace. Every endpoint is listed at `/docs` (OpenAPI).
 - **Dashboard:** six pages.
   - *Live network:* the map of Madinah with the boundaries of its 20 districts from OpenStreetMap and the airport, every device and link
     coloured by its state, the incidents with what caused what, the alarms, the five operator intents and the tickets
@@ -76,6 +76,6 @@ sequenceDiagram
 | `PULSENET_RETRIEVAL` | knowledge search method: `hybrid` (default), `rerank`, `dense` or `bm25` (Render) |
 | `PULSENET_API_KEYS` | keys the API accepts (default `dev-key-1`) |
 | `AGENT_CACHE` | replays identical model requests from disk (default `0`) |
-| `HF_TOKEN` | read token for the private dashboard repository (Render only) |
+| `HF_TOKEN` | read token for the private dashboard repository; without it the API runs with no dashboard, unless `09_interface/ui/` is already there |
 
 `.env` is git-ignored; no key is stored in the code or on GitHub.

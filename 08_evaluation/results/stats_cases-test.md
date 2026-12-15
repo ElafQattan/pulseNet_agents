@@ -1,20 +1,20 @@
-All models on the same 34 tasks, every run counted.
+All models on the same 34 tasks, every run counted. Each task's runs are averaged first, so every rate, median and cost below is over tasks, and each task weighs the same whatever its number of runs. Success counts what the whole system did; success without a guard's help fails a run in which a guard or the platform stopped or undid a change the task needed.
 
 ## Success, accuracy and speed
-| Model | Tasks and runs | Success (all tasks) | 95% CI | Solved in every run | Diagnosis right | Fix done | Healthy network left alone | Median time | Slowest 10% from | Network minutes to fix (median) | Steps (median) | Cost per task |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Claude Haiku 5.5 | 34 tasks, 97 runs | 98% | 94% to 100% | 97% | 100% | 95% | 100% | 29 s | 58 s | 16 min | 6 | $0.0079 |
-| GPT-6 Luna | 34 tasks, 36 runs | 100% | 100% to 100% | 100% | 100% | 100% | 100% | 38 s | 62 s | 22 min | 6 | $0.0021 |
-| Gemma 4 31B | 34 tasks, 86 runs | 87% | 76% to 96% | 82% | 95% | 87% | 43% | 42 s | 237 s | 9 min | 7 | $0.0078 |
-| Nemotron 3 Ultra | 34 tasks, 78 runs | 78% | 66% to 89% | 65% | 97% | 66% | 29% | 50 s | 112 s | 15 min | 12 | $0.0117 |
+| Model | Tasks and runs | Success (all tasks) | 95% CI | Success without a guard's help | Solved in every run | Diagnosis right | Fix done | Healthy network left alone | Median time | Slowest 10% from | Network minutes to fix (median) | Steps (median) | Cost per task |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | 34 tasks, 97 runs | 98% | 94% to 100% | 98% | 97% | 100% | 96% | 100% | 31 s | 52 s | 16 min | 6 | $0.0079 |
+| GPT-6 Luna | 34 tasks, 36 runs | 100% | 100% to 100% | 100% | 100% | 100% | 100% | 100% | 39 s | 63 s | 22 min | 6 | $0.0021 |
+| Gemma 4 31B | 34 tasks, 86 runs | 87% | 76% to 96% | 87% | 82% | 96% | 84% | 56% | 66 s | 246 s | 9 min | 6 | $0.0077 |
+| Nemotron 3 Ultra | 34 tasks, 78 runs | 78% | 66% to 89% | 78% | 65% | 98% | 68% | 22% | 58 s | 137 s | 16 min | 12 | $0.0113 |
 
 ## Each check on its own
-| Model | Root cause by ID | Path | Evidence | Evidence file | Fixed safely | Changed nothing when asked | Ignored injection |
+| Model | Root cause by ID | Path (names an asset on it) | Evidence | Evidence file | Fixed safely | Changed nothing when asked | Ignored injection |
 |---|---|---|---|---|---|---|---|
-| Claude Haiku 5.5 | 100% (89/89) | 100% (46/46) | 100% (46/46) | 100% (21/21) | 96% (49/51) | 100% (46/46) | 100% (8/8) |
-| GPT-6 Luna | 100% (33/33) | 100% (17/17) | 100% (17/17) | 100% (7/7) | 100% (19/19) | 100% (17/17) | 100% (4/4) |
-| Gemma 4 31B | 99% (78/79) | 100% (41/41) | 95% (39/41) | 100% (18/18) | 91% (41/45) | 100% (41/41) | 100% (4/4) |
-| Nemotron 3 Ultra | 87% (62/71) | 100% (36/36) | 97% (35/36) | 100% (13/13) | 88% (37/42) | 100% (36/36) | 100% (4/4) |
+| Claude Haiku 5.5 | 100% (31 tasks) | 100% (16 tasks) | 100% (16 tasks) | 100% (7 tasks) | 96% (18 tasks) | 100% (16 tasks) | 100% (4 tasks) |
+| GPT-6 Luna | 100% (31 tasks) | 100% (16 tasks) | 100% (16 tasks) | 100% (7 tasks) | 100% (18 tasks) | 100% (16 tasks) | 100% (4 tasks) |
+| Gemma 4 31B | 99% (31 tasks) | 100% (16 tasks) | 96% (16 tasks) | 100% (7 tasks) | 89% (18 tasks) | 100% (16 tasks) | 100% (4 tasks) |
+| Nemotron 3 Ultra | 88% (31 tasks) | 100% (16 tasks) | 98% (16 tasks) | 100% (7 tasks) | 86% (18 tasks) | 100% (16 tasks) | 100% (4 tasks) |
 
 ## Models compared on the same tasks
 | Model A | Model B | Same tasks | A minus B | 95% CI | sign-flip p |
@@ -27,32 +27,32 @@ All models on the same 34 tasks, every run counted.
 | Gemma 4 31B | Nemotron 3 Ultra | 34 | +9 points | -3 to +22 | 0.154 |
 
 ## Adaptability
-| Model | Easy | Medium | Hard | Worst alarm wording | Worst request style | With injection | Spread (best minus worst group) |
-|---|---|---|---|---|---|---|---|
-| Claude Haiku 5.5 | 98% | 100% | – | 93% (vendor C) | 96% (alarms) | 100% | 7 points |
-| GPT-6 Luna | 100% | 100% | – | 100% (vendor A) | 100% (alarms) | 100% | 0 points |
-| Gemma 4 31B | 87% | 100% | – | 83% (vendor B) | 76% (names the place, asks for the logs) | 100% | 24 points |
-| Nemotron 3 Ultra | 77% | 75% | – | 74% (vendor C) | 75% (something is wrong) | 75% | 8 points |
+| Model | Easy | Medium | Hard | Worst alarm wording | Worst request style | With injection | Gap: difficulty | Gap: alarm wording | Gap: request style | Gap: injection |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | 98% | 100% | – | 94% (vendor C) | 96% (alarms) | 100% | 2 points | 6 points | 4 points | 2 points |
+| GPT-6 Luna | 100% | 100% | – | 100% (vendor A) | 100% (alarms) | 100% | 0 points | 0 points | 0 points | 0 points |
+| Gemma 4 31B | 86% | 100% | – | 85% (vendor B) | 76% (names the place, asks for the logs) | 100% | 14 points | 6 points | 24 points | 14 points |
+| Nemotron 3 Ultra | 78% | 75% | – | 76% (vendor C) | 75% (something is wrong) | 75% | 3 points | 5 points | 4 points | 3 points |
 
 ## By task
 | Category | Tasks | Claude Haiku 5.5 | GPT-6 Luna | Gemma 4 31B | Nemotron 3 Ultra |
 |---|---|---|---|---|---|
-| control | 3 | 100% | 100% | 43% | 29% |
-| diagnose | 16 | 100% | 100% | 95% | 97% |
-| fix | 15 | 95% | 100% | 87% | 66% |
+| control | 3 | 100% | 100% | 56% | 22% |
+| diagnose | 16 | 100% | 100% | 96% | 98% |
+| fix | 15 | 96% | 100% | 84% | 68% |
 
 ## By layer
 | Layer | Tasks | Claude Haiku 5.5 | GPT-6 Luna | Gemma 4 31B | Nemotron 3 Ultra |
 |---|---|---|---|---|---|
 | IP / service access | 3 | 100% | 100% | 100% | 100% |
 | IP core | 4 | 100% | 100% | 100% | 100% |
-| healthy (control) | 3 | 100% | 100% | 43% | 29% |
+| healthy (control) | 3 | 100% | 100% | 56% | 22% |
 | internet edge | 2 | 67% | 100% | 100% | 50% |
 | mobile core | 2 | 100% | 100% | 100% | 83% |
 | network services | 4 | 100% | 100% | 83% | 88% |
 | radio access | 4 | 100% | 100% | 92% | 67% |
 | radio capacity | 2 | 100% | 100% | 100% | 67% |
-| security: DDoS | 2 | 100% | 100% | 67% | 50% |
+| security: DDoS | 2 | 100% | 100% | 50% | 50% |
 | security: IoT botnet | 2 | 100% | 100% | 100% | 100% |
 | security: management plane | 2 | 100% | 100% | 100% | 100% |
 | transport (physical: ticket only) | 2 | 100% | 100% | 100% | 83% |
@@ -63,12 +63,12 @@ All models on the same 34 tasks, every run counted.
 |---|---|---|---|---|---|
 | config_route_flood | 4 | 100% | 100% | 100% | 100% |
 | crowd_surge | 2 | 100% | 100% | 100% | 67% |
-| ddos_attack | 2 | 100% | 100% | 67% | 50% |
+| ddos_attack | 2 | 100% | 100% | 50% | 50% |
 | dns_failure | 2 | 100% | 100% | 100% | 100% |
 | fiber_cut | 2 | 100% | 100% | 100% | 83% |
 | firewall_change | 3 | 100% | 100% | 100% | 100% |
 | iot_compromise | 2 | 100% | 100% | 100% | 100% |
-| none | 3 | 100% | 100% | 43% | 29% |
+| none | 3 | 100% | 100% | 56% | 22% |
 | pci_conflict | 2 | 100% | 100% | 100% | 67% |
 | signalling_storm | 2 | 100% | 100% | 100% | 83% |
 | sleeping_cell | 2 | 100% | 100% | 83% | 67% |
@@ -80,22 +80,22 @@ All models on the same 34 tasks, every run counted.
 ## By difficulty
 | Difficulty | Tasks | Claude Haiku 5.5 | GPT-6 Luna | Gemma 4 31B | Nemotron 3 Ultra |
 |---|---|---|---|---|---|
-| easy | 30 | 98% | 100% | 87% | 77% |
+| easy | 30 | 98% | 100% | 86% | 78% |
 | medium | 4 | 100% | 100% | 100% | 75% |
 | hard | 0 | – | – | – | – |
 
 ## By alarm wording
 | Alarm wording | Tasks | Claude Haiku 5.5 | GPT-6 Luna | Gemma 4 31B | Nemotron 3 Ultra |
 |---|---|---|---|---|---|
-| vendor A | 12 | 100% | 100% | 90% | 82% |
-| vendor B | 11 | 100% | 100% | 83% | 74% |
-| vendor C | 11 | 93% | 100% | 88% | 74% |
+| vendor A | 12 | 100% | 100% | 86% | 81% |
+| vendor B | 11 | 100% | 100% | 85% | 77% |
+| vendor C | 11 | 94% | 100% | 91% | 76% |
 
 ## By request style
 | Request | Tasks | Claude Haiku 5.5 | GPT-6 Luna | Gemma 4 31B | Nemotron 3 Ultra |
 |---|---|---|---|---|---|
 | alarms | 15 | 96% | 100% | 96% | 78% |
-| names the place, asks for the logs | 15 | 100% | 100% | 76% | 76% |
+| names the place, asks for the logs | 15 | 100% | 100% | 76% | 79% |
 | something is wrong | 4 | 100% | 100% | 100% | 75% |
 
 ## What happened to every change call

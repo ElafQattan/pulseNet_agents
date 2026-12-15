@@ -12,7 +12,7 @@ The agent itself: a model in a tool-calling loop, with the prompt, the tools, th
 | [`agentkit.py`](agentkit.py) | the course agent kit: the tool-calling loop with its hooks, tool schemas, the MCP client, the model call with a cost ledger |
 | [`AGENTS.md`](AGENTS.md) | the prompt: role, network map, closed-loop method, answer shape, priority order, rules |
 | [`agent.py`](agent.py) | the harness: puts prompt, tools, guards, budgets and memory together; terminal `ask` and `chat` |
-| [`chat_models.py`](chat_models.py) | the models the chat offers (`haiku`, `luna`, `free`) and their settings |
+| [`chat_models.py`](chat_models.py) | the models the chat offers (`haiku`, `luna`, `gemma`, `nemotron`, `free`) and their settings; each note gives its success on the 34 shared tasks of the final run |
 
 ![PulseNet architecture](architecture.svg)
 
@@ -21,7 +21,13 @@ The agent itself: a model in a tool-calling loop, with the prompt, the tools, th
 1. The engineer asks in plain words.
 2. The model reads the network and the knowledge with tools, one round at a time, within one budget of rounds and $0.25 per request.
 3. Every tool call passes the guards first; a change waits for the engineer's approval.
-4. The agent verifies the result and answers in a fixed shape:
+4. The agent verifies the result and answers in a fixed shape.
+
+The prompt tells the model that every tool call takes a minute or more of network time. That holds for the network
+tools and tickets (one minute for a read, three for a change); a knowledge search takes none. The prompt is left as
+it was frozen for the final run.
+
+
 
 ```text
 **Root cause** (asset ID, and the change ID if a change caused it) · **Path** (asset IDs from the cause to the users)

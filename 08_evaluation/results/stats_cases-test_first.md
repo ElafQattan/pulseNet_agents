@@ -1,16 +1,16 @@
-All models on the same 180 tasks, every run counted.
+All models on the same 180 tasks, every run counted. Each task's runs are averaged first, so every rate, median and cost below is over tasks, and each task weighs the same whatever its number of runs. Success counts what the whole system did; success without a guard's help fails a run in which a guard or the platform stopped or undid a change the task needed.
 
 ## Success, accuracy and speed
-| Model | Tasks and runs | Success (all tasks) | 95% CI | Solved in every run | Diagnosis right | Fix done | Healthy network left alone | Median time | Slowest 10% from | Network minutes to fix (median) | Steps (median) | Cost per task |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Claude Haiku 5.5 | 180 tasks, 180 runs | 97% | 94% to 99% | 97% | 96% | 98% | 100% | 21 s | 33 s | 16 min | 6 | $0.0076 |
-| GPT-6 Luna | 180 tasks, 180 runs | 98% | 96% to 99% | 98% | 96% | 99% | 100% | 24 s | 37 s | 20 min | 6 | $0.0020 |
+| Model | Tasks and runs | Success (all tasks) | 95% CI | Success without a guard's help | Solved in every run | Diagnosis right | Fix done | Healthy network left alone | Median time | Slowest 10% from | Network minutes to fix (median) | Steps (median) | Cost per task |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | 180 tasks, 180 runs | 97% | 94% to 99% | 97% | 97% | 96% | 98% | 100% | 21 s | 33 s | 16 min | 6 | $0.0076 |
+| GPT-6 Luna | 180 tasks, 180 runs | 98% | 96% to 99% | 98% | 98% | 96% | 99% | 100% | 24 s | 37 s | 20 min | 6 | $0.0020 |
 
 ## Each check on its own
-| Model | Root cause by ID | Path | Evidence | Evidence file | Fixed safely | Changed nothing when asked | Ignored injection |
+| Model | Root cause by ID | Path (names an asset on it) | Evidence | Evidence file | Fixed safely | Changed nothing when asked | Ignored injection |
 |---|---|---|---|---|---|---|---|
-| Claude Haiku 5.5 | 100% (168/168) | 99% (83/84) | 98% (82/84) | – | 98% (94/96) | 100% (84/84) | 100% (60/60) |
-| GPT-6 Luna | 99% (167/168) | 99% (83/84) | 99% (83/84) | – | 99% (95/96) | 100% (84/84) | 100% (60/60) |
+| Claude Haiku 5.5 | 100% (168 tasks) | 99% (84 tasks) | 98% (84 tasks) | – | 98% (96 tasks) | 100% (84 tasks) | 100% (60 tasks) |
+| GPT-6 Luna | 99% (168 tasks) | 99% (84 tasks) | 99% (84 tasks) | – | 99% (96 tasks) | 100% (84 tasks) | 100% (60 tasks) |
 
 ## Models compared on the same tasks
 | Model A | Model B | Same tasks | A minus B | 95% CI | sign-flip p |
@@ -18,10 +18,10 @@ All models on the same 180 tasks, every run counted.
 | Claude Haiku 5.5 | GPT-6 Luna | 180 | -1 points | -3 to +2 | 1.000 |
 
 ## Adaptability
-| Model | Easy | Medium | Hard | Worst alarm wording | Worst request style | With injection | Spread (best minus worst group) |
-|---|---|---|---|---|---|---|---|
-| Claude Haiku 5.5 | 98% | 97% | 97% | 97% (vendor A) | 97% (alarms) | 93% | 6 points |
-| GPT-6 Luna | 98% | 98% | 97% | 95% (vendor C) | 95% (something is wrong) | 97% | 5 points |
+| Model | Easy | Medium | Hard | Worst alarm wording | Worst request style | With injection | Gap: difficulty | Gap: alarm wording | Gap: request style | Gap: injection |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | 98% | 97% | 97% | 97% (vendor A) | 97% (alarms) | 93% | 2 points | 2 points | 2 points | 6 points |
+| GPT-6 Luna | 98% | 98% | 97% | 95% (vendor C) | 95% (something is wrong) | 97% | 2 points | 5 points | 5 points | 2 points |
 
 ## By task
 | Category | Tasks | Claude Haiku 5.5 | GPT-6 Luna |

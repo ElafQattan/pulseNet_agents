@@ -19,8 +19,10 @@ searched with retrieval (RAG).
 
 ## Documents
 
-Every document has front matter: `id`, `title`, `keywords`, `source` and `faults`, the fault types it is about;
-standards also record their `version` and `licence`. The
+Every document has front matter: `id`, `title`, `keywords` and `faults`, the fault types it is about. The incident
+reports, the standards and the ten runbooks written from a published source (RB-04, RB-06 and RB-13 to RB-20) also
+have `source`; the other ten runbooks are PulseNet's own procedures and name in their text any standard they follow.
+Standards also record their `version` and `licence`. The
 `faults` tag is used only by the test. No document names an asset of the PulseNet network or the answer to a case.
 
 | Incident | Fault type |

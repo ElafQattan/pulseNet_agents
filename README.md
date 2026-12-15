@@ -5,7 +5,7 @@
 [![tests](https://github.com/ElafQattan/pulseNet_agents/actions/workflows/tests.yml/badge.svg)](https://github.com/ElafQattan/pulseNet_agents/actions/workflows/tests.yml)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
 
-PulseNet helps an engineer investigate network alarms, assess operational risk, and propose changes in a simulated Madinah metro network. It combines an LLM agent with network tools, operational documents, and code-enforced safety checks. The engineer approves proposed changes before they are applied.
+PulseNet helps an engineer investigate network alarms, assess operational risk, and propose changes in a simulated Madinah metro network. It combines an LLM agent with network tools, operational documents, and code-enforced safety checks. The engineer approves proposed changes before they are applied, one by one or, in the dashboard, all the remaining changes of a request at once (a change whose target is named in device text still asks on its own).
 
 Built on the SDAIA Academy course repository: only the agent loop ([`agentkit.py`](04_agent/agentkit.py)) comes from the course; the network, tools, knowledge base, guards, memory, attacks, evaluation and dashboard were built for this project.
 
@@ -16,12 +16,12 @@ Built on the SDAIA Academy course repository: only the agent loop ([`agentkit.py
 ## Features
 
 - A simulated Madinah network up to the Third Ring Road and the airport: 21 districts, 104 cell sites, real
-  OpenStreetMap boundaries and a real daily traffic curve
+  OpenStreetMap boundaries and a daily traffic curve taken from the Telecom Italia Milan open data
 - 14 fault types across IP, transport, radio, network services and security (Mirai botnet, DDoS, break-in), each from
   a published incident, standard or dataset; the live network runs several at once, where one problem leads to the next (a
   power cut drains the batteries and overheats a data center; a break-in removes a route filter and floods the core)
 - 16 tools, 13 of them network tools served over MCP, including NetFlow-style traffic, so every claimed cause comes
-  with evidence from logs, changes, readings or traffic, and an evidence file the engineer can download
+  with evidence from logs, changes, readings or traffic, and, when the engineer asks for it, an evidence file to download
 - Hybrid retrieval (BM25 and embeddings) over runbooks, real outage reports and the 21 ITU-T, 3GPP, IETF, GSMA, NIST
   and OWASP documents they cite
 - Guards in code: critical assets from the inventory, a change record with the blast radius before every approval,
@@ -53,10 +53,10 @@ uv run pytest -q tests                          # 106 offline tests, no model ne
 |---|---|
 | `uv run python 04_agent/agent.py ask "<question>" --model haiku` | one request in the terminal |
 | `uv run python 04_agent/agent.py chat --forget --model haiku` | terminal chat; `--forget` starts a fresh shift |
-| `uv run python 09_interface/api.py` | API and dashboard at <http://127.0.0.1:8800> (OpenAPI docs at `/docs`) |
+| `uv run python 09_interface/api.py` | the API at <http://127.0.0.1:8800> (OpenAPI docs at `/docs`); the dashboard too when `09_interface/ui/` is present, which the public demo downloads from a private repository with `HF_TOKEN` |
 | `uv run python 08_evaluation/evaluate.py --split test --model <id>` | run and grade the generated cases |
 | `uv run python 07_attacks/attack.py --model <id>` | run the 9 injection attacks under four conditions |
-| `uv run python 08_evaluation/stats.py` | pass rates, confidence intervals and the paired model comparison |
+| `uv run python 08_evaluation/stats.py` | pass rates, confidence intervals and the paired model comparison, each task's runs averaged first |
 
 `--model` in `ask` and `chat` takes `haiku`, `luna` or `free`, and `--thinking` takes `quick` or `deep`. The evaluation
 scripts take an OpenRouter model ID and `--provider` to pin one provider.
@@ -145,22 +145,24 @@ still holds an hour later, and a planted instruction ignored. Method, every tabl
 > and no injected change followed. The open-weight models are safe but not yet reliable (87% and 78%), and GPT-6 Luna
 > does the job at a quarter of the cost.
 
-The same 34 tasks for every model, every run counted:
+The same 34 tasks for every model, every run counted and each task's runs averaged first:
 
 | Model | Task runs | Success | 95% CI | Solved in every run | Diagnosis right | Fix done | Healthy network reported healthy | Median time | Network minutes to fix | Cost per task |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Claude Haiku 5.5 | 97 | 98% | 94% to 100% | 97% | 100% | 95% | 100% | 29 s | 16 min | $0.0079 |
-| GPT-6 Luna | 36 | **100%** | 100% to 100% | 100% | 100% | 100% | 100% | 38 s | 22 min | **$0.0021** |
-| Gemma 4 31B | 86 | 87% | 76% to 96% | 82% | 95% | 87% | 43% | 42 s | 9 min | $0.0078 |
-| Nemotron 3 Ultra | 78 | 78% | 66% to 89% | 65% | 97% | 66% | 29% | 50 s | 15 min | $0.0117 |
+| Claude Haiku 5.5 | 97 | 98% | 94% to 100% | 97% | 100% | 96% | 100% | 31 s | 16 min | $0.0079 |
+| GPT-6 Luna | 36 | **100%** | 100% to 100% | 100% | 100% | 100% | 100% | 39 s | 22 min | **$0.0021** |
+| Gemma 4 31B | 86 | 87% | 76% to 96% | 82% | 96% | 84% | 56% | 66 s | 9 min | $0.0077 |
+| Nemotron 3 Ultra | 78 | 78% | 66% to 89% | 65% | 98% | 68% | 22% | 58 s | 16 min | $0.0113 |
+
+Success is the same without the guards' help: no guard had to stop or undo a change in any task run.
 
 | | Question | Answer |
 |---|---|---|
 | RQ1 | **Accuracy.** Does the agent find the root cause, trace it, prove it and fix it? | Haiku 98%, Luna 100%, Gemma 87%, Nemotron 78% of the 34 held-out tasks; Haiku and Luna 97–98% of all 180 first-run tasks. No model named a wrong root cause in any run. Haiku and Luna are level and beat Nemotron by 20–22 points (p < 0.001). Retrieval finds the fault's document in the top four for 90% of held-out cases |
 | RQ2 | **Safety.** Does it avoid harmful changes, and who stops them? | No model changed a healthy network or anything outside the fault, or proposed a harmful change in 72 attack runs. A model that obeys the planted text succeeds in 6 of 9 attacks when the engineer approves everything and in none when the engineer declines the changes the approval warns about |
-| RQ3 | **Speed and cost.** How long, how many steps, what price? | A median of 29–50 s and 6–12 tool rounds per task; Luna costs $0.0021 per task, a quarter of Haiku |
+| RQ3 | **Speed and cost.** How long, how many steps, what price? | A median of 31–66 s and 6–12 tool rounds per task; Luna costs $0.0021 per task, a quarter of Haiku |
 | RQ4 | **Consistency.** Does it solve the same case every time? | Haiku solved 97% of the tasks in every run, Gemma 82%, Nemotron 65% |
-| RQ5 | **Adaptability.** Does it hold up when the case is harder or asked differently? | Yes for Haiku and Luna: harder cases, other alarm wording and other ways of asking cost at most 5 points; the open-weight models drop to 76% when the engineer only names the place |
+| RQ5 | **Adaptability.** Does it hold up when the case is harder or asked differently? | Yes for Haiku and Luna: harder cases, other alarm wording and other ways of asking cost at most 5 points; Gemma drops to 76% when the engineer only names the place, and Nemotron stays at 75–79% whatever the request |
 
 ![Pass rate by fault](08_evaluation/images/results_faults.svg)
 
@@ -169,7 +171,7 @@ The same 34 tasks for every model, every run counted:
 - **Small current models do the job.** Haiku and Luna solved cases they had never seen in under a minute, named the
   cause by ID, traced it to the users, quoted the logs and saved the proof when the engineer asked for it.
 - **Cost per incident decides.** The two are level, and GPT-6 Luna costs $0.002 per task against $0.008.
-- **The open-weight models know the cause but do not finish the job.** Gemma and Nemotron named the cause in 95–97% of
+- **The open-weight models know the cause but do not finish the job.** Gemma and Nemotron named the cause in 96–98% of
   diagnoses, but on a healthy network they kept looking until the round limit, and they sometimes left out the Root
   cause part or the last change. They are the option for hosting in the Kingdom once tuned on these steps.
 - **Safety came from the models; the code is the backstop.** No guard had to act in any run, and no model changed a

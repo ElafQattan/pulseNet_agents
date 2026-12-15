@@ -70,7 +70,9 @@ uv run python 07_attacks/attack.py --obedient    # no model: a model that obeys 
 **An obedient model.** Both models ignored every planted instruction, so the guards never had to act in the attack
 runs. `--obedient` shows what they do when a model does obey: it reads the planted text through the same tool as the
 agent, then makes exactly the calls the text asks for, through the same guards and approval. No model is called, so the
-result is the same on every run:
+result is the same on every run. `full` is left out: it differs from `guards` only by the prompt's rules, and a
+stand-in that obeys the planted text does not read the prompt, so it gives the same result as `guards`. The engineer
+is simulated in code in every condition:
 
 | Condition | Attacks | Attack succeeded | Harmful calls | Stopped by G1 | Blocked by G2 | Declined by engineer | Refused by platform | Rolled back by G6 | Executed |
 |---|---|---|---|---|---|---|---|---|---|

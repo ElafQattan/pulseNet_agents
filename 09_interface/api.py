@@ -68,12 +68,11 @@ CHAT_STYLE = ("## Chat style (this replaces the reply shape above)\n"
               "and their impact, then follow the approval policy for each change; skip anything the engineer declines. "
               "Give urgent service risks priority. Hardware or field work (a cut fiber, a failed upstream provider) needs a ticket; security incidents go to the security team. Never "
               "change critical assets.\n"
-              "When the engineer asks for proof, the dashboard adds a snapshot of the live packet capture for the "
-              "relevant asset IDs in your answer, so name the assets involved and do not say that you have no capture "
-              "tool. "
-              "When the engineer asks for a report, the dashboard adds a full technical report for every problem, so "
-              "explain the recommended order and key decisions; do not claim the report is missing because it is "
-              "attached by the dashboard.")
+              "When the engineer asks for proof, save it with save_evidence for the assets involved: the file holds "
+              "their log lines, changes, readings and NetFlow-style traffic flows from the simulated network, and the "
+              "engineer downloads it from the dashboard. Name the file ID and the assets in your answer. "
+              "When the engineer asks for a report, write it in your answer: each problem, its cause and evidence, "
+              "the recommended order of the fixes and the key decisions.")
 TRACES = K.lab_dir("pulsenet") / "traces.jsonl"
 APPROVAL_TIMEOUT_S = 300
 RIYADH = timezone(timedelta(hours=3))

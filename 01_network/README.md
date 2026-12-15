@@ -75,7 +75,7 @@ ticket for the right team.
 | Fault | Layer | The fix | Source |
 |---|---|---|---|
 | route flood after a change | IP core | restore the route filter on the router | Rogers 2022 (CRTC, Xona) |
-| firewall change blocks a service | IP / service access | restore the firewall rule | Uptime Institute 2025; NIST SP 800-41 |
+| firewall change blocks a service | IP / service access | restore the firewall rule | Uptime Institute 2025; NIST SP 800-41; its runbook RB-13 also draws on the Optus Triple Zero outage report (2025) |
 | upstream provider loss | internet edge | drain the gateway, ticket the core team | RFC 8326; ENISA 2023 |
 | fiber cut | transport, physical | ticket the fiber team | ITU-T G.7715 |
 | signalling storm after a change | mobile core | ticket the core team (critical asset) | AT&T 2024 (FCC); KDDI 2022 |

@@ -99,7 +99,10 @@ def bars(title, subtitle, groups, values, name, unit="pass rate", numbers=True):
 
 
 def rate(part):
-    return sum(r["passed"] == "True" for r in part) / len(part) if part else None
+    tasks = {}
+    for r in part:
+        tasks.setdefault(r["id"], []).append(r["passed"] == "True")
+    return sum(sum(v) / len(v) for v in tasks.values()) / len(tasks) if tasks else None
 
 
 def faults_chart():
@@ -112,7 +115,7 @@ def faults_chart():
             values[m, f] = rate([r for r in rows if r["fault"] == f])
     groups = [("all", "all\ntasks")] + [(f, LABELS[f]) for f in FAULTS if any(values[m, f] is not None for m in MODELS)]
     bars("Pass rate by fault on the held-out test cases",
-         f"the same {n} tasks for every model (diagnose, fix and healthy controls), every run counted; hover a bar for its value",
+         f"the same {n} tasks for every model (diagnose, fix and healthy controls), each task's runs averaged; hover a bar for its value",
          groups, values, "results_faults.svg", numbers=False)
 
 

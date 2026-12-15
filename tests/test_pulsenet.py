@@ -825,3 +825,10 @@ def test_a_field_team_repairs_a_ticket_and_new_problems_keep_coming(tmp_path):
     incidents = net._load().meta["truth"]["incidents"]
     assert added and incidents[-1]["problem"] == added["problem"] and incidents[-1]["at"]
     assert network.target_district(net.city, added["where"]) != district
+
+
+@pytest.mark.parametrize("pairs, name", [("MODELS", "stats_cases-test.md"), ("FIRST", "stats_cases-test_first.md")])
+def test_the_published_tables_are_rebuilt_from_the_result_files(pairs, name):
+    import stats
+    saved = (stats.RESULTS / name).read_text(encoding="utf-8")
+    assert stats.report("test", getattr(stats, pairs)) == saved
