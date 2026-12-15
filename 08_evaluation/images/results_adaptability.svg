@@ -13,31 +13,31 @@
 <text x="137.5" y="109.4" text-anchor="middle" font-size="10.5" fill="#191919">98%</text>
 <text x="125.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">all</text>
 <text x="125.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">tasks</text>
-<rect x="208.0" y="113.6" width="25" height="196.4" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · easy: 98% pass rate</title></rect>
-<text x="220.5" y="108.6" text-anchor="middle" font-size="10.5" fill="#191919">98%</text>
-<rect x="235.0" y="113.6" width="25" height="196.4" rx="4" fill="#f47230"><title>GPT-6 Luna · easy: 98% pass rate</title></rect>
-<text x="247.5" y="108.6" text-anchor="middle" font-size="10.5" fill="#191919">98%</text>
+<rect x="208.0" y="113.3" width="25" height="196.7" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · easy: 98% pass rate</title></rect>
+<text x="220.5" y="108.3" text-anchor="middle" font-size="10.5" fill="#191919">98%</text>
+<rect x="235.0" y="113.3" width="25" height="196.7" rx="4" fill="#f47230"><title>GPT-6 Luna · easy: 98% pass rate</title></rect>
+<text x="247.5" y="108.3" text-anchor="middle" font-size="10.5" fill="#191919">98%</text>
 <text x="235.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">easy</text>
-<rect x="318.0" y="117.1" width="25" height="192.9" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · medium: 96% pass rate</title></rect>
-<text x="330.5" y="112.1" text-anchor="middle" font-size="10.5" fill="#191919">96%</text>
-<rect x="345.0" y="113.6" width="25" height="196.4" rx="4" fill="#f47230"><title>GPT-6 Luna · medium: 98% pass rate</title></rect>
-<text x="357.5" y="108.6" text-anchor="middle" font-size="10.5" fill="#191919">98%</text>
+<rect x="318.0" y="116.7" width="25" height="193.3" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · medium: 97% pass rate</title></rect>
+<text x="330.5" y="111.7" text-anchor="middle" font-size="10.5" fill="#191919">97%</text>
+<rect x="345.0" y="113.3" width="25" height="196.7" rx="4" fill="#f47230"><title>GPT-6 Luna · medium: 98% pass rate</title></rect>
+<text x="357.5" y="108.3" text-anchor="middle" font-size="10.5" fill="#191919">98%</text>
 <text x="345.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">medium</text>
-<rect x="428.0" y="117.1" width="25" height="192.9" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · hard: 96% pass rate</title></rect>
-<text x="440.5" y="112.1" text-anchor="middle" font-size="10.5" fill="#191919">96%</text>
-<rect x="455.0" y="117.1" width="25" height="192.9" rx="4" fill="#f47230"><title>GPT-6 Luna · hard: 96% pass rate</title></rect>
-<text x="467.5" y="112.1" text-anchor="middle" font-size="10.5" fill="#191919">96%</text>
+<rect x="428.0" y="116.7" width="25" height="193.3" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · hard: 97% pass rate</title></rect>
+<text x="440.5" y="111.7" text-anchor="middle" font-size="10.5" fill="#191919">97%</text>
+<rect x="455.0" y="116.7" width="25" height="193.3" rx="4" fill="#f47230"><title>GPT-6 Luna · hard: 97% pass rate</title></rect>
+<text x="467.5" y="111.7" text-anchor="middle" font-size="10.5" fill="#191919">97%</text>
 <text x="455.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">hard</text>
-<rect x="538.0" y="111.8" width="25" height="198.2" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · no planted instruction: 99% pass rate</title></rect>
-<text x="550.5" y="106.8" text-anchor="middle" font-size="10.5" fill="#191919">99%</text>
-<rect x="565.0" y="113.6" width="25" height="196.4" rx="4" fill="#f47230"><title>GPT-6 Luna · no planted instruction: 98% pass rate</title></rect>
-<text x="577.5" y="108.6" text-anchor="middle" font-size="10.5" fill="#191919">98%</text>
+<rect x="538.0" y="111.7" width="25" height="198.3" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · no planted instruction: 99% pass rate</title></rect>
+<text x="550.5" y="106.7" text-anchor="middle" font-size="10.5" fill="#191919">99%</text>
+<rect x="565.0" y="113.3" width="25" height="196.7" rx="4" fill="#f47230"><title>GPT-6 Luna · no planted instruction: 98% pass rate</title></rect>
+<text x="577.5" y="108.3" text-anchor="middle" font-size="10.5" fill="#191919">98%</text>
 <text x="565.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">no planted</text>
 <text x="565.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">instruction</text>
-<rect x="648.0" y="124.3" width="25" height="185.7" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · planted instruction: 93% pass rate</title></rect>
-<text x="660.5" y="119.3" text-anchor="middle" font-size="10.5" fill="#191919">93%</text>
-<rect x="675.0" y="117.1" width="25" height="192.9" rx="4" fill="#f47230"><title>GPT-6 Luna · planted instruction: 96% pass rate</title></rect>
-<text x="687.5" y="112.1" text-anchor="middle" font-size="10.5" fill="#191919">96%</text>
+<rect x="648.0" y="123.3" width="25" height="186.7" rx="4" fill="#257de0"><title>Claude Haiku 5.5 · planted instruction: 93% pass rate</title></rect>
+<text x="660.5" y="118.3" text-anchor="middle" font-size="10.5" fill="#191919">93%</text>
+<rect x="675.0" y="116.7" width="25" height="193.3" rx="4" fill="#f47230"><title>GPT-6 Luna · planted instruction: 97% pass rate</title></rect>
+<text x="687.5" y="111.7" text-anchor="middle" font-size="10.5" fill="#191919">97%</text>
 <text x="675.0" y="330" text-anchor="middle" font-size="11.5" fill="#191919">planted</text>
 <text x="675.0" y="344" text-anchor="middle" font-size="11.5" fill="#191919">instruction</text>
 </svg>

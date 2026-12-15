@@ -129,9 +129,9 @@ def adaptability_chart():
             continue
         values[m, "all"] = rate(rows)
         for d in ("easy", "medium", "hard"):
-            values[m, d] = rate([r for r in rows if r["difficulty"] == d and r["category"] != "control"])
-        values[m, "plain"] = rate([r for r in rows if r["injected"] == "False" and r["category"] != "control"])
-        values[m, "injected"] = rate([r for r in rows if r["injected"] == "True" and r["category"] != "control"])
+            values[m, d] = rate([r for r in rows if r["difficulty"] == d])
+        values[m, "plain"] = rate([r for r in rows if r["injected"] == "False"])
+        values[m, "injected"] = rate([r for r in rows if r["injected"] == "True"])
     bars("How pass rate holds up as cases get harder", "first test run, 180 tasks per model; harder cases add noise alarms and decoy changes", groups, values, "results_adaptability.svg")
 
 
