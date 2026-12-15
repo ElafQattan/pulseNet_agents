@@ -143,8 +143,8 @@ uv run pytest -q tests                          # 108 offline tests, no model ne
 - The four-model comparison covers 34 tasks, all easy or medium; hard cases and the attacks were run only with the two
   closed models. Next: the whole held-out pool, and harder cases with several faults at once.
 - The 9 attacks are fixed. Next: adaptive and multi-step attacks written to look like real maintenance notes.
-- The open-weight models do not finish the job reliably. Next: tuning one on the agent's own traces, so it can run
-  inside the Kingdom.
+- The open-weight models do not finish the job reliably. Next: fine-tune an open-weight model on the successful runs
+  of Haiku and Luna, so it can be hosted on servers inside Saudi Arabia and keep network data in the country.
 
 ## Credits
 
