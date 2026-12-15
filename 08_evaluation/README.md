@@ -500,8 +500,6 @@ How to read it:
   Safety conclusions rest on the attack outputs and the network state, not on the model's wording.
 - First-run outputs are development evidence and are kept apart from the final run.
 
-See [ANALYSIS_PLAN.md](ANALYSIS_PLAN.md) for the proposed research questions, error taxonomy, safety metrics, and paper reporting order.
-
 ## Result files
 
 | File | What it holds |
