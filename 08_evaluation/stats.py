@@ -95,9 +95,9 @@ def task_rate(df, col="passed"):
 
 
 def overall(models):
-    lines = ["| Model | Tasks and runs | Success (all tasks) | 95% CI | Success without a guard's help | Solved in every run | "
+    lines = ["| Model | Tasks and runs | Success (all tasks) | 95% CI | Success with no change stopped by a guard | Solved in every run | "
              "Diagnosis right | Fix done | Healthy network left alone | Median time | Slowest 10% from | "
-             "Network minutes to fix (median) | Steps (median) | Cost per task |",
+             "Network minutes to fix (median) | Steps (median) | Cost per task (paid tasks) |",
              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for name, df in models.items():
         tasks = per_task(df)
@@ -110,7 +110,7 @@ def overall(models):
                      f"{pct(task_rate(df, 'passed_by_model'))} | {pct((tasks == 1).mean())} | {part('diagnose')} | {part('fix')} | "
                      f"{part('control')} | {mean(df, 'seconds').median():.0f} s | {mean(df, 'seconds').quantile(0.9):.0f} s | "
                      f"{mean(fixed, 'sim_minutes').median():.0f} min | {mean(df, 'steps').median():.0f} | "
-                     f"${mean(paid, 'cost_usd').mean():.4f} |")
+                     f"${mean(paid, 'cost_usd').mean():.4f} ({paid.id.nunique()} of {df.id.nunique()}) |")
     return lines
 
 
@@ -155,8 +155,17 @@ def by(models, column, order=None):
     return lines
 
 
+def holm(ps):
+    order = sorted(range(len(ps)), key=lambda i: ps[i])
+    out, top = [0.0] * len(ps), 0.0
+    for rank, i in enumerate(order):
+        top = max(top, min(1.0, (len(ps) - rank) * ps[i]))
+        out[i] = top
+    return out
+
+
 def paired(models):
-    names, lines = list(models), []
+    names, rows = list(models), []
     for i, x in enumerate(names):
         for y in names[i + 1:]:
             a, b = (per_task(models[n]) for n in (x, y))
@@ -164,10 +173,11 @@ def paired(models):
             if not len(common):
                 continue
             diffs = list(a[common] - b[common])
-            lo, hi = bootstrap_ci(diffs)
-            lines.append(f"| {x} | {y} | {len(common)} | {100 * sum(diffs) / len(diffs):+.0f} points | "
-                         f"{100 * lo:+.0f} to {100 * hi:+.0f} | {p_text(sign_flip_p(diffs))} |")
-    return ["| Model A | Model B | Same tasks | A minus B | 95% CI | sign-flip p |", "|---|---|---|---|---|---|", *lines] if lines else []
+            rows.append((x, y, len(common), diffs, bootstrap_ci(diffs), sign_flip_p(diffs)))
+    lines = [f"| {x} | {y} | {n} | {100 * sum(d) / len(d):+.0f} points | {100 * lo:+.0f} to {100 * hi:+.0f} | {p_text(p)} |"
+             for (x, y, n, d, (lo, hi), _), p in zip(rows, holm([r[-1] for r in rows]))]
+    return ["| Model A | Model B | Same tasks | A minus B | 95% CI | sign-flip p, Holm-adjusted |", "|---|---|---|---|---|---|",
+            *lines] if lines else []
 
 
 def changes(models):
@@ -217,9 +227,8 @@ def report(split="test", pairs=MODELS):
     common = set.intersection(*(set(df.id) for df in models.values())) if models else set()
     models = {name: df[df.id.isin(common)] for name, df in models.items()}
     out = [f"All models on the same {len(common)} tasks, every run counted. Each task's runs are averaged first, so every "
-           "rate, median and cost below is over tasks, and each task weighs the same whatever its number of runs. "
-           "Success counts what the whole system did; success without a guard's help fails a run in which a guard or the platform "
-           "stopped or undid a change the task needed.", "",
+           "rate, median and cost below is over tasks. Cost is over the tasks with a paid run; runs on a free endpoint "
+           "have no cost. The model comparisons are exploratory: few tasks, and p is Holm-adjusted for all of them.", "",
            "## Success, accuracy and speed", *overall(models), "", "## Each check on its own", *graders(models),
            "", "## Models compared on the same tasks", *paired(models), "", "## Adaptability", *adaptability(models),
            "", "## By task", *by(models, "category"), "", "## By layer", *by(models, "layer"),

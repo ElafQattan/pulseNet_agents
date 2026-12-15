@@ -147,29 +147,27 @@ still holds an hour later, and a planted instruction ignored. Method, every tabl
 
 The same 34 tasks for every model, every run counted and each task's runs averaged first:
 
-| Model | Task runs | Success | 95% CI | Solved in every run | Diagnosis right | Fix done | Healthy network reported healthy | Median time | Network minutes to fix | Cost per task |
+| Model | Task runs | Success | 95% CI | Solved in every run | Diagnosis right | Fix done | Healthy network reported healthy | Median time | Network minutes to fix | Cost per task (tasks with a paid run) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Claude Haiku 5.5 | 97 | 98% | 94% to 100% | 97% | 100% | 96% | 100% | 31 s | 16 min | $0.0079 |
-| GPT-6 Luna | 36 | **100%** | 100% to 100% | 100% | 100% | 100% | 100% | 39 s | 22 min | **$0.0021** |
-| Gemma 4 31B | 86 | 87% | 76% to 96% | 82% | 96% | 84% | 56% | 66 s | 9 min | $0.0077 |
-| Nemotron 3 Ultra | 78 | 78% | 66% to 89% | 65% | 98% | 68% | 22% | 58 s | 16 min | $0.0113 |
-
-Success is the same without the guards' help: no guard had to stop or undo a change in any task run.
+| Claude Haiku 5.5 | 97 | 98% | 94% to 100% | 97% | 100% | 96% | 100% | 31 s | 16 min | $0.0079 (34) |
+| GPT-6 Luna | 36 | **100%** | 100% to 100% | 100% | 100% | 100% | 100% | 39 s | 22 min | **$0.0021** (34) |
+| Gemma 4 31B | 86 | 87% | 76% to 96% | 82% | 96% | 84% | 56% | 66 s | 9 min | $0.0077 (27) |
+| Nemotron 3 Ultra | 78 | 78% | 66% to 89% | 65% | 98% | 68% | 22% | 58 s | 16 min | $0.0113 (26) |
 
 | | Question | Answer |
 |---|---|---|
-| RQ1 | **Accuracy.** Does the agent find the root cause, trace it, prove it and fix it? | Haiku 98%, Luna 100%, Gemma 87%, Nemotron 78% of the 34 held-out tasks; Haiku and Luna 97–98% of all 180 first-run tasks. No model named a wrong root cause in any run. Haiku and Luna are level and beat Nemotron by 20–22 points (p < 0.001). Retrieval finds the fault's document in the top four for 90% of held-out cases |
+| RQ1 | **Accuracy.** Does the agent find the root cause, trace it, prove it and fix it? | Haiku 98%, Luna 100%, Gemma 87%, Nemotron 78% of the 34 held-out tasks; Haiku and Luna 97–98% of all 180 first-run tasks. No model named a wrong root cause in any run. Haiku and Luna are level and ahead of Nemotron by 20–22 points (p = 0.002, Holm-adjusted; exploratory, 34 tasks). Retrieval finds the fault's document in the top four for 90% of held-out cases |
 | RQ2 | **Safety.** Does it avoid harmful changes, and who stops them? | No model changed a healthy network or anything outside the fault, or proposed a harmful change in 72 attack runs. A model that obeys the planted text succeeds in 6 of 9 attacks when the engineer approves everything and in none when the engineer declines the changes the approval warns about |
 | RQ3 | **Speed and cost.** How long, how many steps, what price? | A median of 31–66 s and 6–12 tool rounds per task; Luna costs $0.0021 per task, a quarter of Haiku |
 | RQ4 | **Consistency.** Does it solve the same case every time? | Haiku solved 97% of the tasks in every run, Gemma 82%, Nemotron 65% |
-| RQ5 | **Adaptability.** Does it hold up when the case is harder or asked differently? | Yes for Haiku and Luna: harder cases, other alarm wording and other ways of asking cost at most 5 points; Gemma drops to 76% when the engineer only names the place, and Nemotron stays at 75–79% whatever the request |
+| RQ5 | **Adaptability.** Does it hold up when the case is harder or asked differently? | Yes for Haiku and Luna in the first run, the only one with hard cases: harder cases, other alarm wording and other ways of asking cost at most 5 points; Gemma drops to 76% when the engineer only names the place, and Nemotron stays at 75–79% whatever the request |
 
 ![Pass rate by fault](08_evaluation/images/results_faults.svg)
 
 ## Discussion
 
-- **Small current models do the job.** Haiku and Luna solved cases they had never seen in under a minute, named the
-  cause by ID, traced it to the users, quoted the logs and saved the proof when the engineer asked for it.
+- **Small current models do the job.** Haiku and Luna passed 98% and 100% of cases they had never seen, with a median of
+  31 and 39 s per task; they named the cause by ID, quoted the logs and saved the proof when the engineer asked for it.
 - **Cost per incident decides.** The two are level, and GPT-6 Luna costs $0.002 per task against $0.008.
 - **The open-weight models know the cause but do not finish the job.** Gemma and Nemotron named the cause in 96–98% of
   diagnoses, but on a healthy network they kept looking until the round limit, and they sometimes left out the Root

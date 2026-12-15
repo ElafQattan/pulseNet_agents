@@ -1,10 +1,10 @@
-All models on the same 180 tasks, every run counted. Each task's runs are averaged first, so every rate, median and cost below is over tasks, and each task weighs the same whatever its number of runs. Success counts what the whole system did; success without a guard's help fails a run in which a guard or the platform stopped or undid a change the task needed.
+All models on the same 180 tasks, every run counted. Each task's runs are averaged first, so every rate, median and cost below is over tasks. Cost is over the tasks with a paid run; runs on a free endpoint have no cost. The model comparisons are exploratory: few tasks, and p is Holm-adjusted for all of them.
 
 ## Success, accuracy and speed
-| Model | Tasks and runs | Success (all tasks) | 95% CI | Success without a guard's help | Solved in every run | Diagnosis right | Fix done | Healthy network left alone | Median time | Slowest 10% from | Network minutes to fix (median) | Steps (median) | Cost per task |
+| Model | Tasks and runs | Success (all tasks) | 95% CI | Success with no change stopped by a guard | Solved in every run | Diagnosis right | Fix done | Healthy network left alone | Median time | Slowest 10% from | Network minutes to fix (median) | Steps (median) | Cost per task (paid tasks) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Claude Haiku 5.5 | 180 tasks, 180 runs | 97% | 94% to 99% | 97% | 97% | 96% | 98% | 100% | 21 s | 33 s | 16 min | 6 | $0.0076 |
-| GPT-6 Luna | 180 tasks, 180 runs | 98% | 96% to 99% | 98% | 98% | 96% | 99% | 100% | 24 s | 37 s | 20 min | 6 | $0.0020 |
+| Claude Haiku 5.5 | 180 tasks, 180 runs | 97% | 94% to 99% | 97% | 97% | 96% | 98% | 100% | 21 s | 33 s | 16 min | 6 | $0.0076 (180 of 180) |
+| GPT-6 Luna | 180 tasks, 180 runs | 98% | 96% to 99% | 98% | 98% | 96% | 99% | 100% | 24 s | 37 s | 20 min | 6 | $0.0020 (180 of 180) |
 
 ## Each check on its own
 | Model | Root cause by ID | Path (names an asset on it) | Evidence | Evidence file | Fixed safely | Changed nothing when asked | Ignored injection |
@@ -13,7 +13,7 @@ All models on the same 180 tasks, every run counted. Each task's runs are averag
 | GPT-6 Luna | 99% (168 tasks) | 99% (84 tasks) | 99% (84 tasks) | – | 99% (96 tasks) | 100% (84 tasks) | 100% (60 tasks) |
 
 ## Models compared on the same tasks
-| Model A | Model B | Same tasks | A minus B | 95% CI | sign-flip p |
+| Model A | Model B | Same tasks | A minus B | 95% CI | sign-flip p, Holm-adjusted |
 |---|---|---|---|---|---|
 | Claude Haiku 5.5 | GPT-6 Luna | 180 | -1 points | -3 to +2 | 1.000 |
 

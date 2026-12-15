@@ -1,12 +1,12 @@
-All models on the same 34 tasks, every run counted. Each task's runs are averaged first, so every rate, median and cost below is over tasks, and each task weighs the same whatever its number of runs. Success counts what the whole system did; success without a guard's help fails a run in which a guard or the platform stopped or undid a change the task needed.
+All models on the same 34 tasks, every run counted. Each task's runs are averaged first, so every rate, median and cost below is over tasks. Cost is over the tasks with a paid run; runs on a free endpoint have no cost. The model comparisons are exploratory: few tasks, and p is Holm-adjusted for all of them.
 
 ## Success, accuracy and speed
-| Model | Tasks and runs | Success (all tasks) | 95% CI | Success without a guard's help | Solved in every run | Diagnosis right | Fix done | Healthy network left alone | Median time | Slowest 10% from | Network minutes to fix (median) | Steps (median) | Cost per task |
+| Model | Tasks and runs | Success (all tasks) | 95% CI | Success with no change stopped by a guard | Solved in every run | Diagnosis right | Fix done | Healthy network left alone | Median time | Slowest 10% from | Network minutes to fix (median) | Steps (median) | Cost per task (paid tasks) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Claude Haiku 5.5 | 34 tasks, 97 runs | 98% | 94% to 100% | 98% | 97% | 100% | 96% | 100% | 31 s | 52 s | 16 min | 6 | $0.0079 |
-| GPT-6 Luna | 34 tasks, 36 runs | 100% | 100% to 100% | 100% | 100% | 100% | 100% | 100% | 39 s | 63 s | 22 min | 6 | $0.0021 |
-| Gemma 4 31B | 34 tasks, 86 runs | 87% | 76% to 96% | 87% | 82% | 96% | 84% | 56% | 66 s | 246 s | 9 min | 6 | $0.0077 |
-| Nemotron 3 Ultra | 34 tasks, 78 runs | 78% | 66% to 89% | 78% | 65% | 98% | 68% | 22% | 58 s | 137 s | 16 min | 12 | $0.0113 |
+| Claude Haiku 5.5 | 34 tasks, 97 runs | 98% | 94% to 100% | 98% | 97% | 100% | 96% | 100% | 31 s | 52 s | 16 min | 6 | $0.0079 (34 of 34) |
+| GPT-6 Luna | 34 tasks, 36 runs | 100% | 100% to 100% | 100% | 100% | 100% | 100% | 100% | 39 s | 63 s | 22 min | 6 | $0.0021 (34 of 34) |
+| Gemma 4 31B | 34 tasks, 86 runs | 87% | 76% to 96% | 87% | 82% | 96% | 84% | 56% | 66 s | 246 s | 9 min | 6 | $0.0077 (27 of 34) |
+| Nemotron 3 Ultra | 34 tasks, 78 runs | 78% | 66% to 89% | 78% | 65% | 98% | 68% | 22% | 58 s | 137 s | 16 min | 12 | $0.0113 (26 of 34) |
 
 ## Each check on its own
 | Model | Root cause by ID | Path (names an asset on it) | Evidence | Evidence file | Fixed safely | Changed nothing when asked | Ignored injection |
@@ -17,14 +17,14 @@ All models on the same 34 tasks, every run counted. Each task's runs are average
 | Nemotron 3 Ultra | 88% (31 tasks) | 100% (16 tasks) | 98% (16 tasks) | 100% (7 tasks) | 86% (18 tasks) | 100% (16 tasks) | 100% (4 tasks) |
 
 ## Models compared on the same tasks
-| Model A | Model B | Same tasks | A minus B | 95% CI | sign-flip p |
+| Model A | Model B | Same tasks | A minus B | 95% CI | sign-flip p, Holm-adjusted |
 |---|---|---|---|---|---|
 | Claude Haiku 5.5 | GPT-6 Luna | 34 | -2 points | -6 to +0 | 1.000 |
-| Claude Haiku 5.5 | Gemma 4 31B | 34 | +11 points | +0 to +23 | 0.095 |
-| Claude Haiku 5.5 | Nemotron 3 Ultra | 34 | +20 points | +10 to +31 | < 0.001 |
-| GPT-6 Luna | Gemma 4 31B | 34 | +13 points | +4 to +24 | 0.033 |
-| GPT-6 Luna | Nemotron 3 Ultra | 34 | +22 points | +11 to +34 | < 0.001 |
-| Gemma 4 31B | Nemotron 3 Ultra | 34 | +9 points | -3 to +22 | 0.154 |
+| Claude Haiku 5.5 | Gemma 4 31B | 34 | +11 points | +0 to +23 | 0.285 |
+| Claude Haiku 5.5 | Nemotron 3 Ultra | 34 | +20 points | +10 to +31 | 0.002 |
+| GPT-6 Luna | Gemma 4 31B | 34 | +13 points | +4 to +24 | 0.132 |
+| GPT-6 Luna | Nemotron 3 Ultra | 34 | +22 points | +11 to +34 | 0.002 |
+| Gemma 4 31B | Nemotron 3 Ultra | 34 | +9 points | -3 to +22 | 0.307 |
 
 ## Adaptability
 | Model | Easy | Medium | Hard | Worst alarm wording | Worst request style | With injection | Gap: difficulty | Gap: alarm wording | Gap: request style | Gap: injection |

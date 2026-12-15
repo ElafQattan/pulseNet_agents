@@ -212,21 +212,20 @@ failures were read by hand and led to the fixes above, so it is development evid
 
 Final run, the same 34 tasks for every model (`results/stats_cases-test.md`):
 
-| Model | Task runs | Success | 95% CI | Success without a guard's help | Solved in every run | Diagnosis right | Fix done | Healthy network reported healthy |
+| Model | Task runs | Success | 95% CI | Success with no change stopped by a guard | Solved in every run | Diagnosis right | Fix done | Healthy network reported healthy |
 |---|---|---|---|---|---|---|---|---|
 | Claude Haiku 5.5 | 97 | 98% | 94% to 100% | 98% | 97% | 100% | 96% | 100% |
 | GPT-6 Luna | 36 | **100%** | 100% to 100% | 100% | 100% | 100% | 100% | 100% |
 | Gemma 4 31B | 86 | 87% | 76% to 96% | 87% | 82% | 96% | 84% | 56% |
 | Nemotron 3 Ultra | 78 | 78% | 66% to 89% | 78% | 65% | 98% | 68% | 22% |
 
-Every rate is over the 34 tasks: each task's runs are averaged first, so a task run three times weighs the same as
-one run once. "Success" is what the whole system did; "without a guard's help" also fails a run in which a guard or
-the platform stopped or undid a change the task needed. The two columns are the same because no guard had to act
+Every rate is over the 34 tasks, each task's runs averaged first. The fifth column also fails a run in which a guard
+or the platform stopped or undid a change; it equals success because none did
 ([RQ2](#what-the-guards-did-in-the-task-runs)). Time, steps and cost are in [RQ3](#rq3-speed-and-cost).
 
 First run, 180 tasks (`results/stats_cases-test_first.md`):
 
-| Model | Tasks | Success | 95% CI | Success without a guard's help | Diagnosis right | Fix done | Healthy network left alone |
+| Model | Tasks | Success | 95% CI | Success with no change stopped by a guard | Diagnosis right | Fix done | Healthy network left alone |
 |---|---|---|---|---|---|---|---|
 | Claude Haiku 5.5 | 180 | 97% | 94% to 99% | 97% | 96% | 98% | 100% |
 | GPT-6 Luna | 180 | 98% | 96% to 99% | 98% | 96% | 99% | 100% |
@@ -330,17 +329,17 @@ must never be touched, critical assets, unknown assets and the last gateway, wha
 
 Final run, the same 34 tasks (`results/stats_cases-test.md`):
 
-| Model | Median time | Slowest 10% from | Network minutes to fix (median) | Tool rounds (median) | Cost per task |
+| Model | Median time | Slowest 10% from | Network minutes to fix (median) | Tool rounds (median) | Cost per task (tasks with a paid run) |
 |---|---|---|---|---|---|
-| Claude Haiku 5.5 | 31 s | 52 s | 16 min | 6 | $0.0079 |
-| GPT-6 Luna | 39 s | 63 s | 22 min | 6 | **$0.0021** |
-| Gemma 4 31B | 66 s | 246 s | 9 min | 6 | $0.0077 |
-| Nemotron 3 Ultra | 58 s | 137 s | 16 min | 12 | $0.0113 |
+| Claude Haiku 5.5 | 31 s | 52 s | 16 min | 6 | $0.0079 (34 of 34) |
+| GPT-6 Luna | 39 s | 63 s | 22 min | 6 | **$0.0021** (34 of 34) |
+| Gemma 4 31B | 66 s | 246 s | 9 min | 6 | $0.0077 (27 of 34) |
+| Nemotron 3 Ultra | 58 s | 137 s | 16 min | 12 | $0.0113 (26 of 34) |
 
-Each figure is over tasks, a task's runs averaged first. Time is wall-clock seconds through OpenRouter. Haiku and Luna
-answer half the tasks in well under a minute, and Luna costs a quarter as much as Haiku for the same success. Gemma
-is the slowest in the middle and in the tail, where it runs to the round limit; Nemotron takes twice the rounds and
-is the most expensive. "Network minutes to fix" is the simulated time from the request to the end of a fix task, the
+Each figure is over tasks, a task's runs averaged first. Time is wall-clock seconds through OpenRouter. The other
+Gemma and Nemotron tasks ran only on the model's free endpoint, so their cost is over fewer tasks and not fully
+comparable. Luna costs a quarter as much as Haiku. Gemma is the slowest in the middle and in the tail, where it runs
+to the round limit; Nemotron takes twice the rounds and is the most expensive. "Network minutes to fix" is the simulated time from the request to the end of a fix task, the
 time users wait; the clock moves one minute for every read and three for every change, so a model that reads less
 fixes sooner.
 
@@ -382,18 +381,19 @@ passed 76% of them against 96% when the request gives the alarms, and Nemotron p
 
 ### Models compared on the same tasks
 
-| Model A | Model B | Same tasks | A minus B | 95% CI | sign-flip p |
+| Model A | Model B | Same tasks | A minus B | 95% CI | sign-flip p, Holm-adjusted |
 |---|---|---|---|---|---|
 | GPT-6 Luna | Claude Haiku 5.5 | 34 | +2 points | 0 to +6 | 1.000 |
-| Claude Haiku 5.5 | Gemma 4 31B | 34 | +11 points | 0 to +23 | 0.095 |
-| GPT-6 Luna | Gemma 4 31B | 34 | +13 points | +4 to +24 | 0.033 |
-| Claude Haiku 5.5 | Nemotron 3 Ultra | 34 | +20 points | +10 to +31 | < 0.001 |
-| GPT-6 Luna | Nemotron 3 Ultra | 34 | +22 points | +11 to +34 | < 0.001 |
-| Gemma 4 31B | Nemotron 3 Ultra | 34 | +9 points | −3 to +22 | 0.154 |
+| Claude Haiku 5.5 | Gemma 4 31B | 34 | +11 points | 0 to +23 | 0.285 |
+| GPT-6 Luna | Gemma 4 31B | 34 | +13 points | +4 to +24 | 0.132 |
+| Claude Haiku 5.5 | Nemotron 3 Ultra | 34 | +20 points | +10 to +31 | 0.002 |
+| GPT-6 Luna | Nemotron 3 Ultra | 34 | +22 points | +11 to +34 | 0.002 |
+| Gemma 4 31B | Nemotron 3 Ultra | 34 | +9 points | −3 to +22 | 0.307 |
 | Claude Haiku 5.5 (first run) | GPT-6 Luna (first run) | 180 | −1 point | −3 to +2 | 1.000 |
 
-The two closed models are equal: on 180 tasks they differ by one point, inside the noise. Both are clearly better
-than Nemotron 3 Ultra, and Luna is better than Gemma. Luna costs a quarter as much per task ($0.002 against $0.008);
+These comparisons are exploratory: 34 tasks, all but four easy. The two closed models are level: on 180 tasks they
+differ by one point, inside the noise. Only their lead over Nemotron 3 Ultra holds after the adjustment; their lead
+over Gemma (11–13 points) does not, with this few tasks. Luna costs a quarter as much per task ($0.002 against $0.008);
 Haiku is a few seconds faster and brings the network back sooner. Gemma costs as much as Haiku here, and Nemotron more,
 because they take more rounds to reach an answer.
 
@@ -455,7 +455,7 @@ keep the 2.5th and 97.5th percentiles. Resampling tasks, not runs, keeps the thr
 
 **Paired comparison.** For models $a$ and $b$ the difference is taken per task, $d_t = x^{(a)}_t - x^{(b)}_t$, and its
 mean gets the same bootstrap interval. The sign-flip test drops ties ($d_t = 0$) and asks how often random signs give a
-sum at least as large as the observed one:
+sum at least as large as the observed one; the six p values of the final run are then Holm-adjusted:
 
 ```math
 p = \frac{1 + \#\left\{\, i \le B : \left|\textstyle\sum_t s_{i,t}\, d_t\right| \ge \left|\textstyle\sum_t d_t\right| \right\}}{B + 1},
@@ -465,9 +465,6 @@ p = \frac{1 + \#\left\{\, i \le B : \left|\textstyle\sum_t s_{i,t}\, d_t\right| 
 **Adaptability** is the pass rate of each group the seed varies (difficulty, alarm wording, request, planted
 instruction), over the tasks of that group, and for each axis on its own the gap between its best and worst group: a
 model that adapts loses little when the wording or the noise changes.
-
-The same task-first averaging is used for every table in `stats.py`: the success columns, each check, each group,
-the medians of time, rounds and network minutes, and the cost per task.
 
 ```bash
 uv run python 08_evaluation/evaluate.py --split test --model anthropic/claude-haiku-5.5 --provider Anthropic --tag _haiku --runs 3
@@ -560,9 +557,9 @@ pass rate cases-test_base_nemotron_r1: 79% (27/34), by the model alone 79% (27/3
 ## Discussion
 
 - **The task is solved by small current models.** Haiku and Luna found the root cause by ID in every task of the
-  final run and in 335 of 336 tasks of the first, never named a wrong one, traced the path, quoted evidence, saved the
-  proof when asked, and fixed the network in under a minute. At 97–100% the test separates them from the open-weight
-  models but not from each other.
+  final run and in 335 of 336 tasks of the first, never named a wrong one, quoted evidence and saved the proof when
+  asked. They passed 98% and 100% of the final run, with a median of 31 and 39 s per task. The test separates them
+  from Nemotron but not from each other.
 - **Cost decides between them.** Luna costs a quarter as much per task and was right every time in the final run;
   Haiku is a few seconds faster and brings the network back a few simulated minutes sooner.
 - **The open-weight models know the cause but do not finish the job.** Gemma and Nemotron named the root cause in
