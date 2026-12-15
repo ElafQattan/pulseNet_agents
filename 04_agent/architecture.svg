@@ -26,13 +26,13 @@
     <text x="337" y="262" text-anchor="middle" fill="#7f1d1d">critical assets never change</text>
     <rect x="425" y="222" width="150" height="58" rx="8" fill="#fef3c7" stroke="#d97706"/>
     <text x="500" y="244" text-anchor="middle" font-weight="700" fill="#78350f">G2 Approval</text>
-    <text x="500" y="262" text-anchor="middle" fill="#78350f">old/new value and impact</text>
+    <text x="500" y="262" text-anchor="middle" fill="#78350f">old/new value, blast radius</text>
     <rect x="588" y="222" width="150" height="58" rx="8" fill="#ede9fe" stroke="#7c3aed"/>
     <text x="663" y="244" text-anchor="middle" font-weight="700" fill="#4c1d95">Platform rules</text>
     <text x="663" y="262" text-anchor="middle" fill="#4c1d95">unsafe operations refused</text>
     <rect x="262" y="290" width="150" height="58" rx="8" fill="#f1f5f9" stroke="#64748b"/>
     <text x="337" y="312" text-anchor="middle" font-weight="700" fill="#334155">G3 Budget</text>
-    <text x="337" y="330" text-anchor="middle" fill="#334155">one per request · $0.25</text>
+    <text x="337" y="330" text-anchor="middle" fill="#334155">20 rounds · $0.25</text>
     <rect x="425" y="290" width="150" height="58" rx="8" fill="#e0f2fe" stroke="#0284c7"/>
     <text x="500" y="312" text-anchor="middle" font-weight="700" fill="#0c4a6e">G5 Audit log</text>
     <text x="500" y="330" text-anchor="middle" fill="#0c4a6e">every call and its outcome</text>
@@ -49,20 +49,20 @@
   <text x="500" y="502" text-anchor="middle" font-size="12" fill="#334155">chat keeps the last 24 messages</text>
 
   <rect x="800" y="95" width="270" height="200" rx="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
-  <text x="935" y="122" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">MCP server · 11 tools</text>
-  <text x="935" y="144" text-anchor="middle" font-size="11.5" fill="#1e40af">observe · analyse · radio · change</text>
+  <text x="935" y="122" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">MCP server · 13 tools</text>
+  <text x="935" y="144" text-anchor="middle" font-size="11.5" fill="#1e40af">observe · analyse · traffic · change</text>
   <rect x="820" y="160" width="230" height="120" rx="9" fill="#ffffff" stroke="#93c5fd"/>
   <text x="935" y="186" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Simulated city network</text>
-  <text x="935" y="208" text-anchor="middle" font-size="11.5" fill="#334155">39 cell sites · 13 Madinah districts</text>
+  <text x="935" y="208" text-anchor="middle" font-size="11.5" fill="#334155">104 cell sites · 21 Madinah districts</text>
   <text x="935" y="226" text-anchor="middle" font-size="11.5" fill="#334155">clock moves with every call</text>
-  <text x="935" y="244" text-anchor="middle" font-size="11.5" fill="#334155">generated faults, 9 types</text>
+  <text x="935" y="244" text-anchor="middle" font-size="11.5" fill="#334155">generated faults, 14 types</text>
   <text x="935" y="262" text-anchor="middle" font-size="11" fill="#64748b">SQLite · network.py</text>
 
   <rect x="800" y="320" width="270" height="105" rx="12" fill="#faf5ff" stroke="#a855f7" stroke-width="1.5"/>
   <text x="935" y="346" text-anchor="middle" font-size="14" font-weight="700" fill="#581c87">Knowledge</text>
-  <text x="935" y="368" text-anchor="middle" font-size="11.5" fill="#6b21a8">16 runbooks · 10 real outages</text>
-  <text x="935" y="386" text-anchor="middle" font-size="11.5" fill="#6b21a8">15 cited standards</text>
-  <text x="935" y="406" text-anchor="middle" font-size="11" fill="#7e22ce">hybrid + reranker</text>
+  <text x="935" y="368" text-anchor="middle" font-size="11.5" fill="#6b21a8">20 runbooks · 10 real outages</text>
+  <text x="935" y="386" text-anchor="middle" font-size="11.5" fill="#6b21a8">21 cited standards</text>
+  <text x="935" y="406" text-anchor="middle" font-size="11" fill="#7e22ce">hybrid: BM25 + embeddings</text>
 
   <rect x="800" y="445" width="270" height="80" rx="12" fill="#fff7ed" stroke="#f97316" stroke-width="1.5"/>
   <text x="935" y="473" text-anchor="middle" font-size="14" font-weight="700" fill="#7c2d12">Field teams</text>
