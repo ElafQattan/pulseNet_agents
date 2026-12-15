@@ -7,12 +7,10 @@
 
 PulseNet helps an engineer investigate network alarms, find the root cause, and fix it safely in a simulated Madinah
 metro network. It combines an LLM agent with network tools, operational documents, and safety checks in code. The
-engineer approves each change before it is applied, one by one or, in the dashboard, all the remaining changes of a
-request at once.
+engineer approves each change before it is applied.
 
 Built on the SDAIA Academy course repository: only the agent loop ([`agentkit.py`](04_agent/agentkit.py)) comes from
-the course; the network, tools, knowledge base, guards, memory, attacks, evaluation and dashboard were built for this
-project.
+the course.
 
 [Live demo](https://pulsenet-093g.onrender.com)
 
